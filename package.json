@@ -7,12 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test scripts/game.test.ts"
+    "test": "node --import tsx --test scripts/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/fredoka": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
+    "@libsql/client": "^0.18.0",
     "chess.js": "^1.4.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

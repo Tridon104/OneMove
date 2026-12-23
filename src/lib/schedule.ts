@@ -79,3 +79,33 @@ export function trainingPuzzles(theme: PuzzleTheme, side: "w" | "b" | "any", see
   const pool = byTheme(theme).filter(puzzle => side === "any" || puzzle.fen.split(" ")[1] === side);
   return shuffle(pool, mulberry32(hashString(seed))).slice(0, 5);
 }
+
+// A shared course separate from Daily Five. Different orientations give the
+// same tactic a fresh look while preserving legal moves for both colours.
+export function orientPuzzle(puzzle: Puzzle, mirror: boolean, switchSides: boolean): Puzzle {
+  if (!mirror && !switchSides) return puzzle;
+  const [board, turn, ...rest] = puzzle.fen.split(" ");
+  let rows = board.split("/");
+  if (mirror) rows = rows.map(row => [...row].reverse().join(""));
+  if (switchSides) {
+    rows = rows.reverse().map(row => row.replace(/[a-z]/gi,
+      man => man === man.toLowerCase() ? man.toUpperCase() : man.toLowerCase()));
+  }
+  const solution = puzzle.solution.replace(/([a-h])([1-8])/g, (_, file, rank) =>
+    (mirror ? "hgfedcba"[file.charCodeAt(0) - 97] : file) + (switchSides ? 9 - Number(rank) : rank));
+  return { ...puzzle, solution,
+    fen: [rows.join("/"), switchSides ? turn === "w" ? "b" : "w" : turn, ...rest].join(" ") };
+}
+
+const cupCourse: PuzzleTheme[] = ["hanging", "mate", "hanging", "fork", "mate", "hanging", "mate", "fork"];
+export const CUP_SIZE = cupCourse.length;
+
+export function cupPuzzles(date: string) {
+  const random = mulberry32(hashString("cup:v1:" + date));
+  const excluded = new Set(dailyPuzzles(date).map(p => p.id));
+  const bank = shuffle(PUZZLES.filter(p => !excluded.has(p.id)), random);
+  return cupCourse.map(theme => {
+    const index = bank.findIndex(p => p.theme === theme);
+    return orientPuzzle(bank.splice(index, 1)[0], random() < .5, random() < .5);
+  });
+}
