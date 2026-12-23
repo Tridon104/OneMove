@@ -1,23 +1,9 @@
 "use client";
 
 import { Chess, type Square } from "chess.js";
+import { ChessPiece } from "@/components/chess-piece";
 import { themeById, type ThemeId } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
-
-const GLYPH: Record<string, string> = {
-  wp: "♙",
-  wn: "♘",
-  wb: "♗",
-  wr: "♖",
-  wq: "♕",
-  wk: "♔",
-  bp: "♟",
-  bn: "♞",
-  bb: "♝",
-  br: "♜",
-  bq: "♛",
-  bk: "♚",
-};
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
@@ -49,7 +35,7 @@ export function ChessBoard({
     chess = new Chess(fen);
   } catch {
     return (
-      <div className="mx-auto flex aspect-square w-full max-w-[min(92vw,440px)] items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-sm text-amber-100">
+      <div className="mx-auto flex aspect-square w-full max-w-[min(94vw,460px)] items-center justify-center rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-sm text-[#d5e2ea]">
         This position could not be loaded.
       </div>
     );
@@ -68,7 +54,7 @@ export function ChessBoard({
   return (
     <div
       className={cn(
-        "relative mx-auto aspect-square w-full max-w-[min(92vw,440px)] overflow-hidden rounded-2xl border-4 shadow-xl transition-transform",
+        "relative mx-auto aspect-square w-full max-w-[min(94vw,460px)] overflow-hidden rounded-[28px] border-[5px] shadow-[0_10px_0_rgba(0,0,0,0.28)] transition-transform",
         shake && "animate-[shake_0.35s_ease-in-out]",
         flash && "animate-[pulse-win_0.45s_ease-out]",
       )}
@@ -86,56 +72,46 @@ export function ChessBoard({
               lastMove && (lastMove.from === square || lastMove.to === square);
             const isHint =
               hint && (hint.from === square || hint.to === square);
+            const labelColor = isLight ? "rgba(26,39,64,0.55)" : "rgba(255,253,247,0.78)";
 
             return (
               <button
                 key={square}
                 type="button"
                 onClick={() => onSquare(square)}
-                className="relative flex items-center justify-center text-[clamp(1.6rem,7vw,2.6rem)] leading-none"
+                className="relative flex items-center justify-center"
                 style={{ background: isLight ? theme.light : theme.dark }}
                 aria-label={square}
               >
-                {isLast ? (
-                  <span className="absolute inset-0 bg-amber-300/35" />
-                ) : null}
-                {isHint ? (
-                  <span className="absolute inset-0 bg-emerald-300/40" />
-                ) : null}
+                {isLast ? <span className="absolute inset-0 bg-[#ffe566]/55" /> : null}
+                {isHint ? <span className="absolute inset-0 bg-[#7cdb3a]/45" /> : null}
                 {isSelected ? (
-                  <span className="absolute inset-0 ring-4 ring-inset ring-amber-200/90" />
+                  <span className="absolute inset-0 ring-[4px] ring-inset ring-[#ffe566]" />
                 ) : null}
                 {isTarget ? (
                   <span
                     className={cn(
                       "absolute rounded-full",
-                      piece ? "inset-1 ring-4 ring-black/25" : "size-3 bg-black/25",
+                      piece
+                        ? "inset-[6px] ring-[4px] ring-[#10200a]/70"
+                        : "size-[30%] bg-[#10200a]/45",
                     )}
                   />
                 ) : null}
-                {piece ? (
-                  <span
-                    className="relative z-10 font-semibold"
-                    style={{
-                      color: piece.color === "w" ? "#fffaf0" : "#1c1917",
-                      WebkitTextStroke:
-                        piece.color === "w" ? "1.4px #3f2a1d" : "0.6px #f5f5f4",
-                      textShadow:
-                        piece.color === "w"
-                          ? "0 1px 0 #3f2a1d, 0 0 1px #1c1917"
-                          : "0 1px 0 #fafaf9",
-                    }}
-                  >
-                    {GLYPH[`${piece.color}${piece.type}`]}
-                  </span>
-                ) : null}
+                {piece ? <ChessPiece type={piece.type} color={piece.color} /> : null}
                 {file === files[0] ? (
-                  <span className="absolute left-0.5 top-0.5 text-[9px] font-semibold text-black/40">
+                  <span
+                    className="absolute left-1 top-0.5 text-[11px] font-extrabold"
+                    style={{ color: labelColor }}
+                  >
                     {rank}
                   </span>
                 ) : null}
                 {rank === ranks[ranks.length - 1] ? (
-                  <span className="absolute bottom-0.5 right-1 text-[9px] font-semibold text-black/40">
+                  <span
+                    className="absolute bottom-0.5 right-1 text-[11px] font-extrabold"
+                    style={{ color: labelColor }}
+                  >
                     {file}
                   </span>
                 ) : null}

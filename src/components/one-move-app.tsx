@@ -17,7 +17,6 @@ import {
   VolumeX,
 } from "lucide-react";
 import { ChessBoard } from "@/components/chess-board";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -427,8 +426,8 @@ export function OneMoveApp() {
 
   if (!ready) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#14110e] text-amber-50">
-        <p className="text-sm tracking-[0.2em] uppercase text-amber-200/70">One Move</p>
+      <main className="flex min-h-dvh items-center justify-center bg-[#101820] text-[#f4f7fb]">
+        <p className="text-sm tracking-[0.2em] uppercase text-[#9bb0bc]/70">One Move</p>
       </main>
     );
   }
@@ -436,26 +435,26 @@ export function OneMoveApp() {
   const puzzle = session?.puzzles[session.index];
 
   return (
-    <div className="min-h-dvh bg-[#14110e] text-amber-50">
+    <div className="min-h-dvh bg-[#101820] text-[#f4f7fb]">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pb-6 pt-4">
-        <header className="mb-4 flex items-center justify-between gap-3">
+        <header className="mb-5 flex items-center justify-between gap-3">
           <button type="button" onClick={() => setScreen("home")} className="text-left">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-amber-200/60">Daily tactics</p>
-            <h1 className="font-heading text-2xl font-semibold">One Move</h1>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#9bb0bc]">Daily tactics</p>
+            <h1 className="font-heading text-[28px] font-extrabold leading-none">One Move</h1>
           </button>
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="bg-amber-100/10 text-amber-100">
-              <Flame className="size-3" />
+            <div className="flex items-center gap-1.5 rounded-full border-2 border-[#2c3d4a] bg-[#18242e] px-3 py-1.5 text-sm font-extrabold text-[#7cdb3a]">
+              <Flame className="size-4" />
               {progress.streak}
-            </Badge>
-            <Badge variant="secondary" className="bg-amber-100/10 text-amber-100">
-              <Crown className="size-3" />
+            </div>
+            <div className="flex items-center gap-1.5 rounded-full border-2 border-[#2c3d4a] bg-[#18242e] px-3 py-1.5 text-sm font-extrabold text-[#ffe566]">
+              <Crown className="size-4" />
               {rank.title}
-            </Badge>
+            </div>
             <Button
               variant="ghost"
               size="icon"
-              className="text-amber-100 hover:bg-white/10"
+              className="rounded-full text-[#d5e2ea] hover:bg-[#243440]"
               onClick={() => update((draft) => { draft.muted = !draft.muted; })}
               aria-label={progress.muted ? "Unmute" : "Mute"}
             >
@@ -492,7 +491,7 @@ export function OneMoveApp() {
 
         {screen === "play" && session && puzzle ? (
           <section className="flex flex-1 flex-col gap-4">
-            <div className="flex items-center justify-between text-sm text-amber-100/80">
+            <div className="flex items-center justify-between text-sm font-extrabold text-[#d5e2ea]">
               <span>
                 {session.mode === "daily" ? "Daily Five" : "Rush"} · {session.index + 1}
                 {session.mode === "daily" ? "/5" : ""}
@@ -501,17 +500,17 @@ export function OneMoveApp() {
                 {Array.from({ length: 3 }).map((_, i) => (
                   <Heart
                     key={i}
-                    className={cn("size-4", i < session.hearts ? "fill-rose-400 text-rose-400" : "text-white/20")}
+                    className={cn("size-5", i < session.hearts ? "fill-[#ff6b8a] text-[#ff6b8a]" : "text-[#2c3d4a]")}
                   />
                 ))}
               </span>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-              <p className="text-xs uppercase tracking-[0.18em] text-amber-200/60">
+            <div className="rounded-[24px] border-2 border-[#2c3d4a] bg-[#18242e] px-4 py-3 shadow-[0_4px_0_#0b1218]">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#7cdb3a]">
                 {puzzle.theme === "hanging" ? "Loose piece" : puzzle.theme === "mate" ? "Mate in one" : "Knight fork"}
               </p>
-              <p className="mt-1 text-lg font-medium">{session.message}</p>
-              <p className="mt-1 text-sm text-amber-100/60">
+              <p className="mt-1 text-lg font-extrabold">{session.message}</p>
+              <p className="mt-1 text-sm font-bold text-[#9bb0bc]">
                 {new Chess(puzzle.fen).turn() === "w" ? "White" : "Black"} to move
                 {session.combo > 1 ? ` · Combo x${session.combo}` : ""}
               </p>
@@ -528,11 +527,11 @@ export function OneMoveApp() {
               onSquare={onSquare}
             />
             <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={leaveSession}>
+              <Button variant="secondary" className="h-12 flex-1 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#0b1218]" onClick={leaveSession}>
                 Leave
               </Button>
               {session.mode === "rush" ? (
-                <div className="flex flex-1 items-center justify-center rounded-lg bg-white/5 text-sm">
+                <div className="flex h-12 flex-1 items-center justify-center rounded-2xl border-2 border-[#2c3d4a] bg-[#18242e] text-sm font-extrabold">
                   Score {session.score}
                 </div>
               ) : null}
@@ -541,27 +540,28 @@ export function OneMoveApp() {
         ) : null}
 
         {banner ? (
-          <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center">
-            <div className="rounded-full bg-amber-200 px-4 py-2 text-sm font-medium text-zinc-950 shadow-lg">
+          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center">
+            <div className="rounded-full bg-[#ffe566] px-4 py-2 text-sm font-extrabold text-[#10200a] shadow-lg">
               {banner}
             </div>
           </div>
         ) : null}
 
         <Dialog open={!progress.seenTutorial} onOpenChange={() => undefined}>
-          <DialogContent className="bg-[#1d1814] text-amber-50" showCloseButton={false}>
+          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]" showCloseButton={false}>
             <DialogHeader>
               <DialogTitle>Find the one move</DialogTitle>
-              <DialogDescription className="text-amber-100/70">
+              <DialogDescription className="text-[#d5e2ea]/70">
                 No clock. No opponent. No rating. Each board has one idea: win a loose piece, mate in one, or land a fork.
               </DialogDescription>
             </DialogHeader>
-            <ul className="space-y-2 text-sm text-amber-50/90">
+            <ul className="space-y-2 text-sm text-[#f4f7fb]/90">
               <li>Daily Five is the same for everyone today.</li>
               <li>Rush keeps going until you miss three times.</li>
               <li>Finish the daily to open a chest and grow your streak.</li>
             </ul>
             <Button
+              className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]"
               onClick={() => update((draft) => { draft.seenTutorial = true; })}
             >
               Start seeing tactics
@@ -571,10 +571,10 @@ export function OneMoveApp() {
 
         {rankUp ? (
           <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4">
-            <div className="rounded-3xl border border-amber-200/30 bg-[#1d1814] px-6 py-4 text-center shadow-2xl">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-amber-200/70">Rank up</p>
-              <p className="mt-1 text-2xl font-semibold">You are now a {rankUp}</p>
-              <p className="mt-1 text-sm text-amber-100/70">The board is starting to listen.</p>
+            <div className="rounded-[28px] border-2 border-[#7cdb3a] bg-[#18242e] px-6 py-4 text-center shadow-[0_6px_0_#0b1218]">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#7cdb3a]">Rank up</p>
+              <p className="mt-1 text-2xl font-extrabold">You are now a {rankUp}</p>
+              <p className="mt-1 text-sm text-[#d5e2ea]/70">The board is starting to listen.</p>
             </div>
           </div>
         ) : null}
@@ -589,10 +589,10 @@ export function OneMoveApp() {
             }
           }}
         >
-          <DialogContent className="bg-[#1d1814] text-amber-50">
+          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]">
             <DialogHeader>
               <DialogTitle>{today?.completed ? "Daily Five cleared" : "Daily run ended"}</DialogTitle>
-              <DialogDescription className="text-amber-100/70">
+              <DialogDescription className="text-[#d5e2ea]/70">
                 {today?.completed
                   ? `Streak ${progress.streak}. Come back tomorrow for a new set.`
                   : "Three misses ends the daily. Rush is still open."}
@@ -605,11 +605,11 @@ export function OneMoveApp() {
             </div>
             <div className="flex flex-col gap-2">
               {today?.completed && !today.chestOpened ? (
-                <Button onClick={() => { setResult(null); claimChest(); }}>
+                <Button className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]" onClick={() => { setResult(null); claimChest(); }}>
                   <Gift /> Open daily chest
                 </Button>
               ) : null}
-              <Button variant="secondary" onClick={copyShare}>
+              <Button variant="secondary" className="h-12 rounded-2xl text-base font-extrabold" onClick={copyShare}>
                 <Share2 /> Copy result
               </Button>
               <Button variant="ghost" onClick={() => { setResult(null); setScreen("home"); setSession(null); }}>
@@ -629,21 +629,21 @@ export function OneMoveApp() {
             }
           }}
         >
-          <DialogContent className="bg-[#1d1814] text-amber-50">
+          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]">
             <DialogHeader>
               <DialogTitle>Rush over</DialogTitle>
-              <DialogDescription className="text-amber-100/70">
+              <DialogDescription className="text-[#d5e2ea]/70">
                 {session?.solved ?? 0} solved · best combo {session?.bestCombo ?? 0} · score {session?.score ?? 0}
               </DialogDescription>
             </DialogHeader>
-            <p className="text-sm text-amber-100/70">Personal best: {progress.bestRush} solves</p>
+            <p className="text-sm text-[#d5e2ea]/70">Personal best: {progress.bestRush} solves</p>
             {(session?.solved ?? 0) >= progress.bestRush && (session?.solved ?? 0) > 0 ? (
-              <p className="text-sm text-amber-200">New personal best.</p>
+              <p className="text-sm font-extrabold text-[#7cdb3a]">New personal best.</p>
             ) : (
-              <p className="text-sm text-amber-200">So close. One more run.</p>
+              <p className="text-sm font-extrabold text-[#ffe566]">So close. One more run.</p>
             )}
             <div className="flex flex-col gap-2">
-              <Button onClick={startRush}>
+              <Button className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]" onClick={startRush}>
                 <RotateCcw /> Run it again
               </Button>
               <Button variant="ghost" onClick={() => { setResult(null); setScreen("home"); setSession(null); }}>
@@ -654,10 +654,10 @@ export function OneMoveApp() {
         </Dialog>
 
         <Dialog open={Boolean(chest)} onOpenChange={() => setChest(null)}>
-          <DialogContent className="bg-[#1d1814] text-amber-50">
+          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]">
             <DialogHeader>
               <DialogTitle>Daily chest</DialogTitle>
-              <DialogDescription className="text-amber-100/70">
+              <DialogDescription className="text-[#d5e2ea]/70">
                 A small reward for showing up. Cosmetics only, no purchases.
               </DialogDescription>
             </DialogHeader>
@@ -665,7 +665,7 @@ export function OneMoveApp() {
               <button
                 type="button"
                 onClick={() => { setChestOpen(true); playSound("chest", progress.muted); }}
-                className="mx-auto flex size-28 items-center justify-center rounded-3xl bg-amber-300 text-5xl text-zinc-950 shadow-lg transition hover:scale-105 animate-[chest-bob_1.4s_ease-in-out_infinite]"
+                className="mx-auto flex size-28 items-center justify-center rounded-[28px] bg-[#ffe566] text-5xl text-[#10200a] shadow-[0_6px_0_#c9a227] transition hover:scale-105 animate-[chest-bob_1.4s_ease-in-out_infinite]"
               >
                 <Gift className="size-12" />
               </button>
@@ -674,7 +674,7 @@ export function OneMoveApp() {
                 {chest?.map((reward, index) => (
                   <div
                     key={`${reward.label}-${index}`}
-                    className="rounded-xl border border-amber-200/30 bg-amber-100/10 px-3 py-2 text-sm text-amber-50 animate-[reveal-pop_0.35s_ease-out_both]"
+                    className="rounded-2xl border-2 border-[#2c3d4a] bg-[#243440] px-3 py-2 text-sm font-extrabold text-[#f4f7fb] animate-[reveal-pop_0.35s_ease-out_both]"
                     style={{ animationDelay: `${index * 160}ms` }}
                   >
                     {reward.label}
@@ -682,7 +682,7 @@ export function OneMoveApp() {
                 ))}
               </div>
             )}
-            <Button onClick={() => setChest(null)}>{chestOpen ? "Collect" : "Maybe later"}</Button>
+            <Button className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]" onClick={() => setChest(null)}>{chestOpen ? "Collect" : "Maybe later"}</Button>
           </DialogContent>
         </Dialog>
       </div>
@@ -720,54 +720,54 @@ function HomeScreen({
   const pct = Math.min(100, Math.round((xp / Math.max(nextXp, 1)) * 100));
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <section className="rounded-3xl border border-white/10 bg-gradient-to-b from-amber-200/10 to-transparent p-5">
-        <p className="text-sm text-amber-100/70">{progress.activeTitle}</p>
-        <h2 className="mt-1 text-3xl font-semibold">{rankTitle}</h2>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-amber-300" style={{ width: `${pct}%` }} />
+      <section className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] p-5 shadow-[0_4px_0_#0b1218]">
+        <p className="text-sm font-bold text-[#9bb0bc]">{progress.activeTitle}</p>
+        <h2 className="mt-1 text-3xl font-extrabold">{rankTitle}</h2>
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#243440]">
+          <div className="h-full rounded-full bg-[#7cdb3a]" style={{ width: `${pct}%` }} />
         </div>
-        <p className="mt-2 text-xs text-amber-100/60">{nextLabel}</p>
+        <p className="mt-2 text-xs font-bold text-[#9bb0bc]">{nextLabel}</p>
       </section>
 
-      <section className="rounded-3xl border border-amber-200/20 bg-[#1d1814] p-5">
+      <section className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] p-5 shadow-[0_4px_0_#0b1218]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-amber-200/60">Today</p>
-            <h3 className="text-xl font-semibold">Daily Five</h3>
-            <p className="mt-1 text-sm text-amber-100/70">
+            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#7cdb3a]">Today</p>
+            <h3 className="text-xl font-extrabold">Daily Five</h3>
+            <p className="mt-1 text-sm font-bold text-[#9bb0bc]">
               Five positions. Same boards for everyone. About two minutes.
             </p>
           </div>
-          <Sparkles className="text-amber-300" />
+          <Sparkles className="text-[#ffe566]" />
         </div>
-        <Button className="mt-4 w-full bg-amber-300 text-zinc-950 hover:bg-amber-200" onClick={onDaily}>
+        <Button className="mt-4 h-12 w-full rounded-2xl bg-[#7cdb3a] text-base font-extrabold text-[#10200a] shadow-[0_4px_0_#4aa31f] hover:bg-[#8be64c]" onClick={onDaily}>
           <Play /> {todayDone ? "See today's result" : "Play today's five"}
         </Button>
         {chestReady ? (
-          <Button variant="secondary" className="mt-2 w-full" onClick={onChest}>
+          <Button variant="secondary" className="mt-2 h-12 w-full rounded-2xl text-base font-extrabold shadow-[0_4px_0_#0b1218]" onClick={onChest}>
             <Gift /> Open daily chest
           </Button>
         ) : null}
         {todayDone ? (
-          <Button variant="ghost" className="mt-2 w-full text-amber-100" onClick={onShare}>
+          <Button variant="ghost" className="mt-2 w-full text-[#d5e2ea]" onClick={onShare}>
             <Share2 /> Copy result
           </Button>
         ) : null}
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-5">
+      <section className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] p-5 shadow-[0_4px_0_#0b1218]">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-amber-200/60">Endless</p>
-            <h3 className="text-xl font-semibold">Rush</h3>
-            <p className="mt-1 text-sm text-amber-100/70">
+            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#7cdb3a]">Endless</p>
+            <h3 className="text-xl font-extrabold">Rush</h3>
+            <p className="mt-1 text-sm font-bold text-[#9bb0bc]">
               Solve until you miss three. Combos, score, one more run.
             </p>
           </div>
-          <Trophy className="text-amber-300" />
+          <Trophy className="text-[#ffe566]" />
         </div>
-        <p className="mt-3 text-sm text-amber-100/60">Best: {progress.bestRush} solves</p>
-        <Button variant="secondary" className="mt-4 w-full" onClick={onRush}>
+        <p className="mt-3 text-sm font-bold text-[#9bb0bc]">Best: {progress.bestRush} solves</p>
+        <Button variant="secondary" className="mt-4 h-12 w-full rounded-2xl text-base font-extrabold shadow-[0_4px_0_#0b1218]" onClick={onRush}>
           Start Rush
         </Button>
       </section>
@@ -775,15 +775,15 @@ function HomeScreen({
       <button
         type="button"
         onClick={onCollection}
-        className="flex items-center justify-between rounded-3xl border border-white/10 bg-white/5 px-5 py-4 text-left"
+        className="flex items-center justify-between rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] px-5 py-4 text-left shadow-[0_4px_0_#0b1218]"
       >
         <span>
-          <span className="block text-sm font-medium">Cabinet</span>
-          <span className="text-xs text-amber-100/60">
+          <span className="block text-sm font-extrabold">Cabinet</span>
+          <span className="text-xs font-bold text-[#9bb0bc]">
             {progress.badges.length}/{BADGES.length} badges · {progress.unlockedThemes.length} boards
           </span>
         </span>
-        <Award className="text-amber-300" />
+        <Award className="text-[#7cdb3a]" />
       </button>
     </div>
   );
@@ -803,14 +803,14 @@ function CollectionScreen({
   return (
     <div className="flex flex-1 flex-col gap-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold">Cabinet</h2>
-        <Button variant="ghost" className="text-amber-100" onClick={onBack}>
+        <h2 className="text-2xl font-extrabold">Cabinet</h2>
+        <Button variant="ghost" className="text-[#d5e2ea]" onClick={onBack}>
           Back
         </Button>
       </div>
 
       <section>
-        <h3 className="mb-2 text-sm uppercase tracking-[0.16em] text-amber-200/60">Boards</h3>
+        <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#9bb0bc]">Boards</h3>
         <div className="grid grid-cols-2 gap-2">
           {THEMES.map((theme) => {
             const unlocked = progress.unlockedThemes.includes(theme.id);
@@ -821,8 +821,8 @@ function CollectionScreen({
                 disabled={!unlocked}
                 onClick={() => onTheme(theme.id)}
                 className={cn(
-                  "rounded-2xl border p-3 text-left",
-                  progress.activeTheme === theme.id ? "border-amber-300" : "border-white/10",
+                  "rounded-2xl border-2 bg-[#18242e] p-3 text-left",
+                  progress.activeTheme === theme.id ? "border-[#7cdb3a]" : "border-[#2c3d4a]",
                   !unlocked && "opacity-40",
                 )}
               >
@@ -839,7 +839,7 @@ function CollectionScreen({
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm uppercase tracking-[0.16em] text-amber-200/60">Titles</h3>
+        <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#9bb0bc]">Titles</h3>
         <div className="flex flex-wrap gap-2">
           {progress.unlockedTitles.map((title) => (
             <button
@@ -847,8 +847,8 @@ function CollectionScreen({
               type="button"
               onClick={() => onTitle(title)}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm",
-                progress.activeTitle === title ? "border-amber-300 bg-amber-300/10" : "border-white/10",
+                "rounded-full border-2 px-3 py-1 text-sm font-bold",
+                progress.activeTitle === title ? "border-[#7cdb3a] bg-[#7cdb3a]/15" : "border-[#2c3d4a]",
               )}
             >
               {title}
@@ -858,7 +858,7 @@ function CollectionScreen({
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm uppercase tracking-[0.16em] text-amber-200/60">Badges</h3>
+        <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#9bb0bc]">Badges</h3>
         <div className="space-y-2">
           {BADGES.map((badge) => {
             const earned = progress.badges.includes(badge.id);
@@ -866,12 +866,12 @@ function CollectionScreen({
               <div
                 key={badge.id}
                 className={cn(
-                  "rounded-2xl border px-4 py-3",
-                  earned ? "border-amber-200/30 bg-amber-200/10" : "border-white/10 opacity-50",
+                  "rounded-2xl border-2 px-4 py-3",
+                  earned ? "border-[#7cdb3a]/50 bg-[#7cdb3a]/10" : "border-[#2c3d4a] opacity-50",
                 )}
               >
-                <p className="font-medium">{badge.name}</p>
-                <p className="text-sm text-amber-100/60">{badge.detail}</p>
+                <p className="font-extrabold">{badge.name}</p>
+                <p className="text-sm font-bold text-[#9bb0bc]">{badge.detail}</p>
               </div>
             );
           })}

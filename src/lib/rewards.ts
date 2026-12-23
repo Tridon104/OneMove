@@ -48,12 +48,12 @@ export type BoardTheme = {
 };
 
 export const THEMES: BoardTheme[] = [
-  { id: "walnut", name: "Walnut Club", light: "#f0d9b5", dark: "#b58863", rim: "#6b4a2b" },
-  { id: "midnight", name: "Midnight Hall", light: "#c5d0e0", dark: "#4d5d78", rim: "#1c2433" },
-  { id: "tournament", name: "Tournament Green", light: "#eeeed2", dark: "#769656", rim: "#3f5c32" },
-  { id: "marble", name: "Marble Court", light: "#f4f1ea", dark: "#8d99a8", rim: "#4d5966" },
-  { id: "ember", name: "Ember Table", light: "#f6d7b0", dark: "#c4653a", rim: "#7a2e16" },
-  { id: "aurora", name: "Aurora Glass", light: "#d7f3ef", dark: "#3d8f86", rim: "#1d4f4a" },
+  { id: "walnut", name: "Ivory Club", light: "#f7efd8", dark: "#3f9a72", rim: "#1d4d3a" },
+  { id: "midnight", name: "Midnight Hall", light: "#e7eef8", dark: "#3d5f86", rim: "#1a2c42" },
+  { id: "tournament", name: "Tournament Green", light: "#f3f0d2", dark: "#5f9a45", rim: "#2f5424" },
+  { id: "marble", name: "Marble Court", light: "#f7f4ee", dark: "#6d7f93", rim: "#314050" },
+  { id: "ember", name: "Ember Table", light: "#ffe8c8", dark: "#d4653c", rim: "#7a2e16" },
+  { id: "aurora", name: "Aurora Glass", light: "#e5fbf7", dark: "#2f9a90", rim: "#164843" },
 ];
 
 export const TITLES = [
