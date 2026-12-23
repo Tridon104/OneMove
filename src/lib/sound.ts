@@ -51,9 +51,11 @@ export function playSound(
   }
   if (kind === "bad") { tone(294, 0.16, "sine", 0.045); tone(246, 0.21, "sine", 0.045, 0.09); }
   if (kind === "chest") {
-    tone(420, 0.1, "triangle", 0.05);
-    tone(640, 0.12, "triangle", 0.05, 0.08);
-    tone(860, 0.16, "sine", 0.05, 0.16);
+    tone(214, 0.12, "triangle", 0.04);
+    tone(285, 0.12, "triangle", 0.04, 0.11);
+    [523, 659, 784, 1047, 1318, 1568].forEach((note, i) => {
+      tone(note, 0.38, "sine", 0.047 - i * 0.004, 0.22 + 0.085 * i);
+    });
   }
   if (kind === "rank" || kind === "win") {
     tone(523, 0.1, "sine", 0.05);

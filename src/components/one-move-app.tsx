@@ -1,18 +1,19 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Check, ChevronRight, Languages, Share2, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { ChevronRight, Languages, Share2, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { Header, Home, dayLabel, type Screen } from "./home";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
-import { Chest } from "./art/chest";
+import { Treasure } from "./treasure";
+import { Confetti } from "./art/medal";
 import { Pico } from "./art/pico";
 import { Icon } from "./art/icon";
 import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
-import { getProgressSnapshot, getServerProgressSnapshot, loadProgress, openDailyChest,
-  parseProgress, saveProgress, subscribeProgress, type ChestReward, type Progress } from "@/lib/progress";
+import { getProgressSnapshot, getServerProgressSnapshot, loadProgress,
+  parseProgress, saveProgress, subscribeProgress, type Progress } from "@/lib/progress";
 import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, startRun, type Run } from "@/lib/session";
@@ -84,7 +85,7 @@ export function OneMoveApp() {
   const [panel, setPanel] = useState<Panel>(null);
   const [game, setGame] = useState<Run | null>(null);
   const [result, setResult] = useState<Run | null>(null);
-  const [loot, setLoot] = useState<ChestReward[]>([]);
+  const [chestDate, setChestDate] = useState("");
   const [note, setNote] = useState("");
   useEffect(() => {
     document.documentElement.lang = language;
@@ -137,17 +138,8 @@ export function OneMoveApp() {
   const day = panel === "result" && result ? result.date : date;
   const record = progress.daily[day];
   function chest() {
-    setLoot([]);
+    setChestDate(day);
     setPanel("chest");
-  }
-
-  function reveal() {
-    const draft = loadProgress();
-    const rewards = openDailyChest(draft, day);
-    if (!rewards.length) return;
-    saveProgress(draft);
-    playSound("chest", draft.muted);
-    setLoot(rewards);
   }
 
   async function share(run: Run) {
@@ -170,7 +162,7 @@ export function OneMoveApp() {
   const titles = {
     settings: t("Impostazioni","Settings"),
     training: t("Allenamento","Training"),
-    chest: loot.length ? t("Premi sbloccati!", "Rewards unlocked!") : t("Forziere del giorno", "Daily chest"),
+    chest: t("Forziere del giorno", "Daily chest"),
     result: result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
@@ -185,7 +177,10 @@ export function OneMoveApp() {
       {panel === "settings" && <Settings progress={progress} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
-        <div className="finish-bird"><Pico mood={countWins(result) ? "cheer" : "think"} /></div>
+        <div className="finish-bird">
+          <Pico mood={countWins(result) ? "cheer" : "think"} />
+          {countWins(result) >= 5 && <Confetti/>}
+        </div>
         <div className="summary">
           <div><strong>{countWins(result)}</strong>{t("Risolti", "Solved")}</div>
           <div><strong>{result.xp}</strong>XP</div>
@@ -201,16 +196,8 @@ export function OneMoveApp() {
         </>}
         <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>
       </>}
-      {panel === "chest" && <>
-        <div className="treasure"><Chest open={!!record?.chestOpened} /></div>
-        {loot.length ? <>
-          {loot.map((item, index) => <div key={index} className="prize"><Check />{localName(item.label, language)}</div>)}
-          <button className="action" onClick={() => navigate("collection")}>{t("Vai alla collezione", "See collection")}</button>
-        </> : record?.chestOpened ? <p>{t("Premi già raccolti. Trovi le personalizzazioni nella collezione.", "Already claimed. Find your cosmetics in the collection.")}</p> :
-          record?.completed ? <button className="action" onClick={reveal}>{t("Scopri i premi", "Reveal rewards")}</button> :
-          <><p>{t("Risolvi i cinque puzzle del giorno per ottenere 50 XP e un premio.", "Solve all five daily puzzles to unlock 50 XP and a prize.")}</p>
-            <button className="action" onClick={() => start("daily",dailyPuzzles(date))}>{t("Vai alla sfida", "Play Daily Five")}</button></>}
-      </>}
+      {panel === "chest" && <Treasure progress={progress} date={chestDate}
+        play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
     {note && !panel && <div role="status" className="notice">{note}</div>}
