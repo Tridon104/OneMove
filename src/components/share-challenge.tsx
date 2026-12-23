@@ -1,14 +1,30 @@
-import { useState } from "react";
-import { Check, Copy, Share2 } from "lucide-react";
-import { challengeText, type Invite } from "@/lib/challenge";
+import { useRef, useState } from "react";
+import { Check, Copy, Download, Share2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { Pico } from "./art/pico";
+import { challengeText, inviteCode, type Invite } from "@/lib/challenge";
 import { labels, type Language } from "@/lib/language";
 
 export function ShareChallenge({ invite, language }: { invite: Invite; language: Language }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState("");
   const t = labels(language);
+  const art = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const base = typeof window === "undefined" ? "" : window.location.origin + window.location.pathname;
+  async function download() {
+    if (!art.current || saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      const { saveScorecard } = await import("@/lib/scorecard");
+      await saveScorecard(art.current, invite, language);
+    } catch { setFailed(true); }
+    finally { setSaving(false); }
+  }
   async function send(copy: boolean) {
-    const text = challengeText(invite, language, window.location.origin + window.location.pathname);
+    const text = challengeText(invite, language, base);
     if (!copy && navigator.share) {
       try {
         await navigator.share({ title: "OneMove", text });
@@ -29,6 +45,14 @@ export function ShareChallenge({ invite, language }: { invite: Invite; language:
     </button>
     <button className="action light copy-match" onClick={() => send(true)}
       aria-label={t("Copia invito", "Copy challenge")}><Copy size={19}/></button>
+    <button className="save-match" onClick={download} disabled={saving}>
+      <Download size={18}/>{t("Salva la sfida con QR", "Save scorecard with QR")}
+    </button>
+    <div hidden ref={art} aria-hidden="true">
+      <Pico mood="cheer"/>
+      <QRCodeSVG value={base + inviteCode(invite)} marginSize={4} level="M" fgColor="#142c4a" />
+    </div>
+    {failed && <small role="alert">{t("Immagine non disponibile. Puoi copiare il link.", "Image unavailable. You can still copy the link.")}</small>}
     {manual && <textarea readOnly aria-label={t("Invito", "Challenge text")} value={manual}
       rows={6} onFocus={event => event.currentTarget.select()} />}
   </div>;

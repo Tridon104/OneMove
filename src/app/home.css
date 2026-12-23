@@ -251,3 +251,6 @@
 .challenge-ribbon strong { display:block; font:600 21px/1.26 var(--display); }
 .challenge-ribbon small { font-size:14px; font-weight:880; }
 @media(max-width:365px) { .challenge-share .action { font-size:15px; gap:6px; } }
+.save-match { display:flex; align-items:center; justify-content:center; gap:7px; grid-column:1/-1;
+  min-height:40px; margin-block:-4px; font-size:15px; font-weight:890; color:var(--secondary-ink); }
+.challenge-share > small { grid-column:1/-1; }
