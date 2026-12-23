@@ -1,0 +1,76 @@
+import { PUZZLES, type Puzzle, type PuzzleTheme } from "@/lib/puzzles";
+
+function hashString(input: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function mulberry32(seed: number) {
+  return function next() {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle<T>(items: T[], random: () => number) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function todayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+export function yesterdayKey(date = new Date()) {
+  const copy = new Date(date);
+  copy.setUTCDate(copy.getUTCDate() - 1);
+  return copy.toISOString().slice(0, 10);
+}
+
+function byTheme(theme: PuzzleTheme) {
+  return PUZZLES.filter((puzzle) => puzzle.theme === theme);
+}
+
+export function dailyPuzzles(dateKey = todayKey()): Puzzle[] {
+  const random = mulberry32(hashString(`one-move:${dateKey}`));
+  const hanging = shuffle(byTheme("hanging"), random);
+  const mates = shuffle(byTheme("mate"), random);
+  const forks = shuffle(byTheme("fork"), random);
+  return [hanging[0], mates[0], hanging[1], mates[1], forks[0]];
+}
+
+export function rushPuzzles(seedKey: string): Puzzle[] {
+  const random = mulberry32(hashString(`rush:${seedKey}`));
+  const hanging = shuffle(byTheme("hanging"), random);
+  const mates = shuffle(byTheme("mate"), random);
+  const forks = shuffle(byTheme("fork"), random);
+  const queue: Puzzle[] = [];
+  for (let i = 0; i < 40; i++) {
+    if (i < 4) queue.push(hanging[i % hanging.length]);
+    else if (i < 8) queue.push(mates[(i - 4) % mates.length]);
+    else if (i % 5 === 0) queue.push(forks[i % forks.length]);
+    else if (i % 2 === 0) queue.push(mates[i % mates.length]);
+    else queue.push(hanging[i % hanging.length]);
+  }
+  return queue;
+}
+
+export function formatDayLabel(dateKey: string) {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
