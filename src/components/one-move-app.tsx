@@ -524,6 +524,7 @@ export function OneMoveApp() {
               hint={session.hint}
               shake={session.shake}
               flash={session.flash}
+              locked={session.locked}
               onSquare={onSquare}
             />
             <div className="flex gap-2">
