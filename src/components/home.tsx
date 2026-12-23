@@ -1,5 +1,7 @@
 import { CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
+import { Medal } from "./art/medal";
+import { badgeInfo } from "@/lib/achievements";
 import { Chest } from "./art/chest";
 import { Landscape } from "./art/landscape";
 import { ChessPiece } from "./chess-piece";
@@ -53,7 +55,7 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
   return (
     <Tag className="panel profile" onClick={onClick}>
       <div className="level">
-        <div className="shield">
+        {progress.featured ? <Medal id={progress.featured} /> : <div className="shield">
           <svg viewBox="0 0 84 90" aria-hidden="true">
             <path d="M42 3L79 16V47Q78 69 42 86Q6 69 5 47V16Z" stroke="#2375be" strokeWidth="6" strokeLinejoin="round" fill="#309cef"/>
             <path d="M42 4L79 16V41Q78 64 42 79Q6 64 5 41V16Z" fill="#92dfff" stroke="#92dfff" strokeWidth="6" strokeLinejoin="round"/>
@@ -61,11 +63,12 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
             <path d="M42 10L11 21V42Q12 60 42 73Z" fill="#45b5ff"/>
           </svg>
           <ChessPiece type={pieces[level - 1]} color="w" />
-        </div>
+        </div>}
         <div>
           <small>{t("Livello", "Level")} {level}</small>
           <h2>{localName(rank.title, lang)}</h2>
           <p>{localName(progress.activeTitle, lang)}</p>
+          {progress.featured && <p className="pinned-name">{badgeInfo(progress.featured,lang).name}</p>}
         </div>
         {onClick && <ChevronRight className="profile-link" />}
       </div>

@@ -1,38 +1,112 @@
-import { Check, LockKeyhole } from "lucide-react";
+import { useState } from "react";
+import { Check, LockKeyhole, Pin, PinOff } from "lucide-react";
 import { Profile } from "./home";
+import { Modal } from "./modal";
+import { ChessPiece } from "./chess-piece";
 import type { Progress } from "@/lib/progress";
 import { labels, localName } from "@/lib/language";
-import { BADGES, THEMES } from "@/lib/rewards";
+import { badgeCount, badgeInfo } from "@/lib/achievements";
+import { BADGES, THEMES, TITLES, type BoardTheme } from "@/lib/rewards";
+import { playSound } from "@/lib/sound";
+import { Medal } from "./art/medal";
 import { Icon } from "./art/icon";
 
 type Props = { progress: Progress; screen: "awards" | "collection"; save: (next: Partial<Progress>) => void };
+
+export function Swatch({ theme }: { theme: BoardTheme }) {
+  return (
+    <div className="swatch">
+      {Array.from({ length: 8 },(_, n) =>
+        <i key={n} style={{ background: (n + Math.floor(n / 4)) % 2 ? theme.dark : theme.light }}>
+          {n === 2 && <ChessPiece type="p" color="b" />}
+          {n === 5 && <ChessPiece type="n" color="w" />}
+        </i>)}
+    </div>
+  );
+}
+
+function Awards({ progress, save }: Omit<Props, "screen">) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const lang = progress.language;
+  const t = labels(lang);
+  const badge = selected && badgeInfo(selected, lang);
+  const has = (id: string) => progress.badges.includes(id);
+  const ordered = [...BADGES].sort((a,b) => Number(has(b.id)) - Number(has(a.id)));
+  const stats = [
+    ["flame", t("Serie attuale", "Day streak"), progress.streak],
+    ["star", t("Puzzle risolti", "Puzzles solved"), progress.solves],
+    ["bolt", t("Record Rush", "Best Rush"), progress.bestRush],
+    ["target", t("Combo Rush", "Rush combo"), progress.bestCombo],
+  ] as const;
+  return (
+    <div className="cabinet">
+      <h1>{t("I tuoi traguardi", "Your achievements")}</h1>
+      <div className="player-row">
+        <Profile progress={progress}/>
+        <div className="stats panel">
+          {stats.map(([icon,name,value]) => <div key={icon}><Icon name={icon}/><strong>{value}</strong><small>{name}</small></div>)}
+        </div>
+      </div>
+      <h2>{t("Medaglie", "Badges")} <small>{progress.badges.length} / {BADGES.length}</small></h2>
+      <div className="medal-grid">
+        {ordered.map(({id}) => {
+          const info = badgeInfo(id, lang);
+          const pinned = progress.featured === id;
+          return (
+            <button key={id} onClick={() => setSelected(id)} className={`panel badge-item ${has(id) ? "earned" : ""} ${pinned ? "featured" : ""}`}>
+              {pinned && <Pin size={19} fill="currentColor" />}
+              <Medal id={id} />
+              <strong>{info.name}</strong>
+              {has(id) ? <span><Check size={16}/>{pinned ? t("In evidenza", "Featured") : t("Ottenuta","Earned")}</span> :
+                <span><LockKeyhole size={14} />{badgeCount(progress,id)} / {info.goal}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {badge && <Modal title={badge.name} onClose={() => setSelected(null)} closeLabel={t("Chiudi","Close")}>
+        <div className="big-medal"><Medal id={badge.id}/></div>
+        <p className="center">{badge.detail}</p>
+        {has(badge.id) ?
+          <button className="action" onClick={() => {
+            save({ featured: progress.featured === badge.id ? null : badge.id });
+            playSound("good",progress.muted);
+            setSelected(null);
+          }}>
+            {progress.featured === badge.id ? <><PinOff/>{t("Rimuovi dal profilo","Unpin badge")}</> :
+              <><Pin/>{t("Mostra sul profilo","Feature on profile")}</>}
+          </button> :
+          <div className="locked-info">
+            {badgeCount(progress, badge.id)} / {badge.goal}
+            <div className="track"><span style={{width: `${badgeCount(progress,badge.id) * 100 / badge.goal}%`}}/></div>
+          </div>}
+      </Modal>}
+    </div>
+  );
+}
+
 export function Cabinet({progress, screen, save}: Props) {
   const lang = progress.language;
   const t = labels(lang);
-  return screen === "awards" ? <div className="cabinet">
-    <Profile progress={progress} />
-    <h2>{t("Medaglie","Badges")} · {progress.badges.length}/{BADGES.length}</h2>
-    <div className="cabinet-items">{BADGES.map(badge =>
-      <div key={badge.id} className="panel badge-item">
-        {progress.badges.includes(badge.id) ? <Icon name="trophy" /> : <LockKeyhole />}
-        <div><strong>{badge.name}</strong><p>{badge.detail}</p></div>
-      </div>)}</div>
-  </div> : <div className="cabinet">
-    <h2>{t("Scacchiere", "Boards")}</h2>
-    <p>{t("Apri i forzieri per trovare nuovi colori e titoli.", "Open chests to find new boards and titles.")}</p>
-    <div className="cabinet-items">{THEMES.map(theme => {
+  if (screen === "awards") return <Awards progress={progress} save={save}/>;
+  return <div className="cabinet">
+    <h1>{t("La tua collezione", "Your collection")}</h1>
+    <p>{t("I forzieri sbloccano nuovi colori e titoli. Tocca quelli che hai trovato per usarli.", "Chests unlock new colours and titles. Tap an unlocked item to equip it.")}</p>
+    <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length}</small></h2>
+    <div className="theme-grid">{THEMES.map(theme => {
       const locked = !progress.unlockedThemes.includes(theme.id);
       return <button key={theme.id} disabled={locked} aria-pressed={theme.id === progress.activeTheme}
-        className="panel board-option" onClick={() => save({activeTheme: theme.id})}>
-        <div className="swatch">
-          {Array.from({ length: 8 },(_, n) => <i key={n} style={{ background: (n + Math.floor(n / 4)) % 2 ? theme.dark : theme.light }}/>)}
-        </div>
-        {localName(theme.name,lang)} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}
+        className="panel board-option" onClick={() => { save({activeTheme: theme.id}); playSound("select",progress.muted); }}>
+        <Swatch theme={theme}/>
+        <span>{localName(theme.name,lang)} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}</span>
       </button>;
     })}</div>
-    <h2>{t("Titoli", "Titles")}</h2>
-    <div className="cabinet-items">{progress.unlockedTitles.map(name =>
-      <button className="panel board-option" key={name} aria-pressed={progress.activeTitle === name}
-        onClick={() => save({activeTitle:name})}>{localName(name,lang)}{name === progress.activeTitle && <Check/>}</button>)}</div>
+    <h2>{t("Titoli", "Titles")} <small>{progress.unlockedTitles.length} / {TITLES.length}</small></h2>
+    <div className="title-grid">{TITLES.map(name => {
+      const locked = !progress.unlockedTitles.includes(name);
+      return <button className="panel title-option" disabled={locked} key={name} aria-pressed={progress.activeTitle === name}
+        onClick={() => { save({ activeTitle:name }); playSound("select",progress.muted); }}>
+        {localName(name,lang)} {locked ? <LockKeyhole /> : name === progress.activeTitle && <Check/>}
+      </button>;
+    })}</div>
   </div>;
 }

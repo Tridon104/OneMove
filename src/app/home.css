@@ -207,12 +207,3 @@
 .prize { padding:10px 16px; border-radius:18px; background:#dcf7ee; color:#00745a; animation:rise .3s ease-out both; }
 .notice { position:fixed; z-index:12; left:50%; bottom:102px; translate:-50%; border-radius:20px; color:white; background:var(--ink); padding:13px 22px; animation:rise .26s; font-weight:900; pointer-events:none; text-align:center; }
 .copy-note { text-align:center; white-space:pre-line; }
-.cabinet { display:grid; gap:20px; width:min(820px,100%); margin:auto; }
-.cabinet-items { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr)); gap:16px; }
-.badge-item, .board-option { padding:18px; display:flex; align-items:center; gap:15px; border-radius:20px; text-align:left; }
-.board-option { font-weight:900; }
-.board-option svg { margin-left:auto; }
-.board-option[aria-pressed=true] { border-color:#00bc95; color:#00846c; background:#eefffa; }
-.board-option:disabled, .badge-item p { color:var(--secondary-ink); }
-.swatch { display:grid; grid-template-columns:repeat(4,1fr); width:94px; border-radius:10px; overflow:hidden; }
-.swatch i { aspect-ratio:1; }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Square } from "chess.js";
-import { ArrowRight, BadgeCheck, Check, ChevronRight, CircleHelp, Heart, Lightbulb, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, CircleHelp, Heart, Lightbulb, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
@@ -10,7 +10,9 @@ import { Modal } from "./modal";
 import { coaching } from "@/lib/coach";
 import { labels, localName } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
-import { BADGES, rankForXp } from "@/lib/rewards";
+import { Medal } from "./art/medal";
+import { badgeInfo } from "@/lib/achievements";
+import { rankForXp } from "@/lib/rewards";
 import { isWinningMove, loadPuzzle, sideToMove, type MoveAttempt } from "@/lib/rules";
 import { assistedRun, commitStep, countWins, finished, type Run } from "@/lib/session";
 import { playSound } from "@/lib/sound";
@@ -29,6 +31,7 @@ type Feedback = {
   fen?: string;
   gain?: number;
   awards?: string[];
+  level?: string;
 };
 
 export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
@@ -108,11 +111,11 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     }
     const position = loadPuzzle(puzzle);
     position.move(move);
-    const awards = draft.badges.slice(previousBadges).map(id => BADGES.find(b => b.id === id)!.name);
+    const awards = draft.badges.slice(previousBadges);
     const rank = rankForXp(draft.xp);
-    if (rank !== previousRank) awards.unshift(t("Livello ", "Rank ") + localName(rank.title, lang));
+    const level = rank !== previousRank ? localName(rank.title, lang) : undefined;
     setFeedback({
-      kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, awards,
+      kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, awards, level,
       message: `${selected} → ${square}. ${coach.why}`,
     });
     playSound(rank !== previousRank ? "rank" : next.combo >= 3 ? "combo" : "good", progress.muted);
@@ -168,7 +171,11 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
               feedback?.kind === "retry" ? <b>{t("Riprova", "Try again")}</b> :
               !feedback && hint > 0 ? <b>{t("Suggerimento", "Hint")} {hint}/2</b> : null}
             <p>{info}</p>
-            {!!feedback?.awards?.length && <small><BadgeCheck size={19} />{feedback.awards.join(" · ")}</small>}
+            {feedback?.level && <small>{t("Nuovo livello", "Level up")} · {feedback.level}</small>}
+            {!!feedback?.awards?.length && <small className="new-badges">
+              <Medal id={feedback.awards[0]} />
+              {feedback.awards.map(id => badgeInfo(id,lang).name).join(" · ")}
+            </small>}
           </div>
           {locked ?
             <button className="action" onClick={nextBoard}>{finished(run) ? t("Vedi risultato", "See result") : t("Continua", "Continue")} <ArrowRight /></button> :
