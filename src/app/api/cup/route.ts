@@ -43,8 +43,8 @@ async function readBody(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const now = Date.now();
-  const origin = request.headers.get("origin");
-  if (origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.get("host"))) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") {
     return reply({ error: "origin" }, 403);
   }
   if (!request.headers.get("content-type")?.startsWith("application/json") ||
