@@ -15,6 +15,7 @@ export type DailyRecord = {
 
 export type Progress = {
   language: Language;
+  languageChosen: boolean;
   journal: Journal | null;
   featured: string | null;
   bestCombo: number;
@@ -61,7 +62,8 @@ function emitProgress() {
 
 export function defaultProgress(): Progress {
   return {
-    language: "it",
+    language: "en",
+    languageChosen: false,
     journal: null,
     featured: null,
     bestCombo: 0,
@@ -113,7 +115,10 @@ export function getServerProgressSnapshot() {
 export function parseProgress(raw: string): Progress {
   if (!raw) return defaultProgress();
   try {
-    return { ...defaultProgress(), ...JSON.parse(raw) } as Progress;
+    const saved = JSON.parse(raw);
+    // Previous builds wrote Italian on every save, even without a language choice.
+    const language = saved?.languageChosen && saved.language === "it" ? "it" : "en";
+    return { ...defaultProgress(), ...saved, language } as Progress;
   } catch {
     return defaultProgress();
   }

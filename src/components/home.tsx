@@ -7,12 +7,35 @@ import { Landscape } from "./art/landscape";
 import { ChessPiece } from "./chess-piece";
 import { labels, localName, type Language } from "@/lib/language";
 import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
-import { type Progress } from "@/lib/progress";
+import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
 export type Screen = "home" | "awards" | "collection";
 type Navigate = (to: Screen) => void;
+
+function LanguageFlag({ language }: { language: Language }) {
+  const italian = language === "en";
+  const label = italian ? "Passa all’italiano" : "Switch to English";
+  return (
+    <button className="language-flag" aria-label={label} title={label} lang={italian ? "it" : "en"}
+      onClick={() => saveProgress({ ...loadProgress(), language: italian ? "it" : "en", languageChosen: true })}>
+      <svg viewBox="0 0 36 24" aria-hidden="true">
+        {italian ? <>
+          <path fill="#fff" d="M0 0h36v24H0z"/>
+          <path fill="#00966b" d="M0 0h12v24H0z"/>
+          <path fill="#ef4355" d="M24 0h12v24H24z"/>
+        </> : <>
+          <path fill="#24498a" d="M0 0h36v24H0z"/>
+          <path stroke="white" strokeWidth="5" d="m0 0 36 24M36 0 0 24"/>
+          <path stroke="#e23f55" strokeWidth="2" d="m0 0 36 24M36 0 0 24"/>
+          <path stroke="white" strokeWidth="8" d="M18 0v24M0 12h36"/>
+          <path stroke="#e23f55" strokeWidth="5" d="M18 0v24M0 12h36"/>
+        </>}
+      </svg>
+    </button>
+  );
+}
 
 export function Header({ progress, screen, navigate, settings }: {
   progress: Progress; screen: Screen; navigate: Navigate; settings: () => void;
@@ -35,7 +58,8 @@ export function Header({ progress, screen, navigate, settings }: {
         </nav>
         <div className="wallet">
           <button onClick={() => navigate("awards")} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
-          <button onClick={() => navigate("awards")}><Icon name="gem" />{progress.xp} XP</button>
+          <button onClick={() => navigate("awards")}><Icon name="gem" />{progress.xp}<span>XP</span></button>
+          <LanguageFlag language={progress.language} />
           <button className="icon-btn" onClick={settings} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
         </div>
       </div>

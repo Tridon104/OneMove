@@ -88,3 +88,12 @@ test("returning to a daily preserves the combo unless a hint was used", () => {
   assistedRun(resumed, p);
   assert.equal(startRun("daily", daily, p, date).combo, 0);
 });
+
+test("English replaces the former implicit default without resetting progress, a language choice persists", () => {
+  assert.equal(defaultProgress().language, "en");
+  const saved = parseProgress('{"language":"it","xp":748}');
+  assert.equal(saved.language, "en");
+  assert.equal(saved.xp, 748);
+  const optedIn = { ...saved, language: "it", languageChosen: true };
+  assert.equal(parseProgress(JSON.stringify(optedIn)).language, "it");
+});

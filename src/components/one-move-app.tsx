@@ -57,7 +57,7 @@ function Settings({ progress }: { progress: Progress }) {
   return <>
     <div className="setting"><Languages/>{t("Lingua", "Language")}
       <div className="options">{(["it","en"] as const).map(lang =>
-        <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({language:lang})}>
+        <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({ language: lang, languageChosen: true })}>
           {lang.toUpperCase()}
         </button>)}</div>
     </div>

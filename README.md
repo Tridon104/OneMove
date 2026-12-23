@@ -1,6 +1,6 @@
 # OneMove
 
-OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through 96 positions. Every puzzle takes one move. The app starts in Italian and includes English in Settings.
+OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through 96 positions. Every puzzle takes one move. The app starts in English. Tap the flag to switch between English and Italian. Settings also lets you choose a language.
 
 ## Play
 

@@ -7,13 +7,13 @@ import "./home.css";
 import "./rewards.css";
 
 export const metadata: Metadata = {
-  title: "OneMove · Scacchi in una mossa",
-  description: "Cinque puzzle di scacchi al giorno. Allenati con Pico, sfida i tuoi record e colleziona medaglie.",
+  title: "OneMove · Chess in one move",
+  description: "Five chess puzzles a day. Train with Pico, beat your records and challenge friends.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="it" className="antialiased">
+    <html lang="en" className="antialiased">
       <body>{children}</body>
     </html>
   );

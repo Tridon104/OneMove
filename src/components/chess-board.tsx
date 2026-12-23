@@ -53,7 +53,7 @@ function Guide({ from, to, side }: Move & { side: Color }) {
 }
 
 export function ChessBoard({
-  language = "it", fen, orientation, themeId, selected, lastMove, hint, shake, flash, locked, onSquare,
+  language = "en", fen, orientation, themeId, selected, lastMove, hint, shake, flash, locked, onSquare,
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);

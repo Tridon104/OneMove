@@ -221,3 +221,25 @@
 .prize { padding:10px 16px; border-radius:18px; background:#dcf7ee; color:#00745a; animation:rise .3s ease-out both; }
 .notice { position:fixed; z-index:12; left:50%; bottom:102px; translate:-50%; border-radius:20px; color:white; background:var(--ink); padding:13px 22px; animation:rise .26s; font-weight:900; pointer-events:none; text-align:center; }
 .copy-note { text-align:center; white-space:pre-line; }
+.wallet .language-flag { width:42px; border-radius:14px; }
+.language-flag svg { width:30px; border-radius:5px; box-shadow:0 2px 0 #2038542b,0 0 0 1px #20385416; transition:transform .16s; }
+.language-flag:active svg { transform:translateY(2px); }
+@media(hover:hover) { .language-flag:hover svg { transform:rotate(-5deg) scale(1.09); } }
+@media(max-width:1140px) { .wallet { gap:8px; } }
+@media(max-width:580px) {
+  .wallet { gap:5px; }
+  .wallet .language-flag { width:37px; }
+  .language-flag svg { width:26px; }
+}
+@media(max-width:420px) {
+  .wallet button:nth-child(2) span { display:none; }
+  .wallet button { font-size:14px; }
+  .top .wrap { gap:4px; }
+}
+@media(max-width:365px) {
+  .wallet { gap:3px; }
+  .wallet button { font-size:12px; }
+  .wallet .language-flag { width:33px; }
+  .language-flag svg { width:23px; }
+  .brand { font-size:20px; }
+}
