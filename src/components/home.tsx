@@ -1,0 +1,170 @@
+import { CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
+import { Icon, type IconName } from "./art/icon";
+import { Chest } from "./art/chest";
+import { Landscape } from "./art/landscape";
+import { ChessPiece } from "./chess-piece";
+import { labels, localName, type Language } from "@/lib/language";
+import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
+import { type Progress } from "@/lib/progress";
+import { RANKS, nextRank, rankForXp } from "@/lib/rewards";
+import { dailySteps } from "@/lib/session";
+
+export type Screen = "home" | "awards" | "collection";
+type Navigate = (to: Screen) => void;
+
+export function Header({ progress, screen, navigate, settings }: {
+  progress: Progress; screen: Screen; navigate: Navigate; settings: () => void;
+}) {
+  const t = labels(progress.language);
+  const links = [
+    ["home", "house", t("Gioca", "Play")],
+    ["awards", "trophy", t("Traguardi", "Awards")],
+    ["collection", "bag", t("Collezione", "Collection")],
+  ] as const;
+  return (
+    <header className="top">
+      <div className="wrap">
+        <button className="brand" aria-label="OneMove" onClick={() => navigate("home")}><Icon name="rook" />One<span>Move</span></button>
+        <nav aria-label={t("Menu principale", "Main menu")}>
+          {links.map(([id, icon, title]) =>
+            <button key={id} onClick={() => navigate(id)} aria-current={screen === id ? "page" : undefined}>
+              <Icon name={icon} />{title}
+            </button>)}
+        </nav>
+        <div className="wallet">
+          <button onClick={() => navigate("awards")} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
+          <button onClick={() => navigate("awards")}><Icon name="gem" />{progress.xp} XP</button>
+          <button className="icon-btn" onClick={settings} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function Profile({ progress, onClick }: { progress: Progress; onClick?: () => void }) {
+  const lang = progress.language;
+  const t = labels(lang);
+  const rank = rankForXp(progress.xp);
+  const level = RANKS.indexOf(rank) + 1;
+  const upcoming = nextRank(progress.xp);
+  const pct = upcoming ? (progress.xp - rank.minXp) * 100 / (upcoming.minXp - rank.minXp) : 100;
+  const pieces = ["p", "n", "b", "r", "q", "k", "k"] as const;
+  const Tag = onClick ? "button" : "section";
+  return (
+    <Tag className="panel profile" onClick={onClick}>
+      <div className="level">
+        <div className="shield">
+          <svg viewBox="0 0 84 90" aria-hidden="true">
+            <path d="M42 3L79 16V47Q78 69 42 86Q6 69 5 47V16Z" stroke="#2375be" strokeWidth="6" strokeLinejoin="round" fill="#309cef"/>
+            <path d="M42 4L79 16V41Q78 64 42 79Q6 64 5 41V16Z" fill="#92dfff" stroke="#92dfff" strokeWidth="6" strokeLinejoin="round"/>
+            <path d="M42 10L73 21V42Q72 60 42 73Q12 60 11 42V21Z" fill="#368df1"/>
+            <path d="M42 10L11 21V42Q12 60 42 73Z" fill="#45b5ff"/>
+          </svg>
+          <ChessPiece type={pieces[level - 1]} color="w" />
+        </div>
+        <div>
+          <small>{t("Livello", "Level")} {level}</small>
+          <h2>{localName(rank.title, lang)}</h2>
+          <p>{localName(progress.activeTitle, lang)}</p>
+        </div>
+        {onClick && <ChevronRight className="profile-link" />}
+      </div>
+      <div className="xp-line">
+        <span>{upcoming ? localName(upcoming.title, lang) : t("Livello massimo", "Max level")}</span>
+        <b>{progress.xp}{upcoming && ` / ${upcoming.minXp}`} XP</b>
+      </div>
+      <div className="track"><span style={{ width: `${pct}%` }} /></div>
+    </Tag>
+  );
+}
+
+function Missions({ progress, date, claim }: { progress: Progress; date: string; claim: (mission: Mission) => void }) {
+  const journal = journalFor(progress, date);
+  const icons: Record<Mission["id"], IconName> = { solved: "star", mates: "crown", clean: "flame" };
+  return (
+    <section className="panel missions">
+      <h2>{labels(progress.language)("Missioni di oggi", "Daily quests")}</h2>
+      {MISSIONS.map(mission => {
+        const { id, goal } = mission;
+        const got = Math.min(goal, journal[id]);
+        const claimed = journal.claimed.includes(id);
+        const ready = got === goal && !claimed;
+        return (
+          <div className="quest" key={id}>
+            <Icon name={icons[id]} />
+            <div className="quest-info">
+              <strong>{mission[progress.language]}</strong>
+              <div><div className="track"><span style={{width: `${100 * got / goal}%`}}/></div>{got}/{goal}</div>
+            </div>
+            {ready ? <button className="claim" aria-label={labels(progress.language)("Riscatta", "Claim") + ` ${mission.xp} XP`} onClick={() => claim(mission)}>+{mission.xp} XP</button> :
+              claimed ? <Check className="claimed" aria-label={labels(progress.language)("Riscattato", "Claimed")} /> :
+                <span className="bonus">+{mission.xp} XP</span>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+export function dayLabel(date: string, language: Language) {
+  return new Date(date + "T00:00:00Z").toLocaleDateString(language === "it" ? "it-IT" : "en-US",
+    { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+type Props = {
+  progress: Progress; date: string; daily: () => void; rush: () => void;
+  training: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
+};
+
+export function Home({ progress, date, daily, rush, training, chest, profile, claim }: Props) {
+  const t = labels(progress.language);
+  const today = progress.daily[date];
+  const steps = dailySteps(progress, date);
+  const done = !!today?.completed;
+  const ready = done && !today.chestOpened;
+  return (
+    <div className="dashboard">
+      <div className="activities">
+        <section className="daily panel">
+          <div className="hero">
+            <Landscape done={done} />
+            <div className="hero-content">
+              <div className="date"><CalendarDays size={16} />{dayLabel(date, progress.language)}</div>
+              <h1>{t("Sfida del giorno", "Daily Five")}</h1>
+              <div className="meta"><Puzzle />{t("5 puzzle", "5 puzzles")} <i /><Clock3 />2 min</div>
+              <button className="action start" onClick={ready ? chest : daily}>
+                {ready ? <Chest /> : <Play fill="currentColor" />}
+                {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
+                 steps.length ? t("Riprendi", "Resume") : t("Gioca ora", "Play now")}
+              </button>
+            </div>
+          </div>
+          <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
+            {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
+              <span>{steps[n] ? <Check /> : n + 1}</span>
+            </div>)}
+            <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
+              aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
+          </div>
+        </section>
+        <h2>{t("Altre modalità", "More ways to play")}</h2>
+        <div className="modes">
+          <button className="mode rush" onClick={rush}>
+            <div className="mode-icon"><Icon name="bolt" /></div>
+            <div><h3>Rush</h3><span>{t("3 vite, un record", "3 lives, one record")}</span></div>
+            <ChevronRight />
+          </button>
+          <button className="mode train" onClick={training}>
+            <div className="mode-icon"><Icon name="target" /></div>
+            <div><h3>{t("Allenamento", "Training")}</h3><span>{t("Scegli la tattica", "Pick a tactic")}</span></div>
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+      <aside>
+        <Profile progress={progress} onClick={profile} />
+        <Missions progress={progress} date={date} claim={claim} />
+      </aside>
+    </div>
+  );
+}

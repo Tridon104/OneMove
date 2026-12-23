@@ -3,6 +3,7 @@ import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "./globals.css";
 import "./play.css";
+import "./home.css";
 
 export const metadata: Metadata = {
   title: "OneMove · Scacchi in una mossa",

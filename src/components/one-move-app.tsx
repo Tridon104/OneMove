@@ -1,552 +1,218 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Check, ChevronRight, Languages, Share2, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Header, Home, dayLabel, type Screen } from "./home";
+import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
-import { startRun, countWins, type Run } from "@/lib/session";
-import {
-  Award,
-  Crown,
-  Flame,
-  Gift,
-  Play,
-  RotateCcw,
-  Share2,
-  Sparkles,
-  Trophy,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  getProgressSnapshot,
-  getServerProgressSnapshot,
-  openDailyChest,
-  parseProgress,
-  saveProgress,
-  subscribeProgress,
-  type ChestReward,
-  type Progress,
-} from "@/lib/progress";
-import { BADGES, nextRank, rankForXp, THEMES } from "@/lib/rewards";
-import {
-  dailyPuzzles,
-  formatDayLabel,
-  rushPuzzles,
-  todayKey,
-} from "@/lib/schedule";
+import { Modal } from "./modal";
+import { Chest } from "./art/chest";
+import { Pico } from "./art/pico";
+import { Icon } from "./art/icon";
+import { labels, localName, type Language } from "@/lib/language";
+import { claimMission, type Mission } from "@/lib/missions";
+import { getProgressSnapshot, getServerProgressSnapshot, loadProgress, openDailyChest,
+  parseProgress, saveProgress, subscribeProgress, type ChestReward, type Progress } from "@/lib/progress";
+import { rankForXp } from "@/lib/rewards";
+import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
+import { countWins, startRun, type Run } from "@/lib/session";
 import { playSound } from "@/lib/sound";
-import { cn } from "@/lib/utils";
 
-type Screen = "home" | "play" | "collection";
-function shareText(progress: Progress, dateKey: string) {
-  const record = progress.daily[dateKey];
-  const marks = record?.marks ?? [];
-  const grid = marks
-    .map((mark) => (mark === "first" ? "🟩" : mark === "retry" ? "🟨" : "⬛"))
-    .join("");
-  const rank = rankForXp(progress.xp);
-  return `One Move · ${formatDayLabel(dateKey)}\n${grid}\nStreak ${progress.streak} · ${rank.title}`;
+type Panel = "training" | "settings" | "chest" | "result" | null;
+
+function subscribeDay(refresh: () => void) {
+  const timer = window.setInterval(refresh, 30000);
+  window.addEventListener("focus", refresh);
+  return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+}
+
+function Training({ language, start }: { language: Language; start: (puzzles: Run["puzzles"]) => void }) {
+  const [side, setSide] = useState<"w" | "b" | "any">("any");
+  const t = labels(language);
+  const choices = [
+    ["hanging", "star", t("Pezzo indifeso", "Undefended piece")],
+    ["mate", "crown", t("Matto in una", "Mate in one")],
+    ["fork", "target", t("Doppio di cavallo", "Knight fork")],
+  ] as const;
+  return <>
+    <p>{t("Scegli il colore e una tattica. Hai 5 puzzle e tentativi illimitati.", "Choose your side and tactic. Try five puzzles with unlimited retries.")}</p>
+    <div className="options">
+      {(["any", "w", "b"] as const).map((id, i) =>
+        <button key={id} aria-pressed={side === id} onClick={() => setSide(id)}>{[t("Misto","Mixed"),t("Bianco","White"),t("Nero","Black")][i]}</button>)}
+    </div>
+    {choices.map(([id, icon, name]) =>
+      <button key={id} className="action light choice" onClick={() => start(trainingPuzzles(id, side, String(Date.now())))}>
+        <Icon name={icon} />{name}<ChevronRight />
+      </button>)}
+  </>;
+}
+
+function saveSettings(changes: Partial<Progress>) {
+  saveProgress({ ...loadProgress(), ...changes });
+}
+
+function Settings({ progress }: { progress: Progress }) {
+  const t = labels(progress.language);
+  return <>
+    <div className="setting"><Languages/>{t("Lingua", "Language")}
+      <div className="options">{(["it","en"] as const).map(lang =>
+        <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({language:lang})}>
+          {lang.toUpperCase()}
+        </button>)}</div>
+    </div>
+    {(["muted","reducedMotion"] as const).map(pref => {
+      const sound = pref === "muted";
+      const active = !progress[pref];
+      return <button key={pref} className="setting" role="switch" aria-checked={active}
+        onClick={() => { saveSettings({ [pref]: active }); if (sound) playSound("hint", active); }}>
+        {sound ? active ? <Volume2 /> : <VolumeX /> : <Sparkles />}
+        {sound ? t("Suoni","Sound") : t("Animazioni", "Animations")}<span className="switch" />
+      </button>;
+    })}
+    <p>{t("I progressi restano in questo browser. Le sfide e le missioni cambiano a mezzanotte UTC.",
+      "Your progress stays in this browser. Quests and puzzles refresh at midnight UTC.")}</p>
+  </>;
 }
 
 export function OneMoveApp() {
-  const rawProgress = useSyncExternalStore(
-    subscribeProgress,
-    getProgressSnapshot,
-    getServerProgressSnapshot,
-  );
-  const ready = rawProgress !== "__server__";
-  const progress = parseProgress(rawProgress === "__server__" ? "" : rawProgress);
+  const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
+  const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
+  const progress = parseProgress(raw);
+  const language = progress.language;
+  const t = labels(language);
   const [screen, setScreen] = useState<Screen>("home");
-  const [session, setSession] = useState<Run | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
-  const [rankUp, setRankUp] = useState<string | null>(null);
-  const [chest, setChest] = useState<ChestReward[] | null>(null);
-  const [chestOpen, setChestOpen] = useState(false);
-  const [result, setResult] = useState<"daily" | "rush" | null>(null);
-  const dateKey = todayKey();
-  const daily = useMemo(() => dailyPuzzles(dateKey), [dateKey]);
-  const today = progress.daily[dateKey];
-  const rank = rankForXp(progress.xp);
-  const upcoming = nextRank(progress.xp);
-  function update(mutator: (draft: Progress) => void) {
-    const next = structuredClone(progress);
-    mutator(next);
-    saveProgress(next);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [game, setGame] = useState<Run | null>(null);
+  const [result, setResult] = useState<Run | null>(null);
+  const [loot, setLoot] = useState<ChestReward[]>([]);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dataset.still = String(progress.reducedMotion);
+  }, [language, progress.reducedMotion]);
+  useEffect(() => {
+    if (!note) return;
+    const timeout = window.setTimeout(() => setNote(""), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [note]);
+
+  function navigate(to: Screen) {
+    setScreen(to);
+    setGame(null);
+    setPanel(null);
+    window.scrollTo(0, 0);
   }
 
-  function toast(text: string) {
-    setBanner(text);
-    window.setTimeout(() => setBanner(null), 2200);
+  function start(mode: Run["mode"], puzzles: Run["puzzles"]) {
+    const run = startRun(mode, puzzles, loadProgress(), date);
+    navigate("home");
+    setNote("");
+    if (run.index >= puzzles.length) showResult(run);
+    else setGame(run);
   }
 
-  function startDaily() {
-    if (today?.completed) {
-      setScreen("home");
-      setResult("daily");
-      return;
-    }
-    setResult(null);
-    setSession(startRun("daily", daily, progress, dateKey));
-    setScreen("play");
+  function showResult(run: Run) {
+    navigate("home");
+    setResult(run);
+    setPanel("result");
   }
 
-  function startRush() {
-    setResult(null);
-    setSession(startRun("rush", rushPuzzles(`${dateKey}-${Date.now()}`), progress, dateKey));
-    setScreen("play");
+  function rush() {
+    start("rush", rushPuzzles(String(Date.now())));
   }
 
-  async function copyShare() {
-    const text = shareText(progress, dateKey);
+  function announceReward(draft: Progress, title: string) {
+    saveProgress(draft);
+    const rank = rankForXp(draft.xp);
+    const promoted = rank.id !== rankForXp(progress.xp).id;
+    setNote(promoted ? t("Nuovo livello · ", "Level up · ") + localName(rank.title, language) : title);
+    playSound(promoted ? "rank" : "good", draft.muted);
+  }
+
+  function collect(mission: Mission) {
+    const draft = loadProgress();
+    if (claimMission(draft, date, mission)) announceReward(draft, `+${mission.xp} XP`);
+  }
+
+  const day = panel === "result" && result ? result.date : date;
+  const record = progress.daily[day];
+  function chest() {
+    setLoot([]);
+    setPanel("chest");
+  }
+
+  function reveal() {
+    const draft = loadProgress();
+    const rewards = openDailyChest(draft, day);
+    if (!rewards.length) return;
+    saveProgress(draft);
+    playSound("chest", draft.muted);
+    setLoot(rewards);
+  }
+
+  async function share(run: Run) {
+    const grid = run.marks.map(mark => mark === "first" ? "🟩" : mark === "retry" ? "🟨" : "⬛").join("");
+    const text = `OneMove · ${dayLabel(run.date, language)}\n${grid}\n${localName(rankForXp(progress.xp).title,language)} · ${progress.streak} 🔥`;
     try {
-      await navigator.clipboard.writeText(text);
-      toast("Result copied");
-    } catch {
-      toast(text);
-    }
-  }
-
-  function claimChest() {
-    let rewards: ChestReward[] = [];
-    update((draft) => {
-      rewards = openDailyChest(draft, dateKey);
-    });
-    if (rewards.length) {
-      playSound("chest", progress.muted);
-      setChest(rewards);
-      setChestOpen(false);
-      setResult(null);
-      setSession(null);
-      setScreen("home");
-      const before = rankForXp(progress.xp);
-      const gained = rewards.reduce((sum, reward) => sum + (reward.kind === "xp" ? reward.amount : 0), 0);
-      const after = rankForXp(progress.xp + gained);
-      if (after.id !== before.id) {
-        setRankUp(after.title);
-        playSound("rank", progress.muted);
-        window.setTimeout(() => setRankUp(null), 2400);
+      if (navigator.share) await navigator.share({text});
+      else {
+        await navigator.clipboard.writeText(text);
+        setNote(t("Risultato copiato","Result copied"));
       }
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) setNote(text);
     }
   }
 
-  if (!ready) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#101820] text-[#f4f7fb]">
-        <p className="text-sm tracking-[0.2em] uppercase text-[#9bb0bc]/70">One Move</p>
-      </main>
-    );
-  }
+  if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
+  if (game) return <PlayScreen initial={game} progress={progress} onLeave={() => navigate("home")} onFinish={showResult} />;
 
-  if (screen === "play" && session && !result) {
-    return <PlayScreen initial={session} progress={progress}
-      onLeave={() => { setSession(null); setScreen("home"); }}
-      onFinish={run => {
-        setSession(run);
-        setScreen("home");
-        setResult(run.mode === "daily" ? "daily" : "rush");
-      }} />;
-  }
-
-  return (
-    <div className="dark min-h-dvh bg-[#101820] text-[#f4f7fb]">
-      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pb-6 pt-4">
-        <header className="mb-5 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setScreen("home")} className="text-left">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#9bb0bc]">Daily tactics</p>
-            <h1 className="font-heading text-[28px] font-extrabold leading-none">One Move</h1>
-          </button>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 rounded-full border-2 border-[#2c3d4a] bg-[#18242e] px-3 py-1.5 text-sm font-extrabold text-[#7cdb3a]">
-              <Flame className="size-4" />
-              {progress.streak}
-            </div>
-            <div className="flex items-center gap-1.5 rounded-full border-2 border-[#2c3d4a] bg-[#18242e] px-3 py-1.5 text-sm font-extrabold text-[#ffe566]">
-              <Crown className="size-4" />
-              {rank.title}
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full text-[#d5e2ea] hover:bg-[#243440]"
-              onClick={() => update((draft) => { draft.muted = !draft.muted; })}
-              aria-label={progress.muted ? "Unmute" : "Mute"}
-            >
-              {progress.muted ? <VolumeX /> : <Volume2 />}
-            </Button>
-          </div>
-        </header>
-
-        {screen === "home" ? (
-          <HomeScreen
-            progress={progress}
-            todayDone={Boolean(today?.completed)}
-            chestReady={Boolean(today?.completed && !today.chestOpened)}
-            rankTitle={rank.title}
-            nextLabel={upcoming ? `${upcoming.minXp - progress.xp} XP to ${upcoming.title}` : "Top rank reached"}
-            xp={progress.xp}
-            nextXp={upcoming?.minXp ?? progress.xp}
-            onDaily={startDaily}
-            onRush={startRush}
-            onCollection={() => setScreen("collection")}
-            onChest={claimChest}
-            onShare={copyShare}
-          />
-        ) : null}
-
-        {screen === "collection" ? (
-          <CollectionScreen
-            progress={progress}
-            onTheme={(id) => update((draft) => { draft.activeTheme = id; })}
-            onTitle={(title) => update((draft) => { draft.activeTitle = title; })}
-            onBack={() => setScreen("home")}
-          />
-        ) : null}
-
-        {banner ? (
-          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center">
-            <div className="rounded-full bg-[#ffe566] px-4 py-2 text-sm font-extrabold text-[#10200a] shadow-lg">
-              {banner}
-            </div>
-          </div>
-        ) : null}
-
-        <Dialog open={!progress.seenTutorial} onOpenChange={() => undefined}>
-          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]" showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>Find the one move</DialogTitle>
-              <DialogDescription className="text-[#d5e2ea]/70">
-                No clock. No opponent. No rating. Each board has one idea: win a loose piece, mate in one, or land a fork.
-              </DialogDescription>
-            </DialogHeader>
-            <ul className="space-y-2 text-sm text-[#f4f7fb]/90">
-              <li>Daily Five is the same for everyone today.</li>
-              <li>Rush keeps going until you miss three times.</li>
-              <li>Finish the daily to open a chest and grow your streak.</li>
-            </ul>
-            <Button
-              className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]"
-              onClick={() => update((draft) => { draft.seenTutorial = true; })}
-            >
-              Start seeing tactics
-            </Button>
-          </DialogContent>
-        </Dialog>
-
-        {rankUp ? (
-          <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4">
-            <div className="rounded-[28px] border-2 border-[#7cdb3a] bg-[#18242e] px-6 py-4 text-center shadow-[0_6px_0_#0b1218]">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#7cdb3a]">Rank up</p>
-              <p className="mt-1 text-2xl font-extrabold">You are now a {rankUp}</p>
-              <p className="mt-1 text-sm text-[#d5e2ea]/70">The board is starting to listen.</p>
-            </div>
-          </div>
-        ) : null}
-
-        <Dialog
-          open={result === "daily"}
-          onOpenChange={(open) => {
-            if (!open) {
-              setResult(null);
-              setSession(null);
-              setScreen("home");
-            }
-          }}
-        >
-          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]">
-            <DialogHeader>
-              <DialogTitle>{today?.completed ? "Daily Five cleared" : "Daily run ended"}</DialogTitle>
-              <DialogDescription className="text-[#d5e2ea]/70">
-                {today?.completed
-                  ? `Streak ${progress.streak}. Come back tomorrow for a new set.`
-                  : "Three misses ends the daily. Rush is still open."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-center gap-2 text-2xl">
-              {(today?.marks ?? session?.marks ?? []).map((mark, i) => (
-                <span key={i}>{mark === "first" ? "🟩" : mark === "retry" ? "🟨" : "⬛"}</span>
-              ))}
-            </div>
-            <div className="flex flex-col gap-2">
-              {today?.completed && !today.chestOpened ? (
-                <Button className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]" onClick={() => { setResult(null); claimChest(); }}>
-                  <Gift /> Open daily chest
-                </Button>
-              ) : null}
-              <Button variant="secondary" className="h-12 rounded-2xl text-base font-extrabold" onClick={copyShare}>
-                <Share2 /> Copy result
-              </Button>
-              <Button variant="ghost" onClick={() => { setResult(null); setScreen("home"); setSession(null); }}>
-                Back home
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog
-          open={result === "rush"}
-          onOpenChange={(open) => {
-            if (!open) {
-              setResult(null);
-              setSession(null);
-              setScreen("home");
-            }
-          }}
-        >
-          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]">
-            <DialogHeader>
-              <DialogTitle>Rush over</DialogTitle>
-              <DialogDescription className="text-[#d5e2ea]/70">
-                {session ? countWins(session) : 0} solved · all-time best combo {progress.bestCombo} · score {session?.score ?? 0}
-              </DialogDescription>
-            </DialogHeader>
-            <p className="text-sm text-[#d5e2ea]/70">Personal best: {progress.bestRush} solves</p>
-            {(session ? countWins(session) : 0) >= progress.bestRush && (session ? countWins(session) : 0) > 0 ? (
-              <p className="text-sm font-extrabold text-[#7cdb3a]">New personal best.</p>
-            ) : (
-              <p className="text-sm font-extrabold text-[#ffe566]">So close. One more run.</p>
-            )}
-            <div className="flex flex-col gap-2">
-              <Button className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]" onClick={startRush}>
-                <RotateCcw /> Run it again
-              </Button>
-              <Button variant="ghost" onClick={() => { setResult(null); setScreen("home"); setSession(null); }}>
-                Back home
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={Boolean(chest)} onOpenChange={() => setChest(null)}>
-          <DialogContent className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-[#f4f7fb]">
-            <DialogHeader>
-              <DialogTitle>Daily chest</DialogTitle>
-              <DialogDescription className="text-[#d5e2ea]/70">
-                A small reward for showing up. Cosmetics only, no purchases.
-              </DialogDescription>
-            </DialogHeader>
-            {!chestOpen ? (
-              <button
-                type="button"
-                onClick={() => { setChestOpen(true); playSound("chest", progress.muted); }}
-                className="mx-auto flex size-28 items-center justify-center rounded-[28px] bg-[#ffe566] text-5xl text-[#10200a] shadow-[0_6px_0_#c9a227] transition hover:scale-105 animate-[chest-bob_1.4s_ease-in-out_infinite]"
-              >
-                <Gift className="size-12" />
-              </button>
-            ) : (
-              <div className="space-y-2">
-                {chest?.map((reward, index) => (
-                  <div
-                    key={`${reward.label}-${index}`}
-                    className="rounded-2xl border-2 border-[#2c3d4a] bg-[#243440] px-3 py-2 text-sm font-extrabold text-[#f4f7fb] animate-[reveal-pop_0.35s_ease-out_both]"
-                    style={{ animationDelay: `${index * 160}ms` }}
-                  >
-                    {reward.label}
-                  </div>
-                ))}
-              </div>
-            )}
-            <Button className="h-12 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#4aa31f]" onClick={() => setChest(null)}>{chestOpen ? "Collect" : "Maybe later"}</Button>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </div>
-  );
-}
-
-function HomeScreen({
-  progress,
-  todayDone,
-  chestReady,
-  rankTitle,
-  nextLabel,
-  xp,
-  nextXp,
-  onDaily,
-  onRush,
-  onCollection,
-  onChest,
-  onShare,
-}: {
-  progress: Progress;
-  todayDone: boolean;
-  chestReady: boolean;
-  rankTitle: string;
-  nextLabel: string;
-  xp: number;
-  nextXp: number;
-  onDaily: () => void;
-  onRush: () => void;
-  onCollection: () => void;
-  onChest: () => void;
-  onShare: () => void;
-}) {
-  const pct = Math.min(100, Math.round((xp / Math.max(nextXp, 1)) * 100));
-  return (
-    <div className="flex flex-1 flex-col gap-4">
-      <section className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] p-5 shadow-[0_4px_0_#0b1218]">
-        <p className="text-sm font-bold text-[#9bb0bc]">{progress.activeTitle}</p>
-        <h2 className="mt-1 text-3xl font-extrabold">{rankTitle}</h2>
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#243440]">
-          <div className="h-full rounded-full bg-[#7cdb3a]" style={{ width: `${pct}%` }} />
+  const titles = {
+    settings: t("Impostazioni","Settings"),
+    training: t("Allenamento","Training"),
+    chest: loot.length ? t("Premi sbloccati!", "Rewards unlocked!") : t("Forziere del giorno", "Daily chest"),
+    result: result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
+  };
+  return <>
+    <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />
+    <main className="wrap content" key={screen}>
+      {screen === "home" ?
+        <Home progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+          training={() => setPanel("training")} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
+        <Cabinet progress={progress} screen={screen} save={saveSettings} />}
+    </main>
+    {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={() => setPanel(null)}>
+      {panel === "settings" && <Settings progress={progress} />}
+      {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
+      {panel === "result" && result && <>
+        <div className="finish-bird"><Pico mood={countWins(result) ? "cheer" : "think"} /></div>
+        <div className="summary">
+          <div><strong>{countWins(result)}</strong>{t("Risolti", "Solved")}</div>
+          <div><strong>{result.xp}</strong>XP</div>
+          <div><strong>{result.mode === "rush" ? result.score : result.marks.filter(m => m === "first").length}</strong>
+            {result.mode === "rush" ? t("Punti", "Score") : t("Al primo colpo", "First try")}</div>
         </div>
-        <p className="mt-2 text-xs font-bold text-[#9bb0bc]">{nextLabel}</p>
-      </section>
-
-      <section className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] p-5 shadow-[0_4px_0_#0b1218]">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#7cdb3a]">Today</p>
-            <h3 className="text-xl font-extrabold">Daily Five</h3>
-            <p className="mt-1 text-sm font-bold text-[#9bb0bc]">
-              Five positions. Same boards for everyone. About two minutes.
-            </p>
-          </div>
-          <Sparkles className="text-[#ffe566]" />
-        </div>
-        <Button className="mt-4 h-12 w-full rounded-2xl bg-[#7cdb3a] text-base font-extrabold text-[#10200a] shadow-[0_4px_0_#4aa31f] hover:bg-[#8be64c]" onClick={onDaily}>
-          <Play /> {todayDone ? "See today's result" : "Play today's five"}
-        </Button>
-        {chestReady ? (
-          <Button variant="secondary" className="mt-2 h-12 w-full rounded-2xl text-base font-extrabold shadow-[0_4px_0_#0b1218]" onClick={onChest}>
-            <Gift /> Open daily chest
-          </Button>
-        ) : null}
-        {todayDone ? (
-          <Button variant="ghost" className="mt-2 w-full text-[#d5e2ea]" onClick={onShare}>
-            <Share2 /> Copy result
-          </Button>
-        ) : null}
-      </section>
-
-      <section className="rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] p-5 shadow-[0_4px_0_#0b1218]">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#7cdb3a]">Endless</p>
-            <h3 className="text-xl font-extrabold">Rush</h3>
-            <p className="mt-1 text-sm font-bold text-[#9bb0bc]">
-              Solve until you miss three. Combos, score, one more run.
-            </p>
-          </div>
-          <Trophy className="text-[#ffe566]" />
-        </div>
-        <p className="mt-3 text-sm font-bold text-[#9bb0bc]">Best: {progress.bestRush} solves</p>
-        <Button variant="secondary" className="mt-4 h-12 w-full rounded-2xl text-base font-extrabold shadow-[0_4px_0_#0b1218]" onClick={onRush}>
-          Start Rush
-        </Button>
-      </section>
-
-      <button
-        type="button"
-        onClick={onCollection}
-        className="flex items-center justify-between rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] px-5 py-4 text-left shadow-[0_4px_0_#0b1218]"
-      >
-        <span>
-          <span className="block text-sm font-extrabold">Cabinet</span>
-          <span className="text-xs font-bold text-[#9bb0bc]">
-            {progress.badges.length}/{BADGES.length} badges · {progress.unlockedThemes.length} boards
-          </span>
-        </span>
-        <Award className="text-[#7cdb3a]" />
-      </button>
-    </div>
-  );
-}
-
-function CollectionScreen({
-  progress,
-  onTheme,
-  onTitle,
-  onBack,
-}: {
-  progress: Progress;
-  onTheme: (id: Progress["activeTheme"]) => void;
-  onTitle: (title: string) => void;
-  onBack: () => void;
-}) {
-  return (
-    <div className="flex flex-1 flex-col gap-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold">Cabinet</h2>
-        <Button variant="ghost" className="text-[#d5e2ea]" onClick={onBack}>
-          Back
-        </Button>
-      </div>
-
-      <section>
-        <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#9bb0bc]">Boards</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {THEMES.map((theme) => {
-            const unlocked = progress.unlockedThemes.includes(theme.id);
-            return (
-              <button
-                key={theme.id}
-                type="button"
-                disabled={!unlocked}
-                onClick={() => onTheme(theme.id)}
-                className={cn(
-                  "rounded-2xl border-2 bg-[#18242e] p-3 text-left",
-                  progress.activeTheme === theme.id ? "border-[#7cdb3a]" : "border-[#2c3d4a]",
-                  !unlocked && "opacity-40",
-                )}
-              >
-                <div className="mb-2 grid h-10 grid-cols-4 overflow-hidden rounded-md">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <span key={i} style={{ background: i % 2 === 0 ? theme.light : theme.dark }} />
-                  ))}
-                </div>
-                <p className="text-sm">{unlocked ? theme.name : "Locked"}</p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section>
-        <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#9bb0bc]">Titles</h3>
-        <div className="flex flex-wrap gap-2">
-          {progress.unlockedTitles.map((title) => (
-            <button
-              key={title}
-              type="button"
-              onClick={() => onTitle(title)}
-              className={cn(
-                "rounded-full border-2 px-3 py-1 text-sm font-bold",
-                progress.activeTitle === title ? "border-[#7cdb3a] bg-[#7cdb3a]/15" : "border-[#2c3d4a]",
-              )}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h3 className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[#9bb0bc]">Badges</h3>
-        <div className="space-y-2">
-          {BADGES.map((badge) => {
-            const earned = progress.badges.includes(badge.id);
-            return (
-              <div
-                key={badge.id}
-                className={cn(
-                  "rounded-2xl border-2 px-4 py-3",
-                  earned ? "border-[#7cdb3a]/50 bg-[#7cdb3a]/10" : "border-[#2c3d4a] opacity-50",
-                )}
-              >
-                <p className="font-extrabold">{badge.name}</p>
-                <p className="text-sm font-bold text-[#9bb0bc]">{badge.detail}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    </div>
-  );
+        {result.mode === "daily" ? <>
+          {record?.completed && !record.chestOpened && <button className="action" onClick={chest}>{t("Apri il forziere", "Open chest")}</button>}
+          <button className="action light" onClick={() => share(result)}><Share2 />{t("Condividi", "Share")}</button>
+        </> : <>
+          {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
+          <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>
+        </>}
+        <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>
+      </>}
+      {panel === "chest" && <>
+        <div className="treasure"><Chest open={!!record?.chestOpened} /></div>
+        {loot.length ? <>
+          {loot.map((item, index) => <div key={index} className="prize"><Check />{localName(item.label, language)}</div>)}
+          <button className="action" onClick={() => navigate("collection")}>{t("Vai alla collezione", "See collection")}</button>
+        </> : record?.chestOpened ? <p>{t("Premi già raccolti. Trovi le personalizzazioni nella collezione.", "Already claimed. Find your cosmetics in the collection.")}</p> :
+          record?.completed ? <button className="action" onClick={reveal}>{t("Scopri i premi", "Reveal rewards")}</button> :
+          <><p>{t("Risolvi i cinque puzzle del giorno per ottenere 50 XP e un premio.", "Solve all five daily puzzles to unlock 50 XP and a prize.")}</p>
+            <button className="action" onClick={() => start("daily",dailyPuzzles(date))}>{t("Vai alla sfida", "Play Daily Five")}</button></>}
+      </>}
+      {note && <p role="status" className="copy-note">{note}</p>}
+    </Modal>}
+    {note && !panel && <div role="status" className="notice">{note}</div>}
+  </>;
 }
