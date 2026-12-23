@@ -6,13 +6,15 @@ type Milestone = {
   it: string;
   detail: string;
   stat: keyof Pick<Progress, "solves" | "mates" | "forks" | "hanging" | "bestCombo" |
-    "bestStreak" | "bestRush" | "perfectDailies" | "cleanSolves" | "chestsOpened"> | "themes" | "tactics";
+    "bestStreak" | "bestRush" | "perfectDailies" | "cleanSolves" | "chestsOpened" | "bestCup" | "bestCupWeek"> | "themes" | "tactics";
   goal: number;
   icon: "star" | "crown" | "target" | "flame" | "bolt" | "bag" | "gem" | "rook" | "trophy";
   tint: "blue" | "mint" | "violet" | "rose";
 };
 
 const milestones: Record<string, Milestone> = {
+  "cup-eight": { it: "Otto su otto", detail: "Risolvi tutti gli 8 puzzle in una partita di Coppa Pico.", stat: "bestCup", goal: 8, icon: "trophy", tint: "blue" },
+  "cup-week": { it: "Tripla corona", detail: "Risolvi almeno 4 puzzle di Coppa in 3 giorni diversi della stessa settimana.", stat: "bestCupWeek", goal: 3, icon: "crown", tint: "violet" },
   "first-solve": { it: "Prima scintilla", detail: "Risolvi il tuo primo puzzle.", stat: "solves", goal: 1, icon: "star", tint: "blue" },
   "daily-debut": { it: "Buongiorno, re!", detail: "Completa la prima sfida del giorno.", stat: "bestStreak", goal: 1, icon: "crown", tint: "mint" },
   "perfect-daily": { it: "Cinque su cinque", detail: "Completa la sfida del giorno al primo colpo, senza aiuti.", stat: "perfectDailies", goal: 1, icon: "trophy", tint: "violet" },

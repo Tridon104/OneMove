@@ -243,3 +243,11 @@
   .language-flag svg { width:23px; }
   .brand { font-size:20px; }
 }
+.challenge-share { display:grid; grid-template-columns: minmax(0, 1fr) 52px; gap:9px; }
+.challenge-share .action { padding-inline:8px; font-size:17px; }
+.challenge-share textarea { width:100%; grid-column:1/-1; border-radius:14px; padding:10px; background:var(--paper); font-size:14px; }
+.challenge-ribbon { display:flex; align-items:center; gap:16px; background:#eeedff; color:#433780; padding:15px; border-radius:20px; }
+.challenge-ribbon svg { width:48px; flex:none; }
+.challenge-ribbon strong { display:block; font:600 21px/1.26 var(--display); }
+.challenge-ribbon small { font-size:14px; font-weight:880; }
+@media(max-width:365px) { .challenge-share .action { font-size:15px; gap:6px; } }

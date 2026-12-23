@@ -1,3 +1,4 @@
+import { compareScores, weekDates, type CupRound } from "./cup";
 import type { Language } from "./language";
 import type { Journal } from "./missions";
 import { BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
@@ -27,6 +28,9 @@ export type Progress = {
   lastDailyDate: string | null;
   freezeAvailable: boolean;
   daily: Record<string, DailyRecord>;
+  cup: Record<string, CupRound>;
+  bestCupWeek: number;
+  bestCup: number;
   bestRush: number;
   badges: string[];
   unlockedThemes: ThemeId[];
@@ -75,6 +79,9 @@ export function defaultProgress(): Progress {
     lastDailyDate: null,
     freezeAvailable: true,
     daily: {},
+    cup: {},
+    bestCupWeek: 0,
+    bestCup: 0,
     bestRush: 0,
     badges: [],
     unlockedThemes: ["walnut"],
@@ -264,4 +271,26 @@ export function openDailyChest(progress: Progress, dateKey: string): ChestReward
 
 export function todayRecord(progress: Progress) {
   return progress.daily[todayKey()] ?? null;
+}
+
+export function cupCrowns(progress: Progress, date: string) {
+  return weekDates(date).filter(day => progress.cup[day]?.hits >= 4).length;
+}
+
+// Reward improvements only. Playing the same course again never multiplies XP.
+export function recordCup(progress: Progress, date: string, round: CupRound) {
+  const best = progress.cup[date];
+  const improved = !best || compareScores(round, best) > 0;
+  const before = cupCrowns(progress, date);
+  if (improved) progress.cup[date] = round;
+  const crowns = cupCrowns(progress, date);
+  const bonus = before < 3 && crowns >= 3;
+  const xp = 5 * Math.max(0, round.hits - (best?.hits ?? 0)) + (bonus ? 120 : 0);
+  progress.xp += xp;
+  progress.bestCup = Math.max(progress.bestCup, round.hits);
+  progress.bestCupWeek = Math.max(progress.bestCupWeek, crowns);
+  const badges: string[] = [];
+  if (round.hits === 8 && grantBadge(progress, "cup-eight")) badges.push("cup-eight");
+  if (bonus && grantBadge(progress, "cup-week")) badges.push("cup-week");
+  return { xp, improved, bonus, badges };
 }

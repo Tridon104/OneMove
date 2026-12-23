@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronRight, Languages, Share2, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { ChevronRight, Languages, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { Header, Home, dayLabel, type Screen } from "./home";
+import { readInvite, type Invite } from "@/lib/challenge";
+import { ShareChallenge } from "./share-challenge";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
@@ -19,7 +21,7 @@ import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/sche
 import { countWins, startRun, type Run } from "@/lib/session";
 import { playSound } from "@/lib/sound";
 
-type Panel = "training" | "settings" | "chest" | "result" | null;
+type Panel = "invite" | "training" | "settings" | "chest" | "result" | null;
 
 function subscribeDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 30000);
@@ -75,18 +77,46 @@ function Settings({ progress }: { progress: Progress }) {
   </>;
 }
 
+function incoming() {
+  return typeof window === "undefined" ? null : readInvite(window.location.hash, todayKey());
+}
+
+function dailyInvite(run: Run, date: string): Invite {
+  const marks = run.marks.map(mark => mark === "first");
+  return { kind: "daily", date, round: { marks, hits: marks.filter(Boolean).length, ms: 0 } };
+}
+
 export function OneMoveApp() {
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = parseProgress(raw);
   const language = progress.language;
   const t = labels(language);
-  const [screen, setScreen] = useState<Screen>("home");
-  const [panel, setPanel] = useState<Panel>(null);
   const [game, setGame] = useState<Run | null>(null);
   const [result, setResult] = useState<Run | null>(null);
   const [chestDate, setChestDate] = useState("");
   const [note, setNote] = useState("");
+  const [screen, setScreen] = useState<Screen>("home");
+  const [invite, setInvite] = useState<Invite | null>(incoming);
+  const [opponent, setOpponent] = useState<Invite | null>(null);
+  const [panel, setPanel] = useState<Panel>(invite?.kind === "daily" ? "invite" : null);
+  useEffect(() => {
+    function receive() {
+      const match = incoming();
+      if (!match || game) return;
+      setInvite(match);
+      setOpponent(null);
+      if (match.kind === "daily") setPanel("invite");
+    }
+    window.addEventListener("hashchange", receive);
+    return () => window.removeEventListener("hashchange", receive);
+  }, [game]);
+
+  function dismiss() {
+    if (invite) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setInvite(null);
+    setPanel(null);
+  }
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dataset.still = String(progress.reducedMotion);
@@ -100,11 +130,12 @@ export function OneMoveApp() {
   function navigate(to: Screen) {
     setScreen(to);
     setGame(null);
-    setPanel(null);
+    dismiss();
     window.scrollTo(0, 0);
   }
 
-  function start(mode: Run["mode"], puzzles: Run["puzzles"]) {
+  function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null) {
+    setOpponent(target);
     const run = startRun(mode, puzzles, loadProgress(), date);
     navigate("home");
     setNote("");
@@ -142,24 +173,14 @@ export function OneMoveApp() {
     setPanel("chest");
   }
 
-  async function share(run: Run) {
-    const grid = run.marks.map(mark => mark === "first" ? "🟩" : mark === "retry" ? "🟨" : "⬛").join("");
-    const text = `OneMove · ${dayLabel(run.date, language)}\n${grid}\n${localName(rankForXp(progress.xp).title,language)} · ${progress.streak} 🔥`;
-    try {
-      if (navigator.share) await navigator.share({text});
-      else {
-        await navigator.clipboard.writeText(text);
-        setNote(t("Risultato copiato","Result copied"));
-      }
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError")) setNote(text);
-    }
-  }
+  const dailyScore = result && (result.mode === "daily" || opponent?.kind === "daily") ?
+    dailyInvite(result, opponent?.date ?? result.date) : null;
 
   if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={() => navigate("home")} onFinish={showResult} />;
 
   const titles = {
+    invite: t("Una sfida per te", "You’ve been challenged"),
     settings: t("Impostazioni","Settings"),
     training: t("Allenamento","Training"),
     chest: t("Forziere del giorno", "Daily chest"),
@@ -173,7 +194,22 @@ export function OneMoveApp() {
           training={() => setPanel("training")} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
         <Cabinet progress={progress} screen={screen} save={saveSettings} />}
     </main>
-    {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={() => setPanel(null)}>
+    {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={dismiss}>
+      {panel === "invite" && invite && <>
+        <div className="challenge-ribbon">
+          <Icon name="trophy"/>
+          <div><small>{dayLabel(invite.date, language)} · {t("Sfida del giorno", "Daily Five")}</small>
+            <strong>{invite.round.hits}/5 {t("al primo colpo", "on the first try")}</strong></div>
+        </div>
+        <p>{invite.date === date ? t("Giochi le stesse cinque posizioni del tuo amico. Ogni mossa senza errori o aiuti vale un punto.",
+          "Play your friend’s five boards. Score a point for every first try without a hint.") :
+          t("Puoi rigiocare le cinque posizioni del tuo amico in allenamento. La sfida di oggi resta disponibile.",
+            "Play your friend’s five boards in training. Today's Daily Five stays available.")}</p>
+        <button className="action" onClick={() => start(invite.date === date ? "daily" : "training", dailyPuzzles(invite.date), invite)}>
+          {invite.date === date && record?.completed ? t("Confronta risultati", "Compare results") : t("Accetta la sfida", "Accept challenge")}
+        </button>
+        <button className="plain-btn" onClick={dismiss}>{t("Torna alla home", "Go home")}</button>
+      </>}
       {panel === "settings" && <Settings progress={progress} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
@@ -187,9 +223,15 @@ export function OneMoveApp() {
           <div><strong>{result.mode === "rush" ? result.score : result.marks.filter(m => m === "first").length}</strong>
             {result.mode === "rush" ? t("Punti", "Score") : t("Al primo colpo", "First try")}</div>
         </div>
-        {result.mode === "daily" ? <>
-          {record?.completed && !record.chestOpened && <button className="action" onClick={chest}>{t("Apri il forziere", "Open chest")}</button>}
-          <button className="action light" onClick={() => share(result)}><Share2 />{t("Condividi", "Share")}</button>
+        {dailyScore ? <>
+          {opponent && <div className="challenge-ribbon">
+            <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>
+            <strong>{t("Tu", "You")} {dailyScore.round.hits} · {t("Amico", "Friend")} {opponent.round.hits}</strong>
+            <span>{dailyScore.round.hits === opponent.round.hits ? t("Pareggio!", "It’s a tie!") :
+              dailyScore.round.hits > opponent.round.hits ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins")}</span></div>
+          </div>}
+          {result.mode === "daily" && record?.completed && !record.chestOpened && <button className="action" onClick={chest}>{t("Apri il forziere", "Open chest")}</button>}
+          <ShareChallenge invite={dailyScore} language={language}/>
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>

@@ -1,0 +1,38 @@
+import { CUP_MAX_MS, clock, type CupRound } from "./cup";
+import { labels, type Language } from "./language";
+import { CUP_SIZE } from "./schedule";
+
+export type Invite = { kind: "daily" | "cup"; date: string; round: CupRound };
+
+// A fragment carries a friendly target, never a puzzle solution, identity or ticket.
+export function inviteCode({ kind, date, round }: Invite) {
+  const pattern = round.marks.map(hit => hit ? "1" : "0").join("");
+  return "#" + kind + "=" + date.replaceAll("-", "") + "." + pattern +
+    (kind === "cup" ? "." + Math.floor(round.ms / 100) : "");
+}
+
+export function readInvite(hash: string, today: string): Invite | null {
+  const match = /^#(daily|cup)=(\d{4})(\d{2})(\d{2})\.([01]{5,8})(?:\.(\d{1,5}))?$/.exec(hash);
+  if (!match) return null;
+  const kind = match[1] as Invite["kind"];
+  const date = match.slice(2, 5).join("-");
+  const day = Date.parse(date + "T00:00:00Z");
+  if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== date || date > today) return null;
+  const marks = [...match[5]].map(bit => bit === "1");
+  const ms = Number(match[6] || 0) * 100;
+  if (kind === "cup" ? marks.length !== CUP_SIZE || ms < 3800 || ms > CUP_MAX_MS :
+    marks.length !== 5 || match[6] !== undefined) return null;
+  return { kind, date, round: { marks, ms, hits: marks.filter(Boolean).length } };
+}
+
+export function challengeText(invite: Invite, language: Language, base: string) {
+  const t = labels(language);
+  const { kind, round, date } = invite;
+  const cup = kind === "cup";
+  const grid = round.marks.map(hit => hit ? "🟩" : cup ? "⬜" : "🟨").join("");
+  const name = cup ? t("Coppa Pico", "Pico Cup") : t("Sfida del giorno", "Daily Five");
+  const score = round.hits + "/" + round.marks.length;
+  const result = cup ? score + " · " + clock(round.ms) : score + t(" al primo colpo", " first try");
+  return ["OneMove · " + name + " · " + date, grid, result,
+    t("Stesse posizioni. Riesci a battermi?", "Same boards. Can you beat me?"), base + inviteCode(invite)].join("\n");
+}

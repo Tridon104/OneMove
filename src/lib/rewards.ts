@@ -21,6 +21,8 @@ export type Badge = {
 };
 
 export const BADGES: Badge[] = [
+  { id: "cup-eight", name: "Perfect Eight", detail: "Solve all 8 boards in one Pico Cup round." },
+  { id: "cup-week", name: "Triple Crown", detail: "Solve at least 4 Cup puzzles on 3 different days in a week." },
   { id: "trio", name: "All-rounder", detail: "Solve a puzzle of each type." },
   { id: "clean-10", name: "Sharp Eye", detail: "Solve 10 puzzles without hints or mistakes." },
   { id: "solves-50", name: "Tactician", detail: "Solve 50 puzzles." },

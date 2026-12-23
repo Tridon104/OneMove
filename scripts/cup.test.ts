@@ -6,6 +6,8 @@ import { CUP_SIZE, cupPuzzles, dailyPuzzles, orientPuzzle } from "../src/lib/sch
 import { isWinningMove, solutionMove } from "../src/lib/rules";
 import { scoreMoves, weekDates } from "../src/lib/cup";
 import { CupStore, playerId } from "../src/server/cup-store";
+import { defaultProgress, recordCup, cupCrowns } from "../src/lib/progress";
+import { challengeText, inviteCode, readInvite } from "../src/lib/challenge";
 
 const date = "2026-12-23";
 const now = Date.parse(date + "T12:00Z");
@@ -67,4 +69,39 @@ test("real standings, one-use player-bound attempts, server times and daily best
   assert.equal(board.week.rows[0].hits, 16);
   assert.equal(board.week.rows[0].days, 2);
   assert.equal((await store.table(bob, "2026-12-28")).week.total, 0);
+});
+
+
+test("the weekly crown counts distinct days, pays once and works for private players", () => {
+  const progress = defaultProgress();
+  const result = { hits: 4, ms: 28000, marks: [true,true,true,true,false,false,false,false] };
+  assert.equal(recordCup(progress,date,result).xp, 20);
+  assert.equal(recordCup(progress,date,{ ...result, ms: 18000 }).xp, 0);
+  assert.equal(recordCup(progress,date,result).improved, false);
+  assert.equal(progress.cup[date].ms, 18000);
+  assert.equal(cupCrowns(progress,date), 1);
+  recordCup(progress,"2026-12-24",result);
+  const third = recordCup(progress,"2026-12-25",result);
+  assert.deepEqual(third.badges, ["cup-week"]);
+  assert.equal(third.xp,140);
+  assert.equal(recordCup(progress,"2026-12-25",result).xp, 0);
+  assert.equal(cupCrowns(progress,"2026-12-28"), 0);
+  assert.deepEqual(recordCup(progress,date,{hits:8,ms:42000,marks:Array(8).fill(true)}).badges, ["cup-eight"]);
+});
+
+
+test("share targets reproduce a course and split times without exposing moves", () => {
+  const round = { hits: 5, ms: 27400, marks: [true,false,true,false,true,true,true,false] };
+  const cup = { kind: "cup" as const, date, round };
+  const daily = { kind: "daily" as const, date, round: { hits: 5, ms: 0, marks: Array(5).fill(true) } };
+  for (const invite of [cup, daily]) {
+    const code = inviteCode(invite);
+    assert.deepEqual(readInvite(code, date), invite);
+    assert.deepEqual(readInvite(code, "2026-12-24"), invite);
+    assert.equal(readInvite(code, "2026-12-22"), null);
+    assert.ok(challengeText(invite, "it", "https://example.test/").includes("https://example.test/" + code));
+  }
+  for (const bad of ["#cup=20260230.11111111.150", "#cup=20261223.11111111.1", "#daily=20261223.1100", "#daily=20261223.11111.300", "#cup=20261223.11111111.x"]) {
+    assert.equal(readInvite(bad,date),null);
+  }
 });
