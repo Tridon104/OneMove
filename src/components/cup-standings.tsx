@@ -35,9 +35,9 @@ export function Leaderboard({ table, language, refresh, pending }: {
   const t = labels(language);
   const [period, setPeriod] = useState<"today" | "week">("today");
   const board = table?.[period];
-  return <section className="panel standings">
+  return <section className="panel standings" id="cup-rankings" tabIndex={-1} aria-labelledby="cup-ranking-label">
     <div className="cup-section-title">
-      <Globe2/><h2>{t("Classifica mondiale","World rankings")}</h2>
+      <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
       <button className="icon-btn" disabled={pending} onClick={refresh} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18}/></button>
     </div>
     <div className="options">

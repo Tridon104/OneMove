@@ -95,7 +95,7 @@
 .cup-result .cup-ticket p { margin-top:13px; font-size:14px; max-width:100%; }
 .cup-gains { display:flex; flex-wrap:wrap; gap:7px; }
 .cup-gains:empty { display:none; }
-.cup-gains span { display:inline-flex; align-items:center; gap:4px; border-radius:12px; padding:6px 10px; color:#13669f; background:#e1f3ff; font-weight:900; font-size:14px; }
+.cup-gains span, .cup-gains .my-place { display:inline-flex; align-items:center; gap:4px; border-radius:12px; padding:6px 10px; color:#13669f; background:#e1f3ff; font-weight:900; font-size:14px; }
 .cup-badge { display:flex; align-items:center; justify-content:center; gap:12px; border-radius:15px; background:#fff4d7; color:#8d520c; padding:9px; font-weight:900; }
 .cup-badge .medal { width:42px; }
 .cup-review { color:#5444c8; }
@@ -165,3 +165,8 @@
   .cup-arena .moves { gap:6px; }
   .cup-arena .cup-call { display:none; }
 }
+
+.standings { scroll-margin-block:20px; }
+.standings:focus-visible { outline:3px solid #9182ed; outline-offset:3px; }
+.cup-controls .see-rankings { color:#5444c8; margin-block:-6px; }
+@media(min-width:941px) { .cup-controls .see-rankings { display:none; } }
