@@ -48,7 +48,7 @@ export type BoardTheme = {
 };
 
 export const THEMES: BoardTheme[] = [
-  { id: "walnut", name: "Ivory Club", light: "#f7efd8", dark: "#3f9a72", rim: "#1d4d3a" },
+  { id: "walnut", name: "Ivory Club", light: "#fff2d6", dark: "#549694", rim: "#24485a" },
   { id: "midnight", name: "Midnight Hall", light: "#e7eef8", dark: "#3d5f86", rim: "#1a2c42" },
   { id: "tournament", name: "Tournament Green", light: "#f3f0d2", dark: "#5f9a45", rim: "#2f5424" },
   { id: "marble", name: "Marble Court", light: "#f7f4ee", dark: "#6d7f93", rim: "#314050" },

@@ -1,125 +1,94 @@
 "use client";
 
-import { Chess, type Square } from "chess.js";
+import { useMemo, type CSSProperties } from "react";
+import { Chess, type Square, type Color } from "chess.js";
 import { ChessPiece } from "@/components/chess-piece";
 import { themeById, type ThemeId } from "@/lib/rewards";
-import { cn } from "@/lib/utils";
+import styles from "./board.module.css";
 
-const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const files = "abcdefgh";
+const names = { p: "pedone", r: "torre", b: "alfiere", n: "cavallo", k: "re", q: "donna" };
+type Move = { from: string; to: string };
 
 type ChessBoardProps = {
   fen: string;
-  orientation: "w" | "b";
+  orientation: Color;
   themeId: ThemeId;
   selected: string | null;
-  lastMove: { from: string; to: string } | null;
-  hint?: { from: string; to: string } | null;
+  lastMove: Move | null;
+  hint?: Partial<Move> | null;
   shake?: boolean;
   flash?: boolean;
+  locked?: boolean;
   onSquare: (square: string) => void;
 };
 
+function point(square: string, side: Color) {
+  const x = files.indexOf(square[0]), y = 8 - Number(square[1]);
+  return side === "w" ? [x, y] : [7 - x, 7 - y];
+}
+
+function Guide({ from, to, side }: Move & { side: Color }) {
+  const [x, y] = point(from, side);
+  const [u, v] = point(to, side);
+  const length = Math.hypot(u - x, v - y) * 100;
+  const angle = Math.atan2(v - y, u - x) * 180 / Math.PI;
+  return (
+    <svg className={styles.guide} viewBox="0 0 800 800" aria-hidden="true">
+      <g transform={`translate(${x * 100 + 50} ${y * 100 + 50}) rotate(${angle})`}>
+        <path d={`M30 -8 H${length - 50} V-20 L${length - 14} 0 l-36 20 V8 H30Z`}
+          fill="#ffca37" stroke="#714617" strokeWidth="4" strokeLinejoin="round" />
+      </g>
+    </svg>
+  );
+}
+
 export function ChessBoard({
-  fen,
-  orientation,
-  themeId,
-  selected,
-  lastMove,
-  hint,
-  shake,
-  flash,
-  onSquare,
+  fen, orientation, themeId, selected, lastMove, hint, shake, flash, locked, onSquare,
 }: ChessBoardProps) {
-  let chess: Chess;
-  try {
-    chess = new Chess(fen);
-  } catch {
-    return (
-      <div className="mx-auto flex aspect-square w-full max-w-[min(94vw,460px)] items-center justify-center rounded-[28px] border-2 border-[#2c3d4a] bg-[#18242e] text-sm text-[#d5e2ea]">
-        This position could not be loaded.
-      </div>
-    );
-  }
-  const flipped = orientation === "b";
+  const chess = useMemo(() => new Chess(fen), [fen]);
   const theme = themeById(themeId);
-  const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
-  const files = flipped ? [...FILES].reverse() : FILES;
-  const legalTargets = selected
-    ? chess
-        .moves({ square: selected as Square, verbose: true })
-        .filter((move) => chess.get(move.to)?.type !== "k")
-        .map((move) => move.to)
-    : [];
+  const targets = selected ? chess.moves({ square: selected as Square, verbose: true })
+    .filter((move) => move.captured !== "k").map((move) => move.to) : [];
+  const flipped = orientation === "b";
+  const [x0, y0] = lastMove ? point(lastMove.from, orientation) : [0, 0];
 
   return (
-    <div
-      className={cn(
-        "relative mx-auto aspect-square w-full max-w-[min(94vw,460px)] overflow-hidden rounded-[28px] border-[5px] shadow-[0_10px_0_rgba(0,0,0,0.28)] transition-transform",
-        shake && "animate-[shake_0.35s_ease-in-out]",
-        flash && "animate-[pulse-win_0.45s_ease-out]",
-      )}
-      style={{ borderColor: theme.rim, background: theme.rim }}
-    >
-      <div className="grid h-full w-full grid-cols-8 grid-rows-8">
-        {ranks.map((rank) =>
-          files.map((file) => {
-            const square = `${file}${rank}`;
-            const piece = chess.get(square as Square);
-            const isLight = (FILES.indexOf(file) + rank) % 2 === 1;
-            const isSelected = selected === square;
-            const isTarget = legalTargets.includes(square as Square);
-            const isLast =
-              lastMove && (lastMove.from === square || lastMove.to === square);
-            const isHint =
-              hint && (hint.from === square || hint.to === square);
-            const labelColor = isLight ? "rgba(26,39,64,0.55)" : "rgba(255,253,247,0.78)";
-
-            return (
-              <button
-                key={square}
-                type="button"
-                onClick={() => onSquare(square)}
-                className="relative flex items-center justify-center"
-                style={{ background: isLight ? theme.light : theme.dark }}
-                aria-label={square}
-              >
-                {isLast ? <span className="absolute inset-0 bg-[#ffe566]/55" /> : null}
-                {isHint ? <span className="absolute inset-0 bg-[#7cdb3a]/45" /> : null}
-                {isSelected ? (
-                  <span className="absolute inset-0 ring-[4px] ring-inset ring-[#ffe566]" />
-                ) : null}
-                {isTarget ? (
-                  <span
-                    className={cn(
-                      "absolute rounded-full",
-                      piece
-                        ? "inset-[6px] ring-[4px] ring-[#10200a]/70"
-                        : "size-[30%] bg-[#10200a]/45",
-                    )}
-                  />
-                ) : null}
-                {piece ? <ChessPiece type={piece.type} color={piece.color} /> : null}
-                {file === files[0] ? (
-                  <span
-                    className="absolute left-1 top-0.5 text-[11px] font-extrabold"
-                    style={{ color: labelColor }}
-                  >
-                    {rank}
-                  </span>
-                ) : null}
-                {rank === ranks[ranks.length - 1] ? (
-                  <span
-                    className="absolute bottom-0.5 right-1 text-[11px] font-extrabold"
-                    style={{ color: labelColor }}
-                  >
-                    {file}
-                  </span>
-                ) : null}
-              </button>
-            );
-          }),
-        )}
-      </div>
+    <div role="group" aria-label={`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}`}
+      className={[styles.board, shake && styles.shake, flash && styles.win].filter(Boolean).join(" ")}
+      style={{ "--light": theme.light, "--dark": theme.dark, "--rim": theme.rim } as CSSProperties}>
+      {Array.from({ length: 64 }, (_, i) => {
+        const col = i % 8, row = Math.floor(i / 8);
+        const file = files[flipped ? 7 - col : col];
+        const rank = flipped ? row + 1 : 8 - row;
+        const square = `${file}${rank}` as Square;
+        const piece = chess.get(square);
+        const active = selected === square;
+        const target = targets.includes(square);
+        const guided = hint?.from === square || hint?.to === square;
+        const moved = lastMove?.to === square;
+        const label = piece ? `, ${names[piece.type]}, ${piece.color === "w" ? "Bianco" : "Nero"}` : "";
+        return (
+          <button type="button" key={square} data-square={square}
+            disabled={locked} onClick={() => onSquare(square)}
+            aria-label={square + label + (target ? ", destinazione possibile" : "")}
+            aria-pressed={active}
+            className={[styles.cell, (col + row) % 2 && styles.dark, active && styles.active,
+              guided && styles.guided, (moved || lastMove?.from === square) && styles.last,
+              piece?.color === orientation && styles.own].filter(Boolean).join(" ")}>
+            {col === 0 && <span className={styles.rank}>{rank}</span>}
+            {row === 7 && <span className={styles.file}>{file}</span>}
+            {target && <span className={piece ? styles.capture : styles.dot} />}
+            {piece && (
+              <span className={`${styles.piece} ${moved ? styles.travel : ""}`}
+                style={moved ? { "--dx": `${(x0 - col) * 100}%`, "--dy": `${(y0 - row) * 100}%` } as CSSProperties : undefined}>
+                <ChessPiece type={piece.type} color={piece.color} />
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {hint?.from && hint.to && <Guide from={hint.from} to={hint.to} side={orientation} />}
     </div>
   );
 }
