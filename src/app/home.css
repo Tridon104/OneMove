@@ -186,6 +186,20 @@
   .quest { gap:7px; }
   .bonus,.claim { font-size:12px; padding-inline:6px; }
 }
+@media(min-width:540px) and (max-width:940px) and (max-height:500px) and (orientation:landscape) {
+  .top .wrap { height:54px; }
+  .top nav { padding-block:4px max(4px,env(safe-area-inset-bottom)); }
+  .top nav button { flex-direction:row; min-height:40px; gap:7px; }
+  .top nav button svg { width:23px; }
+  .content { padding:10px 0 calc(74px + env(safe-area-inset-bottom)); }
+  .hero { min-height:0; padding:14px 5% 18px; }
+  .hero-content { width:62%; }
+  .hero-art { width:39%; max-width:202px; right:3%; }
+  .hero h1 { font-size:clamp(29px,5.4vw,36px); max-width:none; margin:9px 0; }
+  .date { font-size:12px; padding:4px 9px; }
+  .meta { font-size:14px; margin-bottom:11px; }
+  .start { min-height:44px; font-size:16px; padding-block:8px; }
+}
 .content { animation: rise .35s ease-out; }
 .modal .choice { justify-content:flex-start; font-size:17px; padding-inline:15px; }
 .choice svg:last-child { margin-left:auto; }

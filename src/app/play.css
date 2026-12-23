@@ -77,7 +77,15 @@
   .response b { font-size: 17px; }
   .your-side { margin-bottom: 3px; font-size: 13px; }
 }
-@media (min-width:641px) and (max-width:900px) and (orientation:landscape) {
+@media (max-width:640px) and (max-height:690px) and (orientation:portrait) {
+  .game { gap:8px; padding-top:max(3px,env(safe-area-inset-top)); }
+  .bubble { padding:5px 10px; }
+  .bubble h1 { font-size:16px; }
+  .moves .action { order:-1; min-height:44px; padding-block:8px; }
+  .response { min-height:40px; padding:4px 6px; gap:3px; }
+}
+@media (min-width:641px) and (max-width:900px) and (orientation:landscape),
+       (min-width:540px) and (max-height:540px) and (orientation:landscape) {
   .game { grid-template-columns: 1.35fr 1fr; gap: 10px 20px; padding: 8px 0 18px; }
   .play-board { width: min(100%, max(292px, 100dvh - 90px)); margin:auto; }
   .coach { flex-direction:row; }
@@ -87,4 +95,37 @@
   .your-side { font-size: 13px; margin-bottom: 5px; }
   .moves { gap: 8px; }
   .response { min-height: 60px; padding: 8px; font-size: 14px; }
+}
+@media (min-width:540px) and (max-height:540px) and (orientation:landscape) {
+  .arena { place-items:center; }
+  .game {
+    width:min(94vw, 910px);
+    grid-template-areas:"board bar" "board coach" "board moves";
+    grid-template-columns:min(48vw, 100dvh - 26px) minmax(0,1fr);
+    grid-template-rows:auto auto 1fr;
+    gap:8px 16px; padding:9px 0 15px;
+  }
+  .play-board { width:100%; align-self:start; }
+  .game-bar { margin-inline:-5px; gap:0; }
+  .game-progress { margin:0 4px; }
+  .game-progress b { font-size:clamp(14px,2.4vw,18px); }
+  .game-progress > div:first-child { font-size:13px; margin-bottom:5px; }
+  .game-progress .track { height:9px; }
+  .game-bar .icon-btn { width:38px; }
+  .coach { gap:8px; }
+  .coach-bird { width:18%; margin:0; }
+  .bubble { padding:5px; border-radius:17px; text-align:center; }
+  .bubble::after { display:none; }
+  .bubble h1 { font-size:16px; }
+  .your-side { padding:2px 8px 2px 4px; gap:4px; margin-bottom:2px; }
+  .your-side svg { width:21px; height:21px; }
+  .response { min-height:45px; padding:5px; gap:2px; line-height:1.2; }
+  .response b { font-size:17px; }
+  .moves .action { min-height:44px; padding:8px; font-size:16px; }
+  .run-stats { font-size:13px; }
+}
+@media (min-width:540px) and (max-height:365px) and (orientation:landscape) {
+  .coach-bird { display:none; }
+  .moves .action { order:-1; }
+  .game-progress span { white-space:nowrap; }
 }

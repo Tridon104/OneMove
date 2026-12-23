@@ -1,27 +1,34 @@
-# One Move
+# OneMove
 
-One Move is a daily chess tactics snack. Each board has one idea: win a loose piece, find mate in one, or land a knight fork. There is no clock, no opponent, and no public rating.
+OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through 96 positions. Every puzzle takes one move. The app starts in Italian and includes English in Settings.
 
 ## Play
 
-- **Daily Five**: five positions, the same for everyone on a given UTC day. Finish them to grow a streak and open a daily chest.
-- **Rush**: keep solving until you miss three times. Combos and a personal best keep the run going.
-- **Cabinet**: ranks, titles, badges, and board themes unlocked through play.
+- **Daily Five** gives everyone the same five positions on a UTC date. Resume unfinished puzzles in the same browser. Retry as often as needed. Solve all five to build a streak and earn a chest.
+- **Rush** ends after three misses or 40 positions. A miss shows the solution before you continue. Unassisted solves in a row build a combo.
+- **Training** offers five puzzles on an undefended piece, mate in one or a knight fork. Choose White, Black or a mix.
 
-Progress stays in the browser. There is no account and no purchase flow.
+Your pieces face you. Tap a piece and then its destination, drag it with a finger or mouse, or use the arrow keys and Enter or Space. Dots show legal moves and red rings mark captures. The first hint highlights the piece. The second draws an arrow. Hints and retries keep base XP but reset the combo and remove the first-try bonus.
 
-## Run locally
+## Progress
+
+Three daily quests grant XP when claimed. The daily chest gives 50 XP and a new board or title while cosmetics remain. After collecting them all, the second reward is a streak freeze or bonus XP. Badges reflect play achievements. Select one under Awards to feature it on your profile.
+
+Progress, language, sound and motion preferences stay in local storage under `one-move-progress-v1`. There is no account or purchase flow. The game also respects the operating system's reduced-motion preference.
+
+## Development
+
+Use Node.js 22 or 24 and npm. The typefaces are bundled locally.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Then open the local URL shown in the terminal.
+Open the local URL printed by Next.js. For a production build, run `npm run build` followed by `npm start`.
 
-## Scripts
+## Checks
 
-- `npm run dev` starts the development server
-- `npm run build` builds the production app
-- `npm run lint` checks the code
-- `node scripts/check-bank.mjs` verifies every puzzle solution
+- `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests and Rush scoring.
+- `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
+- `npm run lint` checks the source files.
