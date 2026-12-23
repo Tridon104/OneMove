@@ -14,8 +14,15 @@ type Drag = {
   id: number;
   startX: number;
   startY: number;
-  from: string;
+  from: Square;
+  board: HTMLElement;
+  piece: HTMLElement;
+  left: number;
+  top: number;
+  size: number;
+  lift: number;
   dragging: boolean;
+  over?: HTMLElement;
 };
 
 type ChessBoardProps = {
@@ -57,39 +64,75 @@ export function ChessBoard({
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
-  const [dropped, setDropped] = useState(false);
+  const [drop, setDrop] = useState<{ x: number; y: number } | null>(null);
   const t = labels(language);
   const chess = useMemo(() => new Chess(fen), [fen]);
   const theme = themeById(themeId);
-  const targets = selected ? chess.moves({ square: selected as Square, verbose: true })
-    .filter((move) => move.captured !== "k").map((move) => move.to) : [];
+  const targets = useMemo(() => selected && !locked ? new Set(
+    chess.moves({ square: selected as Square, verbose: true })
+      .filter(move => move.captured !== "k").map(move => move.to)
+  ) : null, [chess, locked, selected]);
+  const check = chess.inCheck() ? chess.turn() : null;
   const flipped = orientation === "b";
   const [x0, y0] = lastMove ? point(lastMove.from, orientation) : [0, 0];
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, square: Square) {
-    if (!event.isPrimary || event.button !== 0 || locked) return;
+    if (!event.isPrimary || event.button !== 0 || locked || drag.current) return;
     ignoreClick.current = false;
     if (chess.get(square)?.color !== orientation) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const button = event.currentTarget;
+    const board = button.parentElement!;
+    const rect = board.getBoundingClientRect();
+    const size = (rect.width - 2 * board.clientLeft) / 8;
+    button.setPointerCapture(event.pointerId);
     drag.current = {
       id: event.pointerId, startX: event.clientX, startY: event.clientY,
-      from: square, dragging: false,
+      from: square, dragging: false, board, size,
+      piece: button.querySelector<HTMLElement>("[data-man]")!,
+      left: rect.left + board.clientLeft, top: rect.top + board.clientTop,
+      lift: event.pointerType === "touch" ? Math.min(24, size * .4) : 0,
+    };
+    // Show legal destinations on press. The following click must not undo the selection.
+    if (selected !== square) {
+      ignoreClick.current = true;
+      setDrop(null);
+      onSquare(square);
+    }
+  }
+
+  function cellAt(current: Drag, event: PointerEvent) {
+    const col = Math.floor((event.clientX - current.left) / current.size);
+    const row = Math.floor((event.clientY - current.top) / current.size);
+    if (col < 0 || row < 0 || col > 7 || row > 7) return;
+    return current.board.children[row * 8 + col] as HTMLElement;
+  }
+
+  function offset(current: Drag, event: PointerEvent, square: string) {
+    const [col, row] = point(square, orientation);
+    return {
+      x: event.clientX - current.left - (col + .5) * current.size,
+      y: event.clientY - current.top - (row + .5) * current.size - current.lift,
     };
   }
 
   function moveDrag(event: PointerEvent<HTMLButtonElement>) {
     const current = drag.current;
     if (!current || current.id !== event.pointerId) return;
-    const dx = event.clientX - current.startX, dy = event.clientY - current.startY;
     if (!current.dragging) {
-      if (Math.hypot(dx, dy) < 7) return;
+      const travel = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
+      if (travel < (current.lift ? 5 : 2)) return;
       current.dragging = true;
-      if (selected !== current.from) onSquare(current.from);
+      event.currentTarget.dataset.drag = "true";
     }
-    const button = event.currentTarget;
-    button.dataset.drag = "true";
-    button.style.setProperty("--x", dx + "px");
-    button.style.setProperty("--y", dy + "px");
+    // No layout reads or React updates in the pointer-move loop.
+    const over = cellAt(current, event);
+    if (over !== current.over) {
+      if (current.over) delete current.over.dataset.over;
+      if (over && over !== event.currentTarget) over.dataset.over = "true";
+      current.over = over;
+    }
+    const { x, y } = offset(current, event, current.from);
+    current.piece.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + (current.lift ? 1.28 : 1.1) + ")";
   }
 
   function endDrag(event: PointerEvent<HTMLButtonElement>) {
@@ -97,17 +140,14 @@ export function ChessBoard({
     if (!current || current.id !== event.pointerId) return;
     drag.current = null;
     if (!current.dragging) return;
-    const button = event.currentTarget;
-    delete button.dataset.drag;
-    button.style.removeProperty("--x");
-    button.style.removeProperty("--y");
+    delete event.currentTarget.dataset.drag;
+    if (current.over) delete current.over.dataset.over;
+    current.piece.style.removeProperty("transform");
     ignoreClick.current = true;
-    if (event.type !== "pointerup") return;
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLButtonElement>("[data-square]");
-    if (target?.parentElement !== button.parentElement) return;
-    const to = target?.dataset.square;
-    if (!to || to === current.from) return;
-    setDropped(true);
+    if (event.type !== "pointerup" || locked) return;
+    const to = cellAt(current, event)?.dataset.square as Square | undefined;
+    if (!to || to === current.from || chess.get(to)?.color === orientation) return;
+    setDrop(offset(current, event, to));
     onSquare(to, current.from);
   }
 
@@ -132,32 +172,39 @@ export function ChessBoard({
         const square = `${file}${rank}` as Square;
         const piece = chess.get(square);
         const active = selected === square;
-        const target = targets.includes(square);
+        const target = targets?.has(square);
         const guided = hint?.from === square || hint?.to === square;
         const moved = lastMove?.to === square;
         const label = piece ? `, ${pieceLabel(piece.type, piece.color, language)}` : "";
         return (
           <button type="button" key={square} data-square={square}
-            disabled={locked}
+            disabled={locked} data-legal={target || undefined}
+            onContextMenu={event => event.preventDefault()}
             onPointerDown={event => startDrag(event, square)}
             onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
             onKeyDown={event => navigate(event, i)}
             onClick={event => {
               if (ignoreClick.current && event.detail > 0) return;
-              setDropped(false);
+              setDrop(null);
               onSquare(square);
             }}
             aria-label={square + label + (target ? t(", destinazione possibile", ", legal target") : "")}
             aria-pressed={active}
             className={[styles.cell, (col + row) % 2 && styles.dark, active && styles.active,
               guided && styles.guided, (moved || lastMove?.from === square) && styles.last,
+              piece?.type === "k" && piece.color === check && styles.check,
               piece?.color === orientation && styles.own].filter(Boolean).join(" ")}>
             {col === 0 && <span className={styles.rank}>{rank}</span>}
             {row === 7 && <span className={styles.file}>{file}</span>}
             {target && <span className={piece ? styles.capture : styles.dot} />}
+            {piece && active && <span className={styles.ghost}><ChessPiece type={piece.type} color={piece.color} /></span>}
             {piece && (
-              <span className={`${styles.piece} ${moved && !dropped ? styles.travel : ""}`}
-                style={moved ? { "--dx": `${(x0 - col) * 100}%`, "--dy": `${(y0 - row) * 100}%` } as CSSProperties : undefined}>
+              <span data-man="" className={`${styles.piece} ${moved ? styles.travel : ""}`}
+                style={moved ? {
+                  "--dx": drop ? drop.x + "px" : `${(x0 - col) * 100}%`,
+                  "--dy": drop ? drop.y + "px" : `${(y0 - row) * 100}%`,
+                  "--duration": (drop ? 92 : 108 + Math.hypot(x0 - col, y0 - row) * 10) + "ms",
+                } as CSSProperties : undefined}>
                 <ChessPiece type={piece.type} color={piece.color} />
               </span>
             )}
