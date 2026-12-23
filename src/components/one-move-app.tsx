@@ -196,7 +196,7 @@ export function OneMoveApp() {
     result: result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
-    {screen === "cup" ? <PicoCup key={invite?.date + String(invite?.round.ms)} header={header} today={date}
+    {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
     {header}
@@ -206,7 +206,7 @@ export function OneMoveApp() {
           training={() => setPanel("training")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
         <Cabinet progress={progress} screen={screen} save={saveSettings} />}
     </main></>}
-    {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={dismiss}>
+    {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
