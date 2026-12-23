@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { Check, Globe2, RefreshCw, Users } from "lucide-react";
+import { Icon } from "./art/icon";
+import { clock, weekDates, type CupTable } from "@/lib/cup";
+import { labels, type Language } from "@/lib/language";
+import { cupCrowns, type Progress } from "@/lib/progress";
+
+export function WeeklyGoal({ progress, date }: { progress: Progress; date: string }) {
+  const t = labels(progress.language);
+  const days = weekDates(date);
+  const stamps = cupCrowns(progress, date);
+  const won = stamps >= 3;
+  return <section className="panel weekly-goal">
+    <div className="cup-section-title"><Icon name="crown"/><h2>{t("Tripla corona","Triple Crown")}</h2>
+      <span>{won ? <Check size={18}/> : Math.min(3, stamps) + "/3"} · 120 XP</span>
+    </div>
+    <p>{won ? t("Hai conquistato la corona di questa settimana!", "You earned this week’s crown!") :
+      t("Risolvi almeno 4 puzzle su 8 in tre giorni diversi questa settimana. Vale anche in privato.",
+        "Score 4/8 or better on three different days this week. Private rounds count too.")}</p>
+    <div className="cup-days">
+      {days.map((day,i) => {
+        const done = progress.cup[day]?.hits >= 4;
+        const name = t(["Lun","Mar","Mer","Gio","Ven","Sab","Dom"][i], ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]);
+        return <div key={day} aria-current={day === date ? "date" : undefined} className={done ? "earned" : ""}>
+          <div>{done ? <Icon name="crown"/> : Number(day.slice(-2))}</div>{name}
+        </div>;
+      })}
+    </div>
+  </section>;
+}
+
+export function Leaderboard({ table, language, refresh, pending }: {
+  table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean;
+}) {
+  const t = labels(language);
+  const [period, setPeriod] = useState<"today" | "week">("today");
+  const board = table?.[period];
+  return <section className="panel standings">
+    <div className="cup-section-title">
+      <Globe2/><h2>{t("Classifica mondiale","World rankings")}</h2>
+      <button className="icon-btn" disabled={pending} onClick={refresh} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18}/></button>
+    </div>
+    <div className="options">
+      <button aria-pressed={period === "today"} onClick={() => setPeriod("today")}>{t("Oggi","Today")}</button>
+      <button aria-pressed={period === "week"} onClick={() => setPeriod("week")}>{t("Settimana","This week")}</button>
+    </div>
+    <p>{period === "today" ? t("Conta il tuo record di oggi. A parità di punti vince il tempo più basso.",
+      "Your best run today counts. Faster time breaks a tie.") :
+      t("Somma dei record giornalieri da lunedì. A parità di punti vince il tempo totale più basso.",
+        "Daily bests added up since Monday. The lowest total time breaks a tie.")}</p>
+    {board?.rows.length ? <>
+      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>
+      <ol className="cup-ranks">
+        {board.rows.map((row,i) => (
+          <li key={i} className={(row.mine ? "my-score " : "") + (i === 10 ? "near-me" : "")}>
+            <span className="place" data-rank={row.rank}>{row.rank}</span>
+            <div>{row.mine && <b>{t("Tu","You")} · </b>}{row.name}
+              <small>{period === "week" && row.days + t(" gg · ","d · ")}{clock(row.ms)}</small>
+            </div>
+            <strong>{row.hits}{period === "today" && <small>/8</small>}</strong>
+          </li>
+        ))}
+      </ol>
+    </> : <div className="cup-empty" role="status">
+      <Icon name="trophy"/>
+      {table === undefined ? t("Carico la classifica…","Loading the leaderboard…") : table === null ?
+        t("Classifica non disponibile. Puoi giocare in privato e sfidare gli amici.", "Rankings unavailable. You can play privately and challenge a friend.") :
+        t("Il podio è libero. Fai il primo punto in classifica!", "The podium is open. Score the first point in a ranked round!")}
+    </div>}
+  </section>;
+}

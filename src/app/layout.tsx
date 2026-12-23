@@ -5,6 +5,7 @@ import "./globals.css";
 import "./play.css";
 import "./home.css";
 import "./rewards.css";
+import "./cup.css";
 
 export const metadata: Metadata = {
   title: "OneMove · Chess in one move",

@@ -1,3 +1,5 @@
+import { CupArt } from "./art/cup";
+import { clock } from "@/lib/cup";
 import { CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
 import { Medal } from "./art/medal";
@@ -11,7 +13,7 @@ import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
-export type Screen = "home" | "awards" | "collection";
+export type Screen = "home" | "cup" | "awards" | "collection";
 type Navigate = (to: Screen) => void;
 
 function LanguageFlag({ language }: { language: Language }) {
@@ -43,7 +45,8 @@ export function Header({ progress, screen, navigate, settings }: {
   const t = labels(progress.language);
   const links = [
     ["home", "house", t("Gioca", "Play")],
-    ["awards", "trophy", t("Traguardi", "Awards")],
+    ["cup", "trophy", t("Coppa", "Cup")],
+    ["awards", "star", t("Traguardi", "Awards")],
     ["collection", "bag", t("Collezione", "Collection")],
   ] as const;
   return (
@@ -140,12 +143,13 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   progress: Progress; date: string; daily: () => void; rush: () => void;
-  training: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
+  training: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
 };
 
-export function Home({ progress, date, daily, rush, training, chest, profile, claim }: Props) {
+export function Home({ progress, date, daily, rush, training, cup, chest, profile, claim }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
+  const best = progress.cup[date];
   const steps = dailySteps(progress, date);
   const done = !!today?.completed;
   const ready = done && !today.chestOpened;
@@ -174,6 +178,15 @@ export function Home({ progress, date, daily, rush, training, chest, profile, cl
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
         </section>
+        <button className="cup-entry" onClick={cup}>
+          <CupArt/>
+          <div>
+            <strong>{t("Coppa Pico", "Pico Cup")}</strong>
+            <span>{best ? t("Record", "Best") + " · " + best.hits + "/8 · " + clock(best.ms) :
+              t("8 puzzle · Classifica mondiale", "8 puzzles · World rankings")}</span>
+          </div>
+          <ChevronRight/>
+        </button>
         <h2>{t("Altre modalità", "More ways to play")}</h2>
         <div className="modes">
           <button className="mode rush" onClick={rush}>

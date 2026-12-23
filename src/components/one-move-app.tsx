@@ -5,6 +5,7 @@ import { ChevronRight, Languages, Sparkles, Volume2, VolumeX } from "lucide-reac
 import { Header, Home, dayLabel, type Screen } from "./home";
 import { readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
+import { PicoCup } from "./pico-cup";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
@@ -96,8 +97,9 @@ export function OneMoveApp() {
   const [result, setResult] = useState<Run | null>(null);
   const [chestDate, setChestDate] = useState("");
   const [note, setNote] = useState("");
-  const [screen, setScreen] = useState<Screen>("home");
   const [invite, setInvite] = useState<Invite | null>(incoming);
+  const [screen, setScreen] = useState<Screen>(invite?.kind === "cup" ? "cup" : "home");
+  const [review, setReview] = useState(false);
   const [opponent, setOpponent] = useState<Invite | null>(null);
   const [panel, setPanel] = useState<Panel>(invite?.kind === "daily" ? "invite" : null);
   useEffect(() => {
@@ -107,6 +109,10 @@ export function OneMoveApp() {
       setInvite(match);
       setOpponent(null);
       if (match.kind === "daily") setPanel("invite");
+      else {
+        setPanel(null);
+        setScreen("cup");
+      }
     }
     window.addEventListener("hashchange", receive);
     return () => window.removeEventListener("hashchange", receive);
@@ -134,7 +140,8 @@ export function OneMoveApp() {
     window.scrollTo(0, 0);
   }
 
-  function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null) {
+  function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null, isReview = false) {
+    setReview(isReview);
     setOpponent(target);
     const run = startRun(mode, puzzles, loadProgress(), date);
     navigate("home");
@@ -177,8 +184,10 @@ export function OneMoveApp() {
     dailyInvite(result, opponent?.date ?? result.date) : null;
 
   if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
-  if (game) return <PlayScreen initial={game} progress={progress} onLeave={() => navigate("home")} onFinish={showResult} />;
+  if (game) return <PlayScreen initial={game} progress={progress} onLeave={() => navigate(review ? "cup" : "home")} onFinish={showResult} />;
 
+  const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
+  const toCup = () => navigate("cup");
   const titles = {
     invite: t("Una sfida per te", "You’ve been challenged"),
     settings: t("Impostazioni","Settings"),
@@ -187,13 +196,16 @@ export function OneMoveApp() {
     result: result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
-    <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />
+    {screen === "cup" ? <PicoCup key={invite?.date + String(invite?.round.ms)} header={header} today={date}
+      progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
+      practice={puzzles => start("training", puzzles, null, true)}/> : <>
+    {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
         <Home progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
-          training={() => setPanel("training")} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
+          training={() => setPanel("training")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
         <Cabinet progress={progress} screen={screen} save={saveSettings} />}
-    </main>
+    </main></>}
     {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
@@ -231,15 +243,19 @@ export function OneMoveApp() {
               dailyScore.round.hits > opponent.round.hits ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins")}</span></div>
           </div>}
           {result.mode === "daily" && record?.completed && !record.chestOpened && <button className="action" onClick={chest}>{t("Apri il forziere", "Open chest")}</button>}
+          <button className="action cup-link" onClick={toCup}>
+            <Icon name="trophy"/>{t("Coppa Pico · 8 nuovi puzzle","Pico Cup · 8 new puzzles")}
+          </button>
           <ShareChallenge invite={dailyScore} language={language}/>
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
-          <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>
+          {review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Riprova la Coppa", "Retry the Cup")}</button> :
+          <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
         <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>
       </>}
       {panel === "chest" && <Treasure progress={progress} date={chestDate}
-        play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}
+        cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
     {note && !panel && <div role="status" className="notice">{note}</div>}

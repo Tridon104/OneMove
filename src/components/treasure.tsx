@@ -32,9 +32,10 @@ type Props = {
   play: () => void;
   collection: () => void;
   close: () => void;
+  cup: () => void;
 };
 
-export function Treasure({ progress, date, play, collection, close }: Props) {
+export function Treasure({ progress, date, play, collection, close, cup }: Props) {
   const [loot, setLoot] = useState<ChestReward[]>([]);
   const [level, setLevel] = useState("");
   const record = progress.daily[date];
@@ -81,6 +82,7 @@ export function Treasure({ progress, date, play, collection, close }: Props) {
         </div>)}
       </div>
       {cosmetic && <button className="action" onClick={equip}>{t("Usa subito", "Equip now")}</button>}
+      <button className="action cup-link" onClick={cup}><Icon name="trophy"/>{t("Prova la Coppa Pico", "Play the Pico Cup")}</button>
       <button className="plain-btn" onClick={close}>{t("Torna alla home", "Go home")}</button>
     </> : record?.chestOpened ? <>
       <p className="center">{t("Hai già raccolto i premi di oggi.", "You already claimed today's rewards.")}</p>
