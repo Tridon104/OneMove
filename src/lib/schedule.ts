@@ -74,3 +74,8 @@ export function formatDayLabel(dateKey: string) {
     timeZone: "UTC",
   });
 }
+
+export function trainingPuzzles(theme: PuzzleTheme, side: "w" | "b" | "any", seed: string) {
+  const pool = byTheme(theme).filter(puzzle => side === "any" || puzzle.fen.split(" ")[1] === side);
+  return shuffle(pool, mulberry32(hashString(seed))).slice(0, 5);
+}

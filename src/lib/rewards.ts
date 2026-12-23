@@ -21,6 +21,9 @@ export type Badge = {
 };
 
 export const BADGES: Badge[] = [
+  { id: "trio", name: "All-rounder", detail: "Solve a puzzle of each type." },
+  { id: "clean-10", name: "Sharp Eye", detail: "Solve 10 puzzles without hints or mistakes." },
+  { id: "solves-50", name: "Tactician", detail: "Solve 50 puzzles." },
   { id: "first-solve", name: "First Spark", detail: "Solve your first position." },
   { id: "daily-debut", name: "Morning Board", detail: "Finish your first Daily Five." },
   { id: "perfect-daily", name: "Clean Sweep", detail: "Clear a Daily Five on first tries." },

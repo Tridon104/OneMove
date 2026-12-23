@@ -1,3 +1,5 @@
+import type { Language } from "./language";
+import type { Journal } from "./missions";
 import { BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
 import { todayKey, yesterdayKey } from "@/lib/schedule";
 
@@ -7,9 +9,17 @@ export type DailyRecord = {
   marks: DailyMark[];
   completed: boolean;
   chestOpened: boolean;
+  assisted?: boolean;
+  xp?: number;
 };
 
 export type Progress = {
+  language: Language;
+  journal: Journal | null;
+  featured: string | null;
+  bestCombo: number;
+  cleanSolves: number;
+  reducedMotion: boolean;
   xp: number;
   streak: number;
   bestStreak: number;
@@ -38,7 +48,11 @@ const listeners = new Set<() => void>();
 
 export function subscribeProgress(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
 }
 
 function emitProgress() {
@@ -47,6 +61,12 @@ function emitProgress() {
 
 export function defaultProgress(): Progress {
   return {
+    language: "it",
+    journal: null,
+    featured: null,
+    bestCombo: 0,
+    cleanSolves: 0,
+    reducedMotion: false,
     xp: 0,
     streak: 0,
     bestStreak: 0,
@@ -71,20 +91,19 @@ export function defaultProgress(): Progress {
   };
 }
 
+let volatile: string | null = null;
+
 export function loadProgress(): Progress {
-  if (typeof window === "undefined") return defaultProgress();
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return defaultProgress();
-    return { ...defaultProgress(), ...JSON.parse(raw) } as Progress;
-  } catch {
-    return defaultProgress();
-  }
+  return parseProgress(getProgressSnapshot());
 }
 
 export function getProgressSnapshot() {
   if (typeof window === "undefined") return "";
-  return window.localStorage.getItem(KEY) ?? "";
+  try {
+    return volatile ?? window.localStorage.getItem(KEY) ?? "";
+  } catch {
+    return volatile ?? "";
+  }
 }
 
 export function getServerProgressSnapshot() {
@@ -101,7 +120,14 @@ export function parseProgress(raw: string): Progress {
 }
 
 export function saveProgress(progress: Progress) {
-  window.localStorage.setItem(KEY, JSON.stringify(progress));
+  const data = JSON.stringify(progress);
+  try {
+    window.localStorage.setItem(KEY, data);
+    volatile = null;
+  } catch {
+    // Keep the game playable in a storage-restricted browser.
+    volatile = data;
+  }
   emitProgress();
 }
 
@@ -138,10 +164,16 @@ export function completeDaily(
   dateKey: string,
   marks: DailyMark[],
 ) {
+  const previous = progress.daily[dateKey];
+  if (previous?.completed) {
+    return { completed: true, perfect: previous.marks.every(mark => mark === "first"), unlocked: [] as string[] };
+  }
   const completed = marks.length === 5 && marks.every((mark) => mark !== "miss");
   const perfect = completed && marks.every((mark) => mark === "first");
   progress.daily[dateKey] = {
+    ...previous,
     marks,
+    assisted: false,
     completed,
     chestOpened: progress.daily[dateKey]?.chestOpened ?? false,
   };
@@ -156,7 +188,7 @@ export function completeDaily(
     } else if (
       progress.lastDailyDate &&
       progress.freezeAvailable &&
-      progress.lastDailyDate < yesterday
+      progress.lastDailyDate === yesterdayKey(new Date(yesterday + "T00:00:00Z"))
     ) {
       progress.freezeAvailable = false;
       progress.streak += 1;
@@ -165,7 +197,6 @@ export function completeDaily(
     }
     progress.lastDailyDate = dateKey;
     progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
-    progress.freezeAvailable = progress.streak > 0 ? progress.freezeAvailable || progress.streak % 7 === 0 : progress.freezeAvailable;
     if (progress.streak > 0 && progress.streak % 7 === 0) progress.freezeAvailable = true;
     if (grantBadge(progress, "daily-debut")) unlocked.push("daily-debut");
     if (perfect) {
@@ -191,45 +222,38 @@ export function openDailyChest(progress: Progress, dateKey: string): ChestReward
   if (!record?.completed || record.chestOpened) return [];
 
   const rewards: ChestReward[] = [];
-  const xp = 40 + Math.floor(Math.random() * 50);
+  const xp = 50;
   progress.xp += xp;
   rewards.push({ kind: "xp", amount: xp, label: `+${xp} XP` });
 
-  const lockedThemes = THEMES.filter((theme) => !progress.unlockedThemes.includes(theme.id));
-  const lockedTitles = TITLES.filter((title) => !progress.unlockedTitles.includes(title));
-  const lockedBadges = BADGES.filter((badge) => !progress.badges.includes(badge.id));
-
-  const roll = Math.random();
-  if (lockedThemes.length && roll < 0.45) {
-    const theme = lockedThemes[Math.floor(Math.random() * lockedThemes.length)];
+  // Alternate a new board with a new title. Achievement badges are earned
+  // only by meeting their criteria, never drawn from a chest.
+  const themes = THEMES.filter(theme => !progress.unlockedThemes.includes(theme.id));
+  const titles = TITLES.filter(title => !progress.unlockedTitles.includes(title));
+  if (themes.length && (!titles.length || progress.chestsOpened % 2 === 0)) {
+    const theme = themes[Math.floor(Math.random() * themes.length)];
     progress.unlockedThemes.push(theme.id);
     rewards.push({ kind: "theme", id: theme.id, label: theme.name });
-  } else if (lockedTitles.length && roll < 0.8) {
-    const title = lockedTitles[Math.floor(Math.random() * lockedTitles.length)];
+  } else if (titles.length) {
+    const title = titles[Math.floor(Math.random() * titles.length)];
     progress.unlockedTitles.push(title);
     rewards.push({ kind: "title", title, label: title });
   } else if (!progress.freezeAvailable) {
     progress.freezeAvailable = true;
     rewards.push({ kind: "freeze", label: "Streak freeze" });
-  } else if (lockedBadges.length) {
-    const badge = lockedBadges[Math.floor(Math.random() * lockedBadges.length)];
-    grantBadge(progress, badge.id);
-    rewards.push({ kind: "badge", id: badge.id, label: badge.name });
   } else {
     progress.xp += 30;
-    rewards.push({ kind: "xp", amount: 30, label: "+30 bonus XP" });
-  }
-
-  if (Math.random() < 0.35) {
-    const bonusXp = 15 + Math.floor(Math.random() * 25);
-    progress.xp += bonusXp;
-    rewards.push({ kind: "xp", amount: bonusXp, label: `+${bonusXp} spark XP` });
+    rewards.push({ kind: "xp", amount: 30, label: "+30 XP" });
   }
 
   record.chestOpened = true;
   progress.chestsOpened += 1;
-  if (progress.unlockedThemes.length >= 4) grantBadge(progress, "collector");
-  if (progress.chestsOpened >= 5) grantBadge(progress, "chest-5");
+  for (const id of ["collector", "chest-5"]) {
+    if ((id === "collector" ? progress.unlockedThemes.length >= 4 : progress.chestsOpened >= 5)
+      && grantBadge(progress, id)) {
+      rewards.push({ kind: "badge", id, label: BADGES.find(b => b.id === id)!.name });
+    }
+  }
   return rewards;
 }
 

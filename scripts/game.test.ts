@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PUZZLES } from "../src/lib/puzzles";
+import { isWinningMove, sideToMove, solutionMove } from "../src/lib/rules";
+import { dailyPuzzles, trainingPuzzles, rushPuzzles } from "../src/lib/schedule";
+import { assistedRun, commitStep, finished, startRun } from "../src/lib/session";
+import { defaultProgress, openDailyChest, parseProgress, completeDaily } from "../src/lib/progress";
+import { MISSIONS, claimMission, journalFor } from "../src/lib/missions";
+import { THEMES, TITLES } from "../src/lib/rewards";
+
+const date = "2026-12-23";
+const daily = dailyPuzzles(date);
+
+test("the playable evaluator accepts all stored solutions", () => {
+  for (const puzzle of PUZZLES) assert.ok(isWinningMove(puzzle, solutionMove(puzzle)).ok, puzzle.id);
+});
+
+test("training has five unique boards per side and motif", () => {
+  for (const theme of ["mate", "fork", "hanging"] as const) {
+    for (const side of ["w", "b"] as const) {
+      const session = trainingPuzzles(theme, side, date);
+      assert.equal(new Set(session.map(p => p.fen)).size, 5);
+      assert.ok(session.every(p => p.theme === theme && sideToMove(p) === side));
+    }
+  }
+});
+
+test("a daily resumes on reload without double XP or lost assistance", () => {
+  const p = parseProgress('{"xp":42,"badges":["first-solve"]}');
+  const first = startRun("daily", daily, p, date);
+  assistedRun(first, p);
+  const resumed = startRun("daily", daily, p, date);
+  assert.ok(resumed.assisted);
+  const result = commitStep(p, resumed, true)!;
+  assert.equal(result.marks[0], "retry");
+  assert.equal(commitStep(p, resumed, true), null);
+  assert.equal(p.xp, 42 + result.xp);
+  for (let i = 1; i < 5; i++) commitStep(p, startRun("daily", daily, p, date), true);
+  assert.equal(p.solves, 5);
+  assert.equal(p.streak, 1);
+  assert.ok(!p.badges.includes("perfect-daily"));
+  assert.ok(p.badges.includes("trio"));
+  assert.equal(p.cleanSolves, 4);
+  for (const mission of MISSIONS) {
+    assert.ok(claimMission(p, date, mission));
+    assert.ok(!claimMission(p, date, mission));
+  }
+  assert.equal(journalFor(p, "2026-12-24").solved, 0);
+});
+
+test("chests require five wins, open once, and only award earned badges", () => {
+  const p = defaultProgress();
+  assert.deepEqual(openDailyChest(p, date), []);
+  for (let day = 1; day <= 14; day++) {
+    const key = "2026-12-" + String(day).padStart(2, "0");
+    completeDaily(p, key, Array(5).fill("first"));
+    completeDaily(p, key, Array(5).fill("first"));
+    assert.equal(p.perfectDailies, day);
+    const rewards = openDailyChest(p, key);
+    assert.ok(rewards.length >= 2);
+    assert.deepEqual(openDailyChest(p, key), []);
+    assert.ok(!p.badges.includes("rush-20"));
+  }
+  assert.equal(p.unlockedThemes.length, THEMES.length);
+  assert.equal(p.unlockedTitles.length, TITLES.length);
+  assert.ok(p.badges.includes("collector"));
+  assert.ok(p.badges.includes("chest-5"));
+});
+
+test("a Rush ends after three misses and preserves the best combo immediately", () => {
+  const p = defaultProgress();
+  let run = startRun("rush", rushPuzzles(date), p, date);
+  for (let i = 0; i < 8; i++) {
+    run = commitStep(p, { ...run, index: i }, i < 5)!;
+    assert.equal(finished(run), i === 7);
+  }
+  assert.equal(p.bestRush, 5);
+  assert.equal(p.bestCombo, 5);
+  assert.equal(p.rushesPlayed, 1);
+  assert.ok(p.badges.includes("combo-5"));
+});
