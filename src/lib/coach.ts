@@ -34,7 +34,7 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
     t("Cerca il pezzo che puoi catturare senza perderne uno.", "Look for a piece you can take for free.");
   return {
     objective, why, retry, answer,
-    first: t(`Prova a muovere ${article[moving]} in ${answer.from}.`, `Try the ${pieces.en[moving]} on ${answer.from}.`),
+    first: t(`Seleziona ${article[moving]} sulla casella ${answer.from}.`, `Try the ${pieces.en[moving]} on ${answer.from}.`),
     second: t(`Porta ${article[moving]} da ${answer.from} a ${answer.to}.`, `Move the ${pieces.en[moving]} from ${answer.from} to ${answer.to}.`),
   };
 }

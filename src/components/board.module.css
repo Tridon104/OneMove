@@ -68,3 +68,11 @@
 @media (prefers-reduced-motion: reduce) {
   .board, .board *, .board *::after { animation: none; transition: none; }
 }
+.own:enabled { touch-action: none; cursor: grab; }
+.cell[data-drag] { cursor: grabbing; }
+.cell[data-drag] .piece {
+  z-index: 6;
+  transition: none;
+  transform: translate(var(--x),var(--y)) scale(1.13);
+  filter: drop-shadow(0 5px 3px #142c4a4a);
+}

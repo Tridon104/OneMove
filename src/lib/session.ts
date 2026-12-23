@@ -30,7 +30,8 @@ export function startRun(mode: Mode, puzzles: Puzzle[], progress: Progress, date
   return {
     mode, date, puzzles, marks, index: marks.length,
     xp: record?.xp ?? 0, assisted: !!record?.assisted,
-    lives: 3, score: 0, combo: 0,
+    lives: 3, score: 0,
+    combo: record?.assisted ? 0 : marks.length - marks.lastIndexOf("retry") - 1,
   };
 }
 

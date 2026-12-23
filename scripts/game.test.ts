@@ -79,3 +79,12 @@ test("a Rush ends after three misses and preserves the best combo immediately", 
   assert.equal(p.rushesPlayed, 1);
   assert.ok(p.badges.includes("combo-5"));
 });
+
+test("returning to a daily preserves the combo unless a hint was used", () => {
+  const p = defaultProgress();
+  commitStep(p, startRun("daily", daily, p, date), true);
+  const resumed = startRun("daily", daily, p, date);
+  assert.equal(resumed.combo, 1);
+  assistedRun(resumed, p);
+  assert.equal(startRun("daily", daily, p, date).combo, 0);
+});

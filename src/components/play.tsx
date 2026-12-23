@@ -70,20 +70,20 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     playSound("hint", progress.muted);
   }
 
-  function onSquare(square: string) {
+  function onSquare(square: string, from = selected) {
     if (locked) return;
     const piece = chess.get(square as Square);
     if (piece?.color === side) {
       setFeedback(null);
-      setSelected(selected === square ? null : square);
+      setSelected(selected === square && !(hint === 2 && square === coach.answer.from) ? null : square);
       playSound("select", progress.muted);
       return;
     }
-    if (!selected) {
+    if (!from) {
       setFeedback({ kind: "invalid", message: t(`Scegli prima un pezzo ${color.toLowerCase()}.`, `Choose a ${color.toLowerCase()} piece first.`) });
       return;
     }
-    const move = { from: selected, to: square, promotion: "q" };
+    const move = { from, to: square, promotion: "q" };
     const verdict = isWinningMove(puzzle, move);
     if (verdict.reason === "illegal") {
       setFeedback({ kind: "invalid", message: t("Mossa non consentita. Scegli una casella evidenziata.", "Illegal move. Choose a marked square.") });
@@ -116,7 +116,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const level = rank !== previousRank ? localName(rank.title, lang) : undefined;
     setFeedback({
       kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, awards, level,
-      message: `${selected} → ${square}. ${coach.why}`,
+      message: `${from} → ${square}. ${coach.why}`,
     });
     playSound(rank !== previousRank ? "rank" : next.combo >= 3 ? "combo" : "good", progress.muted);
   }
@@ -144,7 +144,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
             <div className="track"><span style={{ width: `${100 * run.marks.length / puzzles.length}%` }} /></div>
           </div>
           {rush && <div className="lives" aria-label={`${run.lives} ${t("vite", "lives")}`}>
-            {[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" color={n <= run.lives ? "#ff596d" : "#dce6ed"} />)}
+            {[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" style={{ color: n <= run.lives ? "#ff596d" : "#dce6ed" }} />)}
           </div>}
           <button className="icon-btn" onClick={() => { saveProgress({ ...loadProgress(), muted: !progress.muted }); playSound("select", !progress.muted); }}
             aria-label={progress.muted ? t("Attiva suoni", "Unmute") : t("Disattiva suoni", "Mute")}>
@@ -194,7 +194,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
         {dialog === "guide" ? <>
           <ol className="steps">
             <li>{t("Guarda il colore accanto a Pico. La scacchiera è già girata dal tuo lato.", "Pico shows your colour. Your side is always at the bottom.")}</li>
-            <li>{t("Tocca un tuo pezzo. I punti indicano le mosse possibili, i cerchi rossi le catture.", "Tap your piece. Dots show legal moves and red rings show captures.")}</li>
+            <li>{t("Tocca o trascina un tuo pezzo. I punti indicano le mosse possibili, i cerchi rossi le catture.", "Tap or drag your piece. Dots show legal moves and red rings show captures.")}</li>
             <li>{t("Tocca la destinazione. Ogni puzzle si risolve in una sola mossa.", "Tap a destination. Each puzzle takes just one move.")}</li>
           </ol>
           <p>{rush ? t("Hai 3 vite. Ogni errore costa una vita.", "You have 3 lives. A miss costs one life.") :
