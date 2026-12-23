@@ -80,9 +80,11 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt) {
       : { ok: false as const, reason: "miss" as const, san: legal.san };
   }
 
+  if (legal.piece !== "n" || chess.moves({ verbose: true }).some(move => move.to === attempt.to)) {
+    return { ok: false as const, reason: "miss" as const, san: legal.san };
+  }
   const hits = attackedValuables(chess, attempt.to, mover);
   const fork =
-    legal.piece === "n" &&
     hits.some((hit) => hit.type === "k") &&
     hits.some((hit) => hit.type === "q" || hit.type === "r");
 

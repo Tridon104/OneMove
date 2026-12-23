@@ -21,11 +21,9 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
   const answer = solutionMove(puzzle);
   const moving = chess.get(answer.from as Square)!.type;
   const target = chess.get(answer.to as Square)?.type;
-  const rook = chess.board().flat().some(piece => piece?.color !== chess.turn() && piece?.type === "r");
-  const prize = rook ? "r" : "q";
   const objective = puzzle.theme === "mate" ? t("Dai scacco matto in una mossa.", "Find checkmate in one move.") :
-    puzzle.theme === "fork" ? t(`Attacca il re e ${article[prize]} con il cavallo.`,
-      `Fork the king and ${pieces.en[prize]} with your knight.`) :
+    puzzle.theme === "fork" ? t("Con il cavallo attacca il re e un altro pezzo.",
+      "Fork the king and another piece with your knight.") :
     t(`Cattura ${article[target!]} senza difesa.`, `Capture the undefended ${pieces.en[target!]}.`);
   const why = puzzle.theme === "mate" ?
     t("Il re è sotto scacco e non ha vie di fuga.", "The king is in check with no escape.") :

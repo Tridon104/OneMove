@@ -13,7 +13,7 @@ export type Puzzle = {
 export const PUZZLES: Puzzle[] = [
   {
     id: "h001",
-    fen: "8/6k1/8/8/2B5/8/q3K3/8 b - - 0 1",
+    fen: "8/6k1/8/8/2B1K3/8/q7/8 b - - 0 1",
     solution: "a2c4",
     theme: "hanging",
     prompt: "Win the hanging bishop.",
@@ -40,7 +40,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h004",
-    fen: "2k5/8/8/8/8/2Q1K3/1n6/8 w - - 0 1",
+    fen: "3k4/8/8/8/8/2Q1K3/1n6/8 w - - 0 1",
     solution: "c3b2",
     theme: "hanging",
     prompt: "Win the hanging knight.",
@@ -58,7 +58,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h006",
-    fen: "8/6k1/3r4/8/8/6QK/8/8 w - - 0 1",
+    fen: "8/5k2/3r4/8/8/6QK/8/8 w - - 0 1",
     solution: "g3d6",
     theme: "hanging",
     prompt: "Win the hanging rook.",
@@ -67,7 +67,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h007",
-    fen: "8/8/2k5/8/4B3/8/2r5/5K2 w - - 0 1",
+    fen: "8/2k5/8/8/4B3/8/2r5/5K2 w - - 0 1",
     solution: "e4c2",
     theme: "hanging",
     prompt: "Win the hanging rook.",
@@ -103,7 +103,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h011",
-    fen: "8/3B4/7k/8/6b1/5K2/8/8 b - - 0 1",
+    fen: "8/3B4/7k/8/5Kb1/8/8/8 b - - 0 1",
     solution: "g4d7",
     theme: "hanging",
     prompt: "Win the hanging bishop.",
@@ -130,7 +130,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h014",
-    fen: "8/8/k7/8/8/2q3B1/8/4K3 b - - 0 1",
+    fen: "8/8/k7/8/8/2q3B1/8/6K1 b - - 0 1",
     solution: "c3g3",
     theme: "hanging",
     prompt: "Win the hanging bishop.",
@@ -202,7 +202,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h022",
-    fen: "8/7k/8/3R4/8/8/3q4/4K3 b - - 0 1",
+    fen: "8/7k/8/3R4/8/8/3q4/5K2 b - - 0 1",
     solution: "d2d5",
     theme: "hanging",
     prompt: "Win the hanging rook.",
@@ -274,7 +274,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "h030",
-    fen: "8/8/7k/8/6R1/K5q1/8/8 b - - 0 1",
+    fen: "8/8/7k/8/6R1/6q1/K7/8 b - - 0 1",
     solution: "g3g4",
     theme: "hanging",
     prompt: "Win the hanging rook.",
@@ -409,7 +409,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "m045",
-    fen: "8/6k1/4q3/8/6PP/1r5K/8/8 b - - 0 1",
+    fen: "8/6k1/4q3/8/8/6PP/7K/1r6 b - - 0 1",
     solution: "e6e2",
     theme: "mate",
     prompt: "Find checkmate in one move.",
@@ -445,7 +445,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "m049",
-    fen: "8/8/1k1Q4/ppp5/2Q5/7K/8/8 w - - 0 1",
+    fen: "7R/1k6/ppp5/8/2Q5/7K/8/8 w - - 0 1",
     solution: "c4f7",
     theme: "mate",
     prompt: "Find checkmate in one move.",
@@ -463,7 +463,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "m051",
-    fen: "8/8/Q3k3/3ppp2/8/8/6R1/1K6 w - - 0 1",
+    fen: "Q7/4k3/3ppp2/8/8/8/6R1/1K6 w - - 0 1",
     solution: "g2g7",
     theme: "mate",
     prompt: "Find checkmate in one move.",
@@ -472,7 +472,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "m052",
-    fen: "8/8/2Q4k/8/4Q3/1K6/8/8 w - - 0 1",
+    fen: "8/8/2Q5/7k/4Q3/1K6/8/8 w - - 0 1",
     solution: "c6g6",
     theme: "mate",
     prompt: "Find checkmate in one move.",
@@ -499,7 +499,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "m055",
-    fen: "8/2R4k/6pp/8/8/8/8/3R3K w - - 0 1",
+    fen: "7k/2R5/6pp/8/8/8/8/3R3K w - - 0 1",
     solution: "d1d8",
     theme: "mate",
     prompt: "Find checkmate in one move.",
@@ -634,7 +634,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "m070",
-    fen: "8/k7/6r1/8/8/8/8/2K2r2 b - - 0 1",
+    fen: "8/k7/6r1/8/8/1PPP4/2K5/5r2 b - - 0 1",
     solution: "g6g2",
     theme: "mate",
     prompt: "Find checkmate in one move.",
@@ -670,7 +670,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f074",
-    fen: "8/5Q2/k7/8/3R4/8/3n4/4K3 b - - 0 1",
+    fen: "8/4Q3/k7/8/3R4/8/3n4/4K3 b - - 0 1",
     solution: "d2f3",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -679,7 +679,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f075",
-    fen: "8/8/k7/n7/8/6R1/3Q4/2K5 b - - 0 1",
+    fen: "8/8/k7/n7/6R1/8/3Q4/2K5 b - - 0 1",
     solution: "a5b3",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -688,7 +688,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f076",
-    fen: "5k2/8/8/8/3n3Q/1R6/8/4K3 b - - 0 1",
+    fen: "5k2/8/8/8/1R1n3Q/8/8/4K3 b - - 0 1",
     solution: "d4f3",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -715,7 +715,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f079",
-    fen: "7k/8/1R6/8/1n6/4K3/6Q1/8 b - - 0 1",
+    fen: "7k/8/1R6/8/1n6/4K1Q1/8/8 b - - 0 1",
     solution: "b4d5",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -787,7 +787,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f087",
-    fen: "8/5r2/6k1/6q1/8/3N4/2K5/8 w - - 0 1",
+    fen: "8/5r2/6k1/8/6q1/3N4/2K5/8 w - - 0 1",
     solution: "d3e5",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -796,7 +796,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f088",
-    fen: "8/k7/8/5R2/6Q1/7n/8/3K4 b - - 0 1",
+    fen: "8/k7/8/4R3/6Q1/7n/8/3K4 b - - 0 1",
     solution: "h3f2",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -805,7 +805,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f089",
-    fen: "8/8/5N1k/4r3/4q3/7K/8/8 w - - 0 1",
+    fen: "8/8/5N1k/3qr3/8/7K/8/8 w - - 0 1",
     solution: "f6g4",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -814,7 +814,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f090",
-    fen: "8/5k2/2N5/8/4r1q1/8/8/2K5 w - - 0 1",
+    fen: "8/5k2/2N5/8/3r2q1/8/8/2K5 w - - 0 1",
     solution: "c6e5",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -832,7 +832,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f092",
-    fen: "8/6q1/3k4/4r3/8/1K4N1/8/8 w - - 0 1",
+    fen: "8/6q1/3kr3/8/8/1K4N1/8/8 w - - 0 1",
     solution: "g3f5",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",
@@ -850,7 +850,7 @@ export const PUZZLES: Puzzle[] = [
   },
   {
     id: "f094",
-    fen: "4k3/8/8/3Q1R2/8/7n/4K3/8 b - - 0 1",
+    fen: "4k3/8/8/3Q2R1/8/7n/4K3/8 b - - 0 1",
     solution: "h3f4",
     theme: "fork",
     prompt: "Fork the king and a piece with your knight.",

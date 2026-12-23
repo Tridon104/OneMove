@@ -22,6 +22,12 @@ for (const [index, puzzle] of puzzles.entries()) {
   const mover = chess.turn();
   const enemy = mover === "w" ? "b" : "w";
   const target = chess.get(to);
+  const king = chess.board().flat().find(piece => piece?.color === enemy && piece.type === "k");
+  if (chess.isAttacked(king.square, mover)) {
+    console.log("opposing king already in check", index, puzzle.fen);
+    failed++;
+    continue;
+  }
   const defenders = target ? chess.attackers(to, enemy) : [];
   const hanging =
     Boolean(legal.captured) &&
@@ -44,6 +50,11 @@ for (const [index, puzzle] of puzzles.entries()) {
     failed++;
   }
   if (puzzle.theme === "fork") {
+    if (legal.piece !== "n" || chess.moves({verbose: true}).some(move => move.to === to)) {
+      console.log("unsafe knight fork", index, puzzle.fen);
+      failed++;
+      continue;
+    }
     const hits = [];
     for (const row of chess.board()) {
       for (const piece of row) {
