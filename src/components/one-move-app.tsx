@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { Chess, type Square } from "chess.js";
+import { PlayScreen } from "./play";
+import { startRun, countWins, type Run } from "@/lib/session";
 import {
   Award,
   Crown,
   Flame,
   Gift,
-  Heart,
   Play,
   RotateCcw,
   Share2,
@@ -16,7 +16,6 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { ChessBoard } from "@/components/chess-board";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,23 +24,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Puzzle } from "@/lib/puzzles";
 import {
-  applySolve,
-  completeDaily,
   getProgressSnapshot,
   getServerProgressSnapshot,
-  grantBadge,
   openDailyChest,
   parseProgress,
   saveProgress,
   subscribeProgress,
   type ChestReward,
-  type DailyMark,
   type Progress,
 } from "@/lib/progress";
 import { BADGES, nextRank, rankForXp, THEMES } from "@/lib/rewards";
-import { isWinningMove, solutionMove } from "@/lib/rules";
 import {
   dailyPuzzles,
   formatDayLabel,
@@ -52,34 +45,6 @@ import { playSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 type Screen = "home" | "play" | "collection";
-type Mode = "daily" | "rush";
-
-type Session = {
-  mode: Mode;
-  puzzles: Puzzle[];
-  index: number;
-  hearts: number;
-  combo: number;
-  bestCombo: number;
-  score: number;
-  solved: number;
-  marks: DailyMark[];
-  tries: number;
-  selected: string | null;
-  fen: string;
-  lastMove: { from: string; to: string } | null;
-  hint: { from: string; to: string } | null;
-  message: string;
-  shake: boolean;
-  flash: boolean;
-  locked: boolean;
-};
-
-function xpFor(puzzle: Puzzle, firstTry: boolean, combo: number) {
-  const base = puzzle.difficulty * 12;
-  return base + (firstTry ? 8 : 0) + Math.min(combo, 8) * 2;
-}
-
 function shareText(progress: Progress, dateKey: string) {
   const record = progress.daily[dateKey];
   const marks = record?.marks ?? [];
@@ -99,7 +64,7 @@ export function OneMoveApp() {
   const ready = rawProgress !== "__server__";
   const progress = parseProgress(rawProgress === "__server__" ? "" : rawProgress);
   const [screen, setScreen] = useState<Screen>("home");
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Run | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [rankUp, setRankUp] = useState<string | null>(null);
   const [chest, setChest] = useState<ChestReward[] | null>(null);
@@ -128,267 +93,14 @@ export function OneMoveApp() {
       return;
     }
     setResult(null);
-    setSession({
-      mode: "daily",
-      puzzles: daily,
-      index: 0,
-      hearts: 3,
-      combo: 0,
-      bestCombo: 0,
-      score: 0,
-      solved: 0,
-      marks: [],
-      tries: 0,
-      selected: null,
-      fen: daily[0].fen,
-      lastMove: null,
-      hint: null,
-      message: daily[0].prompt,
-      shake: false,
-      flash: false,
-      locked: false,
-    });
+    setSession(startRun("daily", daily, progress, dateKey));
     setScreen("play");
   }
 
   function startRush() {
-    const puzzles = rushPuzzles(`${dateKey}-${Date.now()}`);
     setResult(null);
-    setSession({
-      mode: "rush",
-      puzzles,
-      index: 0,
-      hearts: 3,
-      combo: 0,
-      bestCombo: 0,
-      score: 0,
-      solved: 0,
-      marks: [],
-      tries: 0,
-      selected: null,
-      fen: puzzles[0].fen,
-      lastMove: null,
-      hint: null,
-      message: puzzles[0].prompt,
-      shake: false,
-      flash: false,
-      locked: false,
-    });
+    setSession(startRun("rush", rushPuzzles(`${dateKey}-${Date.now()}`), progress, dateKey));
     setScreen("play");
-  }
-
-  function finishDaily(marks: DailyMark[]) {
-    let unlocked: string[] = [];
-    update((draft) => {
-      unlocked = completeDaily(draft, dateKey, marks).unlocked;
-    });
-    playSound("win", progress.muted);
-    if (unlocked.length) toast(`Badge unlocked: ${BADGES.find((b) => b.id === unlocked[0])?.name}`);
-    setResult("daily");
-  }
-
-  function persistRush(current: Session) {
-    update((draft) => {
-      draft.rushesPlayed += 1;
-      draft.bestRush = Math.max(draft.bestRush, current.solved);
-      if (current.bestCombo >= 5) grantBadge(draft, "combo-5");
-      if (current.bestCombo >= 10) grantBadge(draft, "combo-10");
-      if (current.solved >= 10) grantBadge(draft, "rush-10");
-      if (current.solved >= 20) grantBadge(draft, "rush-20");
-    });
-  }
-
-  function finishRush(current: Session) {
-    persistRush(current);
-    playSound("win", progress.muted);
-    setResult("rush");
-  }
-
-  function leaveSession() {
-    if (!result && session?.mode === "rush" && session.solved > 0) persistRush(session);
-    setSession(null);
-    setResult(null);
-    setScreen("home");
-  }
-
-  function goNext(current: Session, solvedNow: boolean) {
-    const nextIndex = current.index + 1;
-    if (current.mode === "daily") {
-      const marks = current.marks;
-      if (nextIndex >= current.puzzles.length || current.hearts <= 0) {
-        setSession({ ...current, locked: true });
-        finishDaily(marks);
-        return;
-      }
-      const puzzle = current.puzzles[nextIndex];
-      setSession({
-        ...current,
-        index: nextIndex,
-        tries: 0,
-        selected: null,
-        fen: puzzle.fen,
-        lastMove: null,
-        hint: null,
-        message: puzzle.prompt,
-        shake: false,
-        flash: false,
-        locked: false,
-      });
-      return;
-    }
-
-    if (current.hearts <= 0 || nextIndex >= current.puzzles.length) {
-      setSession({ ...current, locked: true });
-      finishRush(current);
-      return;
-    }
-    const puzzle = current.puzzles[nextIndex];
-    setSession({
-      ...current,
-      index: nextIndex,
-      tries: 0,
-      selected: null,
-      fen: puzzle.fen,
-      lastMove: null,
-      hint: null,
-      message: solvedNow ? puzzle.prompt : puzzle.prompt,
-      shake: false,
-      flash: false,
-      locked: false,
-    });
-  }
-
-  function onSquare(square: string) {
-    if (!session || session.locked || result) return;
-    const puzzle = session.puzzles[session.index];
-    let chess: Chess;
-    try {
-      chess = new Chess(session.fen);
-    } catch {
-      return;
-    }
-    const piece = chess.get(square as Square);
-
-    if (!session.selected) {
-      if (piece && piece.color === chess.turn()) {
-        playSound("select", progress.muted);
-        setSession({ ...session, selected: square });
-      }
-      return;
-    }
-
-    if (session.selected === square) {
-      setSession({ ...session, selected: null });
-      return;
-    }
-
-    if (piece && piece.color === chess.turn()) {
-      playSound("select", progress.muted);
-      setSession({ ...session, selected: square });
-      return;
-    }
-
-    if (piece?.type === "k") {
-      setSession({ ...session, selected: null });
-      return;
-    }
-
-    const attempt = { from: session.selected, to: square };
-    const verdict = isWinningMove(puzzle, attempt);
-    if (verdict.reason === "illegal") {
-      setSession({ ...session, selected: null });
-      return;
-    }
-
-    const played = new Chess(session.fen);
-    played.move(attempt);
-
-    if (verdict.ok) {
-      const firstTry = session.tries === 0;
-      const combo = session.combo + 1;
-      const gain = xpFor(puzzle, firstTry, combo);
-      let ranked = false;
-      let newRank = rank.title;
-      let badges: string[] = [];
-      update((draft) => {
-        const outcome = applySolve(draft, puzzle.theme, gain);
-        ranked = outcome.rankedUp;
-        newRank = outcome.rank.title;
-        badges = outcome.unlocked;
-      });
-      playSound(combo >= 3 ? "combo" : "good", progress.muted);
-      if (ranked) {
-        setRankUp(newRank);
-        playSound("rank", progress.muted);
-        window.setTimeout(() => setRankUp(null), 2400);
-      } else if (badges[0]) {
-        toast(`Badge unlocked: ${BADGES.find((b) => b.id === badges[0])?.name}`);
-      } else {
-        toast(`+${gain} XP`);
-      }
-
-      const next: Session = {
-        ...session,
-        fen: played.fen(),
-        selected: null,
-        lastMove: attempt,
-        hint: null,
-        combo,
-        bestCombo: Math.max(session.bestCombo, combo),
-        score: session.score + gain + combo * 10,
-        solved: session.solved + 1,
-        marks:
-          session.mode === "daily"
-            ? [...session.marks, firstTry ? "first" : "retry"]
-            : session.marks,
-        flash: true,
-        locked: true,
-        message: firstTry ? "Clean hit." : "Found it.",
-      };
-      setSession(next);
-      window.setTimeout(() => goNext(next, true), 700);
-      return;
-    }
-
-    playSound("bad", progress.muted);
-    const hearts = session.hearts - 1;
-    const tries = session.tries + 1;
-    const answer = solutionMove(puzzle);
-
-    if (session.mode === "daily" && tries < 2 && hearts > 0) {
-      setSession({
-        ...session,
-        fen: puzzle.fen,
-        selected: null,
-        hearts,
-        tries,
-        combo: 0,
-        shake: true,
-        hint: null,
-        message: "Not that one. Look again.",
-      });
-      window.setTimeout(() => {
-        setSession((current) => (current ? { ...current, shake: false } : current));
-      }, 350);
-      return;
-    }
-
-    const next: Session = {
-      ...session,
-      fen: played.fen(),
-      selected: null,
-      lastMove: attempt,
-      hearts,
-      tries,
-      combo: 0,
-      shake: true,
-      hint: answer,
-      locked: true,
-      marks: session.mode === "daily" ? [...session.marks, "miss"] : session.marks,
-      message: puzzle.explain,
-    };
-    setSession(next);
-    window.setTimeout(() => goNext({ ...next, shake: false }, false), 1400);
   }
 
   async function copyShare() {
@@ -432,10 +144,18 @@ export function OneMoveApp() {
     );
   }
 
-  const puzzle = session?.puzzles[session.index];
+  if (screen === "play" && session && !result) {
+    return <PlayScreen initial={session} progress={progress}
+      onLeave={() => { setSession(null); setScreen("home"); }}
+      onFinish={run => {
+        setSession(run);
+        setScreen("home");
+        setResult(run.mode === "daily" ? "daily" : "rush");
+      }} />;
+  }
 
   return (
-    <div className="min-h-dvh bg-[#101820] text-[#f4f7fb]">
+    <div className="dark min-h-dvh bg-[#101820] text-[#f4f7fb]">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pb-6 pt-4">
         <header className="mb-5 flex items-center justify-between gap-3">
           <button type="button" onClick={() => setScreen("home")} className="text-left">
@@ -487,57 +207,6 @@ export function OneMoveApp() {
             onTitle={(title) => update((draft) => { draft.activeTitle = title; })}
             onBack={() => setScreen("home")}
           />
-        ) : null}
-
-        {screen === "play" && session && puzzle ? (
-          <section className="flex flex-1 flex-col gap-4">
-            <div className="flex items-center justify-between text-sm font-extrabold text-[#d5e2ea]">
-              <span>
-                {session.mode === "daily" ? "Daily Five" : "Rush"} · {session.index + 1}
-                {session.mode === "daily" ? "/5" : ""}
-              </span>
-              <span className="flex items-center gap-1">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Heart
-                    key={i}
-                    className={cn("size-5", i < session.hearts ? "fill-[#ff6b8a] text-[#ff6b8a]" : "text-[#2c3d4a]")}
-                  />
-                ))}
-              </span>
-            </div>
-            <div className="rounded-[24px] border-2 border-[#2c3d4a] bg-[#18242e] px-4 py-3 shadow-[0_4px_0_#0b1218]">
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#7cdb3a]">
-                {puzzle.theme === "hanging" ? "Loose piece" : puzzle.theme === "mate" ? "Mate in one" : "Knight fork"}
-              </p>
-              <p className="mt-1 text-lg font-extrabold">{session.message}</p>
-              <p className="mt-1 text-sm font-bold text-[#9bb0bc]">
-                {new Chess(puzzle.fen).turn() === "w" ? "White" : "Black"} to move
-                {session.combo > 1 ? ` · Combo x${session.combo}` : ""}
-              </p>
-            </div>
-            <ChessBoard
-              fen={session.fen}
-              orientation={puzzle.fen.split(" ")[1] === "b" ? "b" : "w"}
-              themeId={progress.activeTheme}
-              selected={session.selected}
-              lastMove={session.lastMove}
-              hint={session.hint}
-              shake={session.shake}
-              flash={session.flash}
-              locked={session.locked}
-              onSquare={onSquare}
-            />
-            <div className="flex gap-2">
-              <Button variant="secondary" className="h-12 flex-1 rounded-2xl text-base font-extrabold shadow-[0_4px_0_#0b1218]" onClick={leaveSession}>
-                Leave
-              </Button>
-              {session.mode === "rush" ? (
-                <div className="flex h-12 flex-1 items-center justify-center rounded-2xl border-2 border-[#2c3d4a] bg-[#18242e] text-sm font-extrabold">
-                  Score {session.score}
-                </div>
-              ) : null}
-            </div>
-          </section>
         ) : null}
 
         {banner ? (
@@ -634,11 +303,11 @@ export function OneMoveApp() {
             <DialogHeader>
               <DialogTitle>Rush over</DialogTitle>
               <DialogDescription className="text-[#d5e2ea]/70">
-                {session?.solved ?? 0} solved · best combo {session?.bestCombo ?? 0} · score {session?.score ?? 0}
+                {session ? countWins(session) : 0} solved · all-time best combo {progress.bestCombo} · score {session?.score ?? 0}
               </DialogDescription>
             </DialogHeader>
             <p className="text-sm text-[#d5e2ea]/70">Personal best: {progress.bestRush} solves</p>
-            {(session?.solved ?? 0) >= progress.bestRush && (session?.solved ?? 0) > 0 ? (
+            {(session ? countWins(session) : 0) >= progress.bestRush && (session ? countWins(session) : 0) > 0 ? (
               <p className="text-sm font-extrabold text-[#7cdb3a]">New personal best.</p>
             ) : (
               <p className="text-sm font-extrabold text-[#ffe566]">So close. One more run.</p>

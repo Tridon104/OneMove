@@ -1,0 +1,14 @@
+.pico { width: 100%; display: block; overflow: visible; }
+.head { transform-origin: 120px 155px; }
+.blink { transform-origin: 110px 110px; animation: blink 5.3s infinite; }
+.wave, .idle, .cheer { transform-origin: 125px 240px; }
+.wave, .idle { animation: breathe 3.8s ease-in-out infinite; }
+.wave .head { animation: tilt 5.3s ease-in-out infinite; }
+.flipper { transform-origin: 182px 149px; animation: wave 5.3s ease-in-out infinite; }
+.cheer { animation: hop .55s both; }
+.think .head { transform: rotate(-7deg); }
+@keyframes blink { 0%,35%,39%,91%,95%,100% { transform: scaleY(1); } 37%,93% { transform: scaleY(.07); } }
+@keyframes wave { 0%,22%,100% { transform: rotate(0); } 5%,15% { transform: rotate(-21deg); } 10%,20% { transform: rotate(8deg); } }
+@keyframes tilt { 0%,18%,85%,100% { transform: rotate(0); } 6%,12% { transform: rotate(6deg); } 48%,64% { transform: rotate(-4deg); } }
+@keyframes breathe { 50% { transform: scale(1.015,.977); } }
+@keyframes hop { 15% { transform: scale(1.08,.88); } 55% { transform: translateY(-26px) rotate(5deg); } 85% { transform: scale(1.05,.95); } }

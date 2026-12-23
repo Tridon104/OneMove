@@ -4,13 +4,15 @@ import { useMemo, type CSSProperties } from "react";
 import { Chess, type Square, type Color } from "chess.js";
 import { ChessPiece } from "@/components/chess-piece";
 import { themeById, type ThemeId } from "@/lib/rewards";
+import { pieceLabel } from "@/lib/coach";
+import { labels, type Language } from "@/lib/language";
 import styles from "./board.module.css";
 
 const files = "abcdefgh";
-const names = { p: "pedone", r: "torre", b: "alfiere", n: "cavallo", k: "re", q: "donna" };
 type Move = { from: string; to: string };
 
 type ChessBoardProps = {
+  language?: Language;
   fen: string;
   orientation: Color;
   themeId: ThemeId;
@@ -44,8 +46,9 @@ function Guide({ from, to, side }: Move & { side: Color }) {
 }
 
 export function ChessBoard({
-  fen, orientation, themeId, selected, lastMove, hint, shake, flash, locked, onSquare,
+  language = "it", fen, orientation, themeId, selected, lastMove, hint, shake, flash, locked, onSquare,
 }: ChessBoardProps) {
+  const t = labels(language);
   const chess = useMemo(() => new Chess(fen), [fen]);
   const theme = themeById(themeId);
   const targets = selected ? chess.moves({ square: selected as Square, verbose: true })
@@ -54,7 +57,7 @@ export function ChessBoard({
   const [x0, y0] = lastMove ? point(lastMove.from, orientation) : [0, 0];
 
   return (
-    <div role="group" aria-label={`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}`}
+    <div role="group" aria-label={t(`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}`, `Board, you play ${flipped ? "Black" : "White"}`)}
       className={[styles.board, shake && styles.shake, flash && styles.win].filter(Boolean).join(" ")}
       style={{ "--light": theme.light, "--dark": theme.dark, "--rim": theme.rim } as CSSProperties}>
       {Array.from({ length: 64 }, (_, i) => {
@@ -67,11 +70,11 @@ export function ChessBoard({
         const target = targets.includes(square);
         const guided = hint?.from === square || hint?.to === square;
         const moved = lastMove?.to === square;
-        const label = piece ? `, ${names[piece.type]}, ${piece.color === "w" ? "Bianco" : "Nero"}` : "";
+        const label = piece ? `, ${pieceLabel(piece.type, piece.color, language)}` : "";
         return (
           <button type="button" key={square} data-square={square}
             disabled={locked} onClick={() => onSquare(square)}
-            aria-label={square + label + (target ? ", destinazione possibile" : "")}
+            aria-label={square + label + (target ? t(", destinazione possibile", ", legal target") : "")}
             aria-pressed={active}
             className={[styles.cell, (col + row) % 2 && styles.dark, active && styles.active,
               guided && styles.guided, (moved || lastMove?.from === square) && styles.last,

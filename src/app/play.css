@@ -1,0 +1,90 @@
+.arena { min-height: 100dvh; color: var(--ink); background: var(--paper); display: grid; place-items: center; }
+.game {
+  width: min(954px,94vw); display: grid; padding: 24px 0 36px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  grid-template-areas: "bar bar" "board coach" "board moves";
+  grid-template-rows: auto auto 1fr; gap: 22px clamp(22px,3vw,44px);
+}
+.game-bar { display: flex; gap: 10px; align-items: center; grid-area: bar; }
+.game-progress { flex: 1; margin-inline: 8px; }
+.game-progress > div:first-child { display: flex; justify-content: space-between; font-weight: 900; align-items: baseline; margin-bottom: 8px; }
+.game-progress b { font: 600 21px/1.04 var(--display); }
+.game-progress span { color: var(--secondary-ink); }
+.lives { display: flex; gap: 4px; }
+.play-board { grid-area: board; align-self: center; }
+.coach { grid-area: coach; align-self: end; display: flex; flex-direction:column; align-items:center; animation: rise .32s ease-out; }
+.coach-bird { width: 127px; margin-bottom: -12px; }
+.bubble {
+  position: relative; width:100%; border: 2px solid var(--line); background: white; text-align:center;
+  border-radius: 24px; padding: 20px; box-shadow: 0 4px #e6edf2;
+}
+.your-side {
+  font-weight: 940; font-size: 16px; display:inline-flex; align-items:center;
+  gap: 6px; border-radius: 30px; padding: 4px 14px 4px 6px; margin-bottom: 10px;
+  animation: side-in .52s cubic-bezier(.25,.68,.31,1.48) both;
+}
+.your-side svg { width: 28px; height: 28px; }
+.your-side.w { color: #34445a; background: #fff5d8; box-shadow: inset 0 0 0 1.5px #f4d686; }
+.your-side.b { background: #223858; color: white; }
+.bubble h1 { font: 600 clamp(21px,2.1vw,25px)/1.16 var(--display); text-wrap: balance; }
+.moves { grid-area: moves; display: flex; flex-direction: column; gap: 16px; }
+.response { display: grid; align-content:center; text-align:center; gap:5px; min-height: 92px; color: var(--secondary-ink); padding: 10px 15px; border-radius: 20px; text-wrap: pretty; animation: rise .23s ease-out; }
+.response b, .response b span, .response small { display:flex; align-items:center; gap:5px; font-weight: 950; justify-content: center; }
+.response b { font: 600 20px/1.2 var(--display); }
+.response b span { margin-left: 10px; font: 950 16px "Nunito Variable", sans-serif; }
+.response small { color:#755118; font-size: 14px; }
+.response.correct { background:#d8f8e9; color:#096548; }
+.response.retry, .response.miss { background:#ffebeb; color:#a03c4b; }
+.response.hint, .response.invalid { background:#fff3ce; color:#755118; }
+.run-stats { display: flex; justify-content: space-evenly; font-weight: 900; color: var(--secondary-ink); font-size: 15px; }
+.run-stats span { display:flex; align-items:center; gap:4px; }
+@keyframes side-in { from { transform: translateY(-7px) scale(.72); opacity:0; } }
+@media(min-width: 800px) and (max-height: 730px) {
+  .game { width: min(94vw, 880px); padding: 12px 0 24px; gap: 14px 26px; }
+  .coach-bird { width: 95px; }
+  .bubble { padding: 14px; }
+}
+@media(max-width:799px) and (orientation:portrait), (max-width:640px) {
+  .arena { place-items: start center; }
+  .game { width: min(94vw, 514px, max(340px,100dvh - 330px)); grid-template-areas:"bar" "coach" "board" "moves";
+    grid-template-columns: 1fr; gap: clamp(14px,2.6dvh,26px); padding: max(14px,env(safe-area-inset-top)) 0 max(18px,env(safe-area-inset-bottom)); }
+  .game-bar { gap: 0; margin-inline: -5px; }
+  .game-progress { margin: 0 7px; }
+  .game-progress b { font-size: clamp(15px,4.4vw,20px); }
+  .game-progress > div:first-child { font-size: 13px; margin-bottom: 6px; }
+  .game-progress .track { height: 11px; }
+  .lives { gap: 2px; margin: 0 3px; }
+  .lives svg { width: 18px; }
+  .coach { flex-direction:row; gap: 12px; }
+  .coach-bird { width: 24%; margin-bottom: 0; flex: none; }
+  .bubble { text-align:left; padding: 11px 13px; border-radius: 20px; }
+  .bubble::after { content: ""; position: absolute; left: -9px; top: 47%; width: 16px; height: 16px;
+    background: white; border: solid var(--line); border-width: 0 0 2px 2px; transform: rotate(45deg); }
+  .bubble h1 { font-size: clamp(17px,5vw,22px); }
+  .your-side { font-size: 14px; margin-bottom: 6px; padding:3px 11px 3px 5px; }
+  .your-side svg { width: 23px; height: 23px; }
+  .moves { gap: 13px; }
+  .response { min-height: 65px; padding: 8px 10px; font-size: 15px; line-height: 1.3; }
+}
+@media(max-width: 640px) and (max-height: 740px) {
+  .game { gap: 12px; padding-top: 6px; }
+  .game-bar .icon-btn { width: 39px; }
+  .coach-bird { width: 20%; }
+  .bubble { padding: 7px 10px; }
+  .moves { gap: 8px; }
+  .moves .action { min-height: 46px; }
+  .response { min-height: 50px; font-size: 14px; padding: 6px; }
+  .response b { font-size: 17px; }
+  .your-side { margin-bottom: 3px; font-size: 13px; }
+}
+@media (min-width:641px) and (max-width:900px) and (orientation:landscape) {
+  .game { grid-template-columns: 1.35fr 1fr; gap: 10px 20px; padding: 8px 0 18px; }
+  .play-board { width: min(100%, max(292px, 100dvh - 90px)); margin:auto; }
+  .coach { flex-direction:row; }
+  .coach-bird { width: 70px; flex:none; }
+  .bubble { padding: 9px; }
+  .bubble h1 { font-size: 17px; }
+  .your-side { font-size: 13px; margin-bottom: 5px; }
+  .moves { gap: 8px; }
+  .response { min-height: 60px; padding: 8px; font-size: 14px; }
+}
