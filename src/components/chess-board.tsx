@@ -33,6 +33,7 @@ type ChessBoardProps = {
   selected: string | null;
   lastMove: Move | null;
   hint?: Partial<Move> | null;
+  lessonArrows?: Move[];
   shake?: boolean;
   flash?: boolean;
   locked?: boolean;
@@ -44,27 +45,27 @@ function point(square: string, side: Color) {
   return side === "w" ? [x, y] : [7 - x, 7 - y];
 }
 
-function Guide({ from, to, side }: Move & { side: Color }) {
+function Guide({ from, to, side, kind }: Move & { side: Color; kind?:"move"|"effect" }) {
   const [x, y] = point(from, side);
   const [u, v] = point(to, side);
   const length = Math.hypot(u - x, v - y) * 100;
   const angle = Math.atan2(v - y, u - x) * 180 / Math.PI;
   return (
-    <svg className={styles.guide} viewBox="0 0 800 800" aria-hidden="true">
+    <svg className={styles.guide} data-arrow={kind} viewBox="0 0 800 800" aria-hidden="true">
       <g transform={`translate(${x * 100 + 50} ${y * 100 + 50}) rotate(${angle})`}>
         <path d={`M30 -8 H${length - 50} V-20 L${length - 14} 0 l-36 20 V8 H30Z`}
-          fill="#ffca37" stroke="#714617" strokeWidth="4" strokeLinejoin="round" />
+          fill={kind==="effect"?"#49dfff":"#ffca37"} stroke={kind==="effect"?"#133b74":"#714617"} strokeWidth="4" strokeLinejoin="round" />
       </g>
     </svg>
   );
 }
 
 export function ChessBoard({
-  language = "en", fen, orientation, themeId, selected, lastMove, hint, shake, flash, locked, onSquare,
+  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, shake, flash, locked, onSquare,
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
-  const [drop, setDrop] = useState<{ x: number; y: number } | null>(null);
+  const [drop, setDrop] = useState<{ x: number; y: number; from:Square; to:Square } | null>(null);
   const t = labels(language);
   const chess = useMemo(() => new Chess(fen), [fen]);
   const theme = themeById(themeId);
@@ -75,6 +76,11 @@ export function ChessBoard({
   const check = chess.inCheck() ? chess.turn() : null;
   const flipped = orientation === "b";
   const [x0, y0] = lastMove ? point(lastMove.from, orientation) : [0, 0];
+
+  // A learner needs time to see the reply, including the rook during castling.
+  const castle = lessonArrows && lastMove && chess.get(lastMove.to as Square)?.type==="k" &&
+    Math.abs(files.indexOf(lastMove.from[0])-files.indexOf(lastMove.to[0]))===2;
+  const rookFile = castle && lastMove.to[0]==="g" ? "f" : "d";
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, square: Square) {
     if (!event.isPrimary || event.button !== 0 || locked || drag.current) return;
@@ -147,7 +153,7 @@ export function ChessBoard({
     if (event.type !== "pointerup" || locked) return;
     const to = cellAt(current, event)?.dataset.square as Square | undefined;
     if (!to || to === current.from || chess.get(to)?.color === orientation) return;
-    setDrop(offset(current, event, to));
+    setDrop({...offset(current, event, to),from:current.from,to});
     onSquare(to, current.from);
   }
 
@@ -174,7 +180,12 @@ export function ChessBoard({
         const active = selected === square;
         const target = targets?.has(square);
         const guided = hint?.from === square || hint?.to === square;
-        const moved = lastMove?.to === square;
+        const rook = castle && square===rookFile+lastMove.to[1];
+        const moved = lastMove?.to === square || rook;
+        const startCol = rook ? point((rookFile==="f"?"h":"a")+square[1],orientation)[0] : x0;
+        const startRow = rook ? row : y0;
+        const dragged = drop && drop.from===lastMove?.from && drop.to===square;
+        const distance = moved ? Math.hypot(startCol-col,startRow-row) : 0;
         const label = piece ? `, ${pieceLabel(piece.type, piece.color, language)}` : "";
         return (
           <button type="button" key={square} data-square={square}
@@ -201,9 +212,9 @@ export function ChessBoard({
             {piece && (
               <span data-man="" className={`${styles.piece} ${moved ? styles.travel : ""}`}
                 style={moved ? {
-                  "--dx": drop ? drop.x + "px" : `${(x0 - col) * 100}%`,
-                  "--dy": drop ? drop.y + "px" : `${(y0 - row) * 100}%`,
-                  "--duration": (drop ? 92 : 108 + Math.hypot(x0 - col, y0 - row) * 10) + "ms",
+                  "--dx": dragged ? drop.x + "px" : `${(startCol - col) * 100}%`,
+                  "--dy": dragged ? drop.y + "px" : `${(startRow - row) * 100}%`,
+                  "--duration": (dragged ? 92 : lessonArrows ? 300 + distance*20 : 108 + distance*10) + "ms",
                 } as CSSProperties : undefined}>
                 <ChessPiece type={piece.type} color={piece.color} />
               </span>
@@ -211,7 +222,8 @@ export function ChessBoard({
           </button>
         );
       })}
-      {hint?.from && hint.to && <Guide from={hint.from} to={hint.to} side={orientation} />}
+      {hint?.from && hint.to && <Guide key={hint.from+hint.to} from={hint.from} to={hint.to} side={orientation} kind={lessonArrows?"move":undefined} />}
+      {lessonArrows?.map(({from,to})=><Guide key={"effect"+from+to} from={from} to={to} side={orientation} kind="effect"/>)}
     </div>
   );
 }

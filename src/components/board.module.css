@@ -92,3 +92,18 @@
 }
 .cell[data-over][data-legal] .piece { opacity:.28; transform:scale(.88); }
 .cell[data-drag] .piece svg { filter:none; }
+
+/* Draw from the source square once the moving piece is out of the way. */
+.guide[data-arrow] { animation:none; }
+.guide[data-arrow] path {
+  transform-origin:0 0;
+  animation:trace .38s .35s ease-out both;
+}
+.guide[data-arrow=effect] path { animation-delay:.47s; }
+@keyframes trace {
+  from { transform:scaleX(.05); opacity:0; }
+  to { transform:scaleX(1); opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .guide[data-arrow] path { animation:none; }
+}

@@ -312,3 +312,5 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .practice-menu .choice { font-size:15px; padding-inline:8px; gap:5px; }
   .practice-menu .options button { padding-inline:6px; }
 }
+.study-reminder { display:block; font-size:14px; font-weight:800; margin-top:5px; color:#08735e; }
+.study-controls .action:last-child { gap:5px; font-size:clamp(14px,4vw,16px); }

@@ -7,6 +7,7 @@ import { ChessBoard } from "./chess-board";
 import { Modal } from "./modal";
 
 import { course, steps, type Study } from "@/lib/course";
+import { studyDiagram } from "@/lib/study-arrows";
 import { cues } from "@/lib/study-coach";
 import { pieceLabel } from "@/lib/coach";
 import { checks } from "@/lib/lesson-checks";
@@ -31,6 +32,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
   const [choice,choose] = useState<string>();
   const [selected,select] = useState<string|null>(null);
   const [hint,show] = useState(false);
+  const [arrows,setArrows] = useState(true);
   const [message,setMessage] = useState("");
   const [promoting,promote] = useState(false);
   const [played,setPlayed] = useState(false);
@@ -38,6 +40,9 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
   const chess = useMemo(()=>new Chess(fen),[fen]);
   const finished = played && !reply;
   const previous = line[index-1]?.reply;
+  const diagram = useMemo(()=>played && !recall ? studyDiagram(lesson.id,answer) : undefined,
+    [played,recall,lesson.id,answer]);
+  const guiding = recall ? hint : arrows;
 
   useEffect(()=>{
     if (!recall || !played || !reply) return;
@@ -94,8 +99,8 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
         "In the Italian Game, White takes the centre, develops a knight and bishop and prepares to castle. The bishop targets f7. In this quiet line you prepare d4 without leaving e4 unprotected.")
     : t(...lesson.tip);
   const summary = lesson.id==="italian"
-    ? t("Hai giocato il Giuoco Pianissimo. Con c3 hai preparato d4, con d3 hai difeso e4. Ora che il re è al sicuro puoi preparare Te1 e d4.",
-        "You played the Giuoco Pianissimo. Your c3 prepares d4 and d3 protects e4. With the king safe you can work towards Re1 and d4.")
+    ? t("Hai giocato il Giuoco Pianissimo. Con c3 hai preparato d4, con d3 hai difeso e4. Ora puoi portare la torre in e1 e spingere il pedone in d4.",
+        "You played the Giuoco Pianissimo. Your c3 prepares d4 and d3 protects e4. With the king safe you can bring the rook to e1 and push the pawn to d4.")
     : t(...lesson.tip);
   const [question,correct,other] = checks[lesson.id][progress.language];
   const options = lesson.id.charCodeAt(lesson.id.length-1)%2 ? [correct,other] : [other,correct];
@@ -132,6 +137,16 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     t(`Ripasso tra ${interval} giorni nei Capitoli.`,`Review in ${interval} days in Chapters.`);
   const memory = recall && !hint;
   const opponent = previous && pieceLabel(previous.piece,previous.color,progress.language);
+  const piece = pieceLabel(answer.piece,orientation,progress.language);
+  const moveLabel = piece.charAt(0).toUpperCase()+piece.slice(1);
+  const recap = diagram ? t(...diagram.caption) : answer.isKingsideCastle() ?
+    t("Il re è al sicuro in g1 e la torre è entrata in gioco in f1.","Your king is safe on g1 and your rook is active on f1.") :
+    t(`${moveLabel} da ${answer.from} a ${answer.to}.`,`${moveLabel} from ${answer.from} to ${answer.to}.`);
+  const guideText = theory ? intro : played ? recap : t(...cues[lesson.id][index]);
+  const recallText = theory ? intro : finished ? reminder : played ?
+    t("Ora tocca all’avversario.","Your opponent moves next.") :
+    previous ? t("Ultima mossa","Last move")+" · "+opponent+" "+previous.from+" → "+previous.to :
+    t("Gioca la prima mossa senza aiuti.","Play the first move without hints.");
   return <div className="exercise study">
     <div className="study-meter">
       <strong>{side} · {recall?t("A memoria","Recall"):t("Guida","Guided")}</strong>
@@ -140,7 +155,8 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     </div>
     <div className="study-board">
       <ChessBoard language={progress.language} fen={played?after:fen} orientation={orientation}
-        selected={selected} lastMove={played?answer:previous??null} hint={hint&&!theory?answer:null}
+        selected={selected} lastMove={played?answer:previous??null} hint={guiding && !theory && !played && !promoting ? answer : null}
+        lessonArrows={arrows && diagram ? diagram.arrows : []}
         themeId={progress.activeTheme} locked={played||promoting||theory} flash={played} onSquare={move}/>
     </div>
     <div className="study-coach">
@@ -149,12 +165,10 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
           theory?t("L’idea","The idea"):played?t("Ottima mossa!","Great move!"):
           promoting?t("Scegli il pezzo","Choose a piece"):memory?t("Tocca a te","Your move"):
           <span className="move-chip"><ChessPiece type={answer.piece} color={orientation}/>
-            {pieceLabel(answer.piece,orientation,progress.language)} {answer.from} {answer.captured?"×":"→"} {answer.to}
+            {moveLabel} {answer.from} {answer.captured?"×":"→"} {answer.to}
           </span>}</strong>
-        <p><Squares text={finished ? reminder :
-          theory?intro:memory?played?t("Ora tocca all’avversario.","Your opponent moves next."):
-          previous?t("Ultima mossa","Last move")+" · "+opponent+" "+previous.from+" → "+previous.to:
-          t("Gioca la prima mossa senza aiuti.","Play the first move without hints."):t(...cues[lesson.id][index])}/></p>
+        <p><Squares text={memory ? recallText : guideText}/></p>
+        {finished && !recall && <span className="study-reminder">{reminder}</span>}
         {message && !theory && <small role="status">{message}</small>}
       </div>
     {promoting && <div className="choose-piece">
@@ -163,7 +177,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
           onClick={()=>{
             if(piece===answer.promotion) solve();
             else {setClean(false);setMessage(lesson.id==="saavedra"&&piece==="q"
-              ? t("…Tc4+ e Dxc4 porta allo stallo. Lascia libera a2.","…Rc4+ and Qxc4 is stalemate. Leave a2 free.")
+              ? t("Se la donna prende la torre in c4, è stallo. Lascia libera a2.","Taking the rook on c4 with a queen leads to stalemate. Leave a2 free.")
               : t("Prova un altro pezzo.","Try another piece."));}
           }}><ChessPiece type={piece} color={orientation}/></button>)}
       <button aria-label={t("Aiuto","Hint")} onClick={()=>{setClean(false);setMessage(notation(answer.san))}}><Lightbulb/></button>
@@ -178,8 +192,11 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
       <button className="action light" disabled={played} aria-label={t("Mossa precedente","Previous move")}
         onClick={()=>{setClean(false);if(index) revisit(index-1);else setTheory(true)}}><ArrowLeft size={20}/></button>
       <button className="action light" disabled={played} aria-label={t("Teoria","Theory")} onClick={()=>{setClean(false);setTheory(true)}}><BookOpen size={20}/></button>
-      <button className="action light" disabled={played} aria-pressed={hint} onClick={()=>{setClean(false);show(!hint)}}>
-        <Lightbulb size={19}/>{hint ? t("Nascondi","Hide") : recall?t("Aiuto","Hint"):t("Mostra freccia","Show arrow")}
+      <button className="action light" disabled={played} aria-pressed={guiding} onClick={()=>{
+        if (recall) { setClean(false); show(!hint); }
+        else setArrows(!arrows);
+      }}>
+        <Lightbulb size={19}/>{guiding ? t("Nascondi frecce","Hide arrows") : recall?t("Aiuto","Hint"):t("Mostra frecce","Show arrows")}
       </button>
     </div>}
     </div>

@@ -1,3 +1,4 @@
+import { studyDiagram } from "../src/lib/study-arrows";
 import { scheduleLesson } from "../src/lib/lesson-review";
 import { checks } from "../src/lib/lesson-checks";
 import test from "node:test";
@@ -70,4 +71,28 @@ test("recall spaces reviews only on due days, help resets to tomorrow",()=>{
   assert.equal(next.due,Date.parse("2027-01-05"));
   assert.equal(scheduleLesson(next,"2027-01-05",true).interval,7);
   assert.equal(scheduleLesson(next,"2027-01-05",false).interval,1);
+});
+
+test("coaching uses sentences instead of abbreviated moves",()=>{
+  for (const study of studies) for (const pair of [study.tip,...cues[study.id]]) {
+    for (const text of pair) {
+      assert.doesNotMatch(text,/…|\.{3}|(?:^|[.!?] )([a-z]|[KQRBNCATD]x?[a-h][1-8])/u,study.id+" "+text);
+    }
+  }
+});
+
+test("lesson arrows show actual attacks and defences from the resulting position",()=>{
+  let diagrams=0;
+  for (const study of studies) for (const step of steps(study)) {
+    const diagram=studyDiagram(study.id,step.answer);
+    if (!diagram) continue;
+    diagrams++;
+    const board=new Chess(step.after);
+    assert.ok(diagram.caption.every(s=>s.length>10));
+    assert.ok(diagram.arrows.length>0);
+    for(const {from,to} of diagram.arrows) {
+      assert.ok(board.attackers(to,step.orientation).includes(from),study.id+" "+from+to);
+    }
+  }
+  assert.ok(diagrams>60);
 });
