@@ -1,3 +1,4 @@
+import type { LessonReview } from "./lesson-review";
 import type { PuzzleTheme } from "./puzzles";
 import { compareScores, cupPoints, weekDates, type CupRound } from "./cup";
 import type { Language } from "./language";
@@ -25,6 +26,7 @@ export type Progress = {
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
   lessons?: string[];
+  lessonReviews?: Record<string, LessonReview>;
   username?: string;
   club?: string;
   language: Language;

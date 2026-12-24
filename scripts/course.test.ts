@@ -1,3 +1,5 @@
+import { scheduleLesson } from "../src/lib/lesson-review";
+import { checks } from "../src/lib/lesson-checks";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
@@ -49,4 +51,23 @@ test("every lesson has multiple decisions and bilingual coaching at every turn",
     for (const step of line) assert.ok(!new Chess(step.fen).isGameOver(), study.id);
   }
   assert.equal(studies.find(s=>s.id==="italian")?.line,"e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O");
+});
+
+
+test("every lesson has a bilingual question with distinct choices",()=>{
+  assert.equal(Object.keys(checks).length,studies.length);
+  for (const study of studies) for (const lang of ["it","en"] as const) {
+    const [question,correct,other] = checks[study.id][lang];
+    assert.ok(question.endsWith("?") && correct && other && correct!==other,study.id);
+  }
+});
+
+test("recall spaces reviews only on due days, help resets to tomorrow",()=>{
+  const initial=scheduleLesson(undefined,"2027-01-01",false);
+  assert.equal(initial.due,Date.parse("2027-01-02"));
+  assert.deepEqual(scheduleLesson(initial,"2027-01-01",true),initial);
+  const next=scheduleLesson(initial,"2027-01-02",true);
+  assert.equal(next.due,Date.parse("2027-01-05"));
+  assert.equal(scheduleLesson(next,"2027-01-05",true).interval,7);
+  assert.equal(scheduleLesson(next,"2027-01-05",false).interval,1);
 });
