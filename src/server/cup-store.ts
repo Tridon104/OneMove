@@ -23,6 +23,7 @@ export class CupStore {
       `CREATE TABLE IF NOT EXISTS cup_attempt (
         player TEXT PRIMARY KEY, ticket TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL
       )`,
+      "CREATE TABLE IF NOT EXISTS cup_group (player TEXT PRIMARY KEY, club TEXT NOT NULL, joined TEXT NOT NULL)",
       "CREATE INDEX IF NOT EXISTS attempt_expiry ON cup_attempt(started)",
       `CREATE TABLE IF NOT EXISTS cup_best (
         day TEXT NOT NULL, player TEXT NOT NULL, hits INTEGER NOT NULL, ms INTEGER NOT NULL,
@@ -36,11 +37,12 @@ export class CupStore {
     const id = randomUUID();
     const date = todayKey(new Date(now));
     const [, , attempt] = await this.db.batch([
-      { sql: "DELETE FROM cup_attempt WHERE started < ?", args: [now - CUP_MAX_MS] },
+      { sql: "DELETE FROM cup_attempt WHERE started < ?", args: [now - 86400000] },
       { sql: "DELETE FROM cup_best WHERE day < ?", args: [todayKey(new Date(now - 31 * 86400000))] },
-      { sql: `INSERT INTO cup_attempt VALUES (?,?,?,?)
+      { sql: `INSERT INTO cup_attempt SELECT ?,?,?,?
+          WHERE NOT EXISTS (SELECT 1 FROM cup_best WHERE player=? AND day=?)
           ON CONFLICT(player) DO UPDATE SET ticket=excluded.ticket, day=excluded.day, started=excluded.started
-          WHERE excluded.started - cup_attempt.started >= 1500`, args: [player, id, date, now] },
+          WHERE excluded.day > cup_attempt.day`, args: [player, id, date, now, player, date] },
     ], "write");
     return attempt.rowsAffected ? { id, date } : null;
   }
@@ -56,31 +58,36 @@ export class CupStore {
     const hits = scoreMoves(date, moves);
     if (hits === null) return null;
     const ms = Math.floor(elapsed / 100) * 100;
-    // The predicate on the ticket also covers concurrent submissions. Consume it
-    // in the same transaction, including attempts that did not improve a best.
+    // Consume once, including a zero score. An abandoned start stays reserved for the day.
     const [, used] = await this.db.batch([
       { sql: `INSERT INTO cup_best(day, player, hits, ms)
-          SELECT day, player, ?, ? FROM cup_attempt WHERE player=? AND ticket=? AND ?>0
-          ON CONFLICT(day, player) DO UPDATE SET hits=excluded.hits, ms=excluded.ms
-          WHERE excluded.hits > cup_best.hits OR (excluded.hits=cup_best.hits AND excluded.ms<cup_best.ms)`,
-        args: [hits, ms, player, ticket, hits] },
+          SELECT day, player, ?, ? FROM cup_attempt WHERE player=? AND ticket=?
+          ON CONFLICT(day, player) DO NOTHING`,
+        args: [hits, ms, player, ticket] },
       { sql: "DELETE FROM cup_attempt WHERE player=? AND ticket=?", args: [player, ticket] },
     ], "write");
     return used.rowsAffected ? { hits, ms } : null;
   }
 
-  private async standings(player: string, from: string, to: string): Promise<Standings> {
+  async join(player: string, code: string, date: string) {
+    await this.db.execute(code ? {
+      sql:"INSERT OR REPLACE INTO cup_group VALUES (?,?,?)", args:[player,playerId(code),date]
+    } : {sql:"DELETE FROM cup_group WHERE player=?",args:[player]});
+  }
+
+  private async standings(player: string, from: string, to: string, club = ""): Promise<Standings> {
     const data = await this.db.execute({
       sql: `WITH totals AS (
           SELECT player, SUM(hits) AS hits, SUM(ms) AS ms, COUNT(*) AS days
-          FROM cup_best WHERE day BETWEEN ? AND ? GROUP BY player
+          FROM cup_best WHERE day BETWEEN ? AND ? AND hits>0
+            AND (?='' OR player IN (SELECT player FROM cup_group WHERE club=?)) GROUP BY player
         ), ranked AS (
           SELECT *, RANK() OVER (ORDER BY hits DESC, ms ASC) AS place,
             ROW_NUMBER() OVER (ORDER BY hits DESC, ms ASC, player) AS pos, COUNT(*) OVER () AS total
           FROM totals
         )
         SELECT * FROM ranked WHERE pos<=10 OR ABS(pos-(SELECT pos FROM ranked WHERE player=?))<=1 ORDER BY pos`,
-      args: [from, to, player],
+      args: [from, to, club, club, player],
     });
     return { total: Number(data.rows[0]?.total ?? 0), rows: data.rows.map(row => ({
       name: nickname(String(row.player)), mine: row.player === player, rank: Number(row.place),
@@ -89,10 +96,18 @@ export class CupStore {
   }
 
   async table(player: string, date: string): Promise<CupTable> {
-    const [today, week] = await Promise.all([
+    const status = (await this.db.execute({
+      sql:`SELECT EXISTS(SELECT 1 FROM cup_attempt WHERE player=? AND day=?
+        UNION ALL SELECT 1 FROM cup_best WHERE player=? AND day=?) AS played,
+        (SELECT club FROM cup_group WHERE player=?) AS club`,
+      args:[player,date,player,date,player]
+    })).rows[0];
+    const [today, week, season, friends] = await Promise.all([
       this.standings(player, date, date), this.standings(player, weekDates(date)[0], date),
+      this.standings(player, date.slice(0,8)+"01", date),
+      status.club ? this.standings(player,weekDates(date)[0],date,String(status.club)) : null,
     ]);
-    return { date, today, week };
+    return { date, today, week, season, friends, played: !!status.played };
   }
 }
 

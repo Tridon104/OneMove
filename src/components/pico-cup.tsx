@@ -67,7 +67,7 @@ function CupResult({ finish, progress, again, review, close, pending, error, ran
     diff > 0 ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins") :
     round.hits === 8 ? t("Otto su otto!", "Perfect eight!") :
     rewards?.improved && target ? t("Nuovo record!", "New best!") : t("Coppa completata", "Round complete");
-  const rematch = !!start.ticket && posted;
+
   return <section className="panel cup-result">
     <div className="cup-ticket">
       <div className="cup-kicker"><Trophy size={17}/>{t("Coppa Pico","Pico Cup")} · {dayLabel(start.date, progress.language)}</div>
@@ -95,8 +95,8 @@ function CupResult({ finish, progress, again, review, close, pending, error, ran
       {posted && round.hits === 0 && <p>{t("Serve almeno un punto per entrare in classifica.", "Score at least one point to enter the rankings.")}</p>}
       {error && <p role="alert">{error}</p>}
       <ShareChallenge language={progress.language} invite={{kind:"cup", date:start.date, round}}/>
-      <button className="action" disabled={pending} onClick={() => again(rematch)}>
-        <RotateCcw size={20}/>{rematch ? t("Rivincita in classifica","Ranked rematch") : t("Riprova in privato","Retry privately")}
+      <button className="action" disabled={pending} onClick={() => again(false)}>
+        <RotateCcw size={20}/>{t("Riprova in privato","Retry privately")}
       </button>
       {round.hits < 8 && <button className="plain-btn cup-review" onClick={review}>
         <Target size={19}/>{t("Allenati sugli errori", "Practise missed boards")} · {8 - round.hits}
@@ -154,7 +154,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
       window.scrollTo(0, 0);
     } catch (reason) {
       setError(reason instanceof Error && reason.message === "429" ?
-        t("Attendi un istante prima di ricominciare.", "Wait a moment before restarting.") :
+        t("Tentativo già usato. Gioca in privato.", "Attempt used. Play privately.") :
         t("La classifica non risponde. Riprova o gioca in privato.", "The leaderboard is unavailable. Try again or play privately."));
     } finally { setStarting(false); }
   }
@@ -214,12 +214,13 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
               <p>{t("Niente aiuti. Dopo ogni mossa passi subito alla prossima posizione. Vince chi risolve più puzzle, poi conta il tempo.",
                 "No hints. Each move takes you straight to the next board. Most solves wins, then fastest time.")}</p>
               {error && <p role="alert">{error}</p>}
-              {!archive && table !== null && <>
+              {!archive && !table?.played && table !== null && <>
                 <button className="action ranked" disabled={starting || !table} onClick={() => begin(true)}>
                   <Trophy size={20}/>{starting ? t("Preparati…","Get ready…") : t("Gioca in classifica","Play ranked")}
                 </button>
-                <small>{t("Il tuo record sarà pubblico con uno pseudonimo automatico.", "Your best score is public under an automatic nickname.")}</small>
+                <small>{t("Un solo tentativo ufficiale al giorno, anche se esci. Il risultato è pubblico con uno pseudonimo.", "One ranked start per day, even if you leave. Scores are public under a nickname.")}</small>
               </>}
+              {table?.played && !archive && <small>{t("Tentativo ufficiale usato. Puoi ancora allenarti.", "Ranked attempt used. You can still practise.")}</small>}
               <button className={"action private" + (archive || table === null ? "" : " light")} disabled={starting} onClick={() => begin(false)}>
                 {t("Gioca in privato","Play privately")} <ArrowRight size={19}/>
               </button>

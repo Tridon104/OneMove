@@ -52,6 +52,15 @@ export async function POST(request: NextRequest) {
   const input = await readBody(request).catch(() => null);
   const token = player(request);
   try {
+    if (input?.action === "group" && typeof input.code === "string" &&
+        (input.code === "" || /^[a-f0-9]{32}$/.test(input.code))) {
+      const owner = token || randomUUID();
+      await (await cupStore()).join(playerId(owner),input.code,todayKey());
+      const response = reply({ok:true});
+      response.cookies.set(COOKIE,owner,{httpOnly:true,secure:request.nextUrl.protocol === "https:",
+        sameSite:"lax",path:"/api/cup",maxAge:180*86400});
+      return response;
+    }
     if (input?.action === "start") {
       if (input.date !== todayKey(new Date(now))) return reply({ error: "date" }, 409);
       const owner = token || randomUUID();

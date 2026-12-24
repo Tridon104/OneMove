@@ -16,6 +16,7 @@ export type DailyRecord = {
 };
 
 export type Progress = {
+  club?: string;
   language: Language;
   languageChosen: boolean;
   journal: Journal | null;

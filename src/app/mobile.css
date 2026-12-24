@@ -60,3 +60,9 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .dashboard .level { grid-row:1/4; }
   .dashboard .profile { row-gap:3px; }
 }
+.club { display:grid; gap:12px; border-top:2px solid var(--line); padding-top:20px; min-width:0; }
+.club h2 { display:flex; gap:9px; justify-content:center; }
+.club input { width:100%; min-width:0; font:700 clamp(11px,3vw,16px) monospace; background:#f0f5fb; border-radius:14px; padding:14px 6px; text-align:center; }
+.standings .options { flex-wrap:wrap; }
+.standings .options button { padding:5px; font-size:14px; }
+.standings .division { color:#5541bf; font-weight:900; }

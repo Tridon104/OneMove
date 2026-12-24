@@ -33,8 +33,13 @@ export function Leaderboard({ table, language, refresh, pending }: {
   table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean;
 }) {
   const t = labels(language);
-  const [period, setPeriod] = useState<"today" | "week">("today");
+  const [period, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
   const board = table?.[period];
+  const mine = board?.rows.find(r => r.mine);
+  const hits = table?.week.rows.find(r => r.mine)?.hits ?? 0;
+  const divisions = [t("Bronzo","Bronze"),t("Argento","Silver"),t("Oro","Gold"),t("Platino","Platinum"),
+    t("Diamante","Diamond"),t("Maestro","Master"),t("Grande maestro","Grandmaster")];
+  const level = Math.min(6, Math.floor(hits / 8));
   return <section className="panel standings" id="cup-rankings" tabIndex={-1} aria-labelledby="cup-ranking-label">
     <div className="cup-section-title">
       <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
@@ -43,11 +48,17 @@ export function Leaderboard({ table, language, refresh, pending }: {
     <div className="options">
       <button aria-pressed={period === "today"} onClick={() => setPeriod("today")}>{t("Oggi","Today")}</button>
       <button aria-pressed={period === "week"} onClick={() => setPeriod("week")}>{t("Settimana","This week")}</button>
+      <button aria-pressed={period === "season"} onClick={() => setPeriod("season")}>{t("Mese","Month")}</button>
+      {table?.friends && <button aria-pressed={period === "friends"} onClick={() => setPeriod("friends")}>{t("Amici","Friends")}</button>}
     </div>
-    <p>{period === "today" ? t("Conta il tuo record di oggi. A parità di punti vince il tempo più basso.",
-      "Your best run today counts. Faster time breaks a tie.") :
-      t("Somma dei record giornalieri da lunedì. A parità di punti vince il tempo totale più basso.",
-        "Daily bests added up since Monday. The lowest total time breaks a tie.")}</p>
+    {table && <p className="division">{divisions[level]} · {hits} {t("punti settimanali","weekly points")}
+      {level < 6 && " · " + ((level+1)*8-hits) + " → " + divisions[level+1]}</p>}
+    {mine && board && board.total >= 30 && <p>Top {Math.ceil(100*mine.rank/board.total)}%</p>}
+    <p>{period === "today" ? t("Conta il primo tentativo ufficiale. A parità di punti vince il tempo più basso.",
+      "Your first ranked attempt counts. Faster time breaks a tie.") :
+      period === "season" ? t("Stagione mensile · Somma dei punti ufficiali del mese.", "Monthly season · All ranked points this month.") :
+      period === "friends" ? t("Il tuo gruppo privato da lunedì.", "Your private group since Monday.") :
+      t("Punti ufficiali da lunedì. A parità vince il tempo migliore.", "Ranked points since Monday. Fastest total time wins ties.")}</p>
     {board?.rows.length ? <>
       <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>
       <ol className="cup-ranks">
