@@ -162,6 +162,23 @@ type Props = {
 export function Home({ tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
+  const [online,setOnline] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function heartbeat() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/presence", {method:"POST", signal:controller.signal});
+        if (!response.ok) throw new Error("presence");
+        const data = await response.json();
+        if (!controller.signal.aborted) setOnline(data.online);
+      } catch { if (!controller.signal.aborted) setOnline(null); }
+    }
+    void heartbeat();
+    const timer = setInterval(heartbeat, 30000);
+    window.addEventListener("focus", heartbeat);
+    return () => { controller.abort(); clearInterval(timer); window.removeEventListener("focus", heartbeat); };
+  }, []);
   const [board,setBoard] = useState<CupTable>();
   useEffect(()=>{
     const controller = new AbortController();
@@ -184,6 +201,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
   return (
     <div className="dashboard">
       <div className="activities">
+        <div className="online-players" role="status"><span aria-hidden="true" style={{color: online === null ? "#8996a3" : "#20a66a"}}>●</span> {t("Giocatori online", "Online players")} · {online ?? "—"}</div>
         <section className="daily panel">
           <div className="hero">
             <Landscape done={done} />

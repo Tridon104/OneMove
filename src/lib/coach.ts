@@ -1,7 +1,7 @@
 import type { Chess, Color, PieceSymbol, Square } from "chess.js";
 import type { Puzzle } from "./puzzles";
 import { labels, type Language } from "./language";
-import { solutionMove } from "./rules";
+import { loadPuzzle, solutionMove, type MoveAttempt } from "./rules";
 
 const pieces = {
   it: { k: "re", q: "regina", r: "torre", b: "alfiere", n: "cavallo", p: "pedone" },
@@ -20,11 +20,7 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
   const t = labels(language);
   const answer = solutionMove(puzzle);
   const moving = chess.get(answer.from as Square)!.type;
-  const target = chess.get(answer.to as Square)?.type;
-  const objective = puzzle.theme === "mate" ? t("Dai scacco matto in una mossa.", "Find checkmate in one move.") :
-    puzzle.theme === "fork" ? t("Con il cavallo attacca il re e un altro pezzo.",
-      "Fork the king and another piece with your knight.") :
-    t(`Cattura ${article[target!]} senza difesa.`, `Capture the undefended ${pieces.en[target!]}.`);
+  const objective = t("Trova la mossa migliore.", "Find the best move.");
   const why = puzzle.theme === "mate" ?
     t("Il re è sotto scacco e non ha vie di fuga.", "The king is in check with no escape.") :
     puzzle.theme === "fork" ? t("È un doppio! Il cavallo attacca entrambi i pezzi.", "A fork! Your knight attacks both pieces.") :
@@ -37,4 +33,22 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
     first: t(`Seleziona ${article[moving]} sulla casella ${answer.from}.`, `Try the ${pieces.en[moving]} on ${answer.from}.`),
     second: t(`Porta ${article[moving]} da ${answer.from} a ${answer.to}.`, `Move the ${pieces.en[moving]} from ${answer.from} to ${answer.to}.`),
   };
+}
+
+export function explainMiss(puzzle: Puzzle, attempt: MoveAttempt, language: Language) {
+  const t = labels(language);
+  const chess = loadPuzzle(puzzle);
+  const move = chess.move(attempt);
+  const replies = chess.moves({ verbose: true });
+  const capture = replies.find(reply => reply.to === move.to && reply.captured);
+  if (puzzle.theme === "mate") {
+    return chess.isCheck()
+      ? t("È scacco, ma non matto: l’avversario può rispondere con ", "Check, but not mate: the opponent can reply with ") + replies[0]?.san + "."
+      : t("Questa mossa non mette il re sotto scacco.", "This move does not give check.");
+  }
+  if (capture) return t("Il tuo pezzo può essere catturato con ", "Your piece can be captured with ") + capture.san + ".";
+  if (puzzle.theme === "hanging") return move.captured
+    ? t("Questa cattura non soddisfa l’obiettivo tattico. Cerca un pezzo di valore non difeso.", "This capture does not meet the tactical goal. Look for an undefended valuable piece.")
+    : t("Non hai catturato un pezzo. Cerca una cattura vantaggiosa.", "You did not capture a piece. Look for a profitable capture.");
+  return t("La mossa non crea il doppio attacco richiesto.", "This move does not create the required fork.");
 }
