@@ -5,18 +5,20 @@ OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js.
 ## Play
 
 - **Daily Five** gives everyone the same five positions on a UTC date. Resume unfinished puzzles in the same browser. Retry as often as needed. Solve all five to build a streak and earn a chest.
-- **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. A player gets one ranked start per UTC day. Leaving uses the attempt. Enter a public username before the clock starts. Review missed boards after the round. The Play screen shows the current daily position.
-- **Rush** ends after three misses or 40 positions. A miss shows the solution before you continue. Unassisted solves in a row build a combo.
+- **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. A player gets one ranked start per UTC day. Leaving uses the attempt. Enter a public username before the clock starts. Expand the explanations for wrong moves after the round and retry missed boards in training. The Play screen shows the current daily position.
+- **Rush** ends after three misses or 40 positions. A miss costs one life. Retry the same position for practice or continue. Practice retries never affect lives, XP or score. Unassisted solves in a row build a combo.
 - **Chapters** includes 54 interactive lessons in six freely selectable rating bands from 0–399 to 2000+. Ratings are approximate study guides. Multi-move studies follow one curated line, with a theory introduction, move-by-move coaching, automatic replies, manual promotions and a recall mode. Tap a move in the recap to practise from that position. Solved lessons are saved on this browser.
 - **Training** inside Chapters offers five puzzles on an undefended piece, mate in one or a knight fork. Choose White, Black or a mix.
 
-Your pieces face you. Tap a piece and then its destination, drag it with a finger or mouse, or use the arrow keys and Enter or Space. Dots show legal moves and red rings mark captures. Outside the Cup, the first hint highlights the piece. The second draws an arrow. Hints and retries keep base XP but reset the combo and remove the first-try bonus.
+Your pieces face you. Tap a piece and then its destination, drag it with a finger or mouse, or use the arrow keys and Enter or Space. Dots show legal moves and red rings mark captures. Puzzle goals omit the moving piece and target. Wrong moves get a tactical explanation. Outside the Cup, the first hint identifies the piece. The second draws an arrow. Hints and retries keep base XP but reset the combo and remove the first-try bonus.
 
 ## Challenges and rankings
 
 Share a Daily Five or Pico Cup result from the results screen. Friends can open the link or scan the QR on the downloadable PNG. The link encodes the UTC date, the result pattern and elapsed tenths of a second. It contains no answer moves or private identifiers. Past Daily Five dates open friendly replays. Past Cups show an expired challenge. Public links and QR codes use the address of the running game, so share them from a host your friend can reach.
 
 In the Cup, the highest number of solves wins. Elapsed time breaks ties. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Each improvement is worth 5 XP per additional solve. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
+
+When a public leaderboard is empty, the interface shows 5–10 clearly labelled fictional examples. The names rotate at midnight UTC. A real score replaces all examples for that period. Private groups, offline states and API responses never include examples.
 
 **Friends** offers asynchronous OneMove Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers the previous 30 UTC dates.
 
@@ -52,6 +54,8 @@ Open the local URL printed by Next.js. For a production build, run `npm run buil
 Run the Next.js server for the live leaderboard. With a single persistent Node server the default is a local SQLite database named `onemove-cup.db` in the working directory. Keep that file and its journal on a persistent volume outside publicly served directories. The schema is created automatically. For a different location set `TURSO_DATABASE_URL` to a file URL on the volume.
 
 Multiple replicas and serverless hosts need a shared database. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write token in the server's environment. Keep both out of the browser and version control. Restart the server after configuring it. Ranked play requires a connection. Daily Five and lessons remain available offline after caching. Check `GET /api/cup` on the running host for a JSON response with the date and the standings.
+
+The online badge estimates active browsers, including your own. Visible tabs send a heartbeat to `POST /api/presence` every 45 seconds. A separate two-minute HTTP-only cookie groups tabs. The database stores only the hashed temporary identifier and last heartbeat time, pruning expired rows on the next heartbeat. The badge hides if storage is unavailable.
 
 Ranked play sets an HTTP-only browser cookie to recognise returning players. The server stores a hashed player identifier, stores the selected username with the player hash and uses generated names for legacy scores, issues one-use attempt IDs and checks the submitted moves and elapsed time. Only positive scores appear. An attempt expires after an hour. Starting another attempt clears expired attempts and scores older than 31 days. Clearing the browser cookie creates a new leaderboard identity. These pseudonymous rankings are for casual competition. They cannot rule out automated play or multiple browser identities.
 

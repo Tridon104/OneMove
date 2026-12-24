@@ -139,7 +139,7 @@ export function CupGame({ start, progress, leave, finish }: {
       </div>
       <div className="play-board">
         <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
-          selected={selected} lastMove={feedback?.move ?? null} hint={feedback && !feedback.hit ? coach.answer : null}
+          selected={selected} lastMove={feedback?.move ?? null}
           themeId={progress.activeTheme} shake={feedback?.hit === false} flash={feedback?.hit}
           locked={!!feedback} onSquare={onSquare}/>
       </div>

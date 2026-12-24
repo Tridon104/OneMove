@@ -42,7 +42,8 @@ function LanguageFlag({ language }: { language: Language }) {
   );
 }
 
-export function Header({ progress, screen, navigate, settings }: {
+export function Header({ progress, screen, navigate, settings, online }: {
+  online?: number;
   progress: Progress; screen: Screen; navigate: Navigate; settings: () => void;
 }) {
   const t = labels(progress.language);
@@ -55,7 +56,12 @@ export function Header({ progress, screen, navigate, settings }: {
   return (
     <header className="top">
       <div className="wrap">
-        <button className="brand" aria-label="OneMove" onClick={() => navigate("home")}><Icon name="rook" />One<span>Move</span></button>
+        <div className="identity">
+          <button className="brand" aria-label="OneMove" onClick={() => navigate("home")}><Icon name="rook" />One<span>Move</span></button>
+          {online && <small className="online-players" title={t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")}>
+            <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
+          </small>}
+        </div>
         <nav aria-label={t("Menu principale", "Main menu")}>
           {links.map(([id, icon, title]) =>
             <button key={id} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>

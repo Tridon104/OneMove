@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { ArrowLeft, BookOpen, Check, ChevronRight, Lightbulb } from "lucide-react";
-import { example } from "@/lib/lessons";
 import { labels } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { ChessBoard } from "./chess-board";
@@ -10,45 +9,6 @@ import { Modal } from "./modal";
 import { course, steps, type Study } from "@/lib/course";
 import { cues } from "@/lib/study-coach";
 import { ChessPiece } from "./chess-piece";
-
-export function Exercise({position,goal,tip,progress,complete,next,nextLabel}:{
-  position:ReturnType<typeof example>; goal:string; tip:string; progress:Progress;
-  complete:()=>void; next:()=>void; nextLabel:string;
-}) {
-  const {fen,orientation,answer,after} = position;
-  const chess = useMemo(()=>new Chess(fen),[fen]);
-  const [selected,select] = useState<string|null>(null);
-  const [hint,show] = useState(false);
-  const [miss,retry] = useState(false);
-  const [won,win] = useState(false);
-  const t = labels(progress.language);
-  function move(square:string,from=selected) {
-    if (won) return;
-    if (chess.get(square as Square)?.color === orientation) {
-      select(square === selected ? null : square);
-      retry(false);
-    } else if (from === answer.from && square === answer.to) {
-      select(null);
-      win(true);
-      complete();
-    } else {
-      retry(true);
-      select(null);
-    }
-  }
-  return <div className="exercise">
-    <p>{tip}</p>
-    <strong aria-live="polite">{won ? t("Ottima mossa!","Great move!") :
-      (orientation==="w"?t("Bianco","White"):t("Nero","Black"))+" · "+goal}</strong>
-    <ChessBoard language={progress.language} fen={won?after:fen} orientation={orientation}
-      selected={selected} lastMove={won?answer:null} hint={hint&&!won?answer:null}
-      themeId={progress.activeTheme} locked={won} flash={won} onSquare={move}/>
-    {won ? <button className="action" onClick={next}>{nextLabel}<ChevronRight/></button> :
-      <button className="action light" onClick={()=>show(!hint)}>
-        <Lightbulb/>{hint ? answer.from+" → "+answer.to : miss ? t("Riprova o mostra la mossa","Try again or show move") : t("Mostra la mossa","Show move")}
-      </button>}
-  </div>;
-}
 
 function StudyBoard({lesson,progress,complete,next,nextLabel}:{
   lesson:Study; progress:Progress; complete:()=>void; next:()=>void; nextLabel:string;

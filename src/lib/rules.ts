@@ -1,14 +1,9 @@
 import { Chess, type Square } from "chess.js";
 import type { Puzzle } from "@/lib/puzzles";
 
-const PIECE_VALUE: Record<string, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 100,
-};
+export type Miss =
+  | { kind: "noCapture" | "pawn" | "kingCapture" | "noCheck" | "needKnight" | "noKing" | "noSecond" }
+  | { kind: "defended" | "reply" | "unsafe"; from: string; to: string };
 
 export type MoveAttempt = {
   from: string;
@@ -42,7 +37,12 @@ function attackedValuables(chess: Chess, fromSquare: string, mover: "w" | "b") {
   return hits;
 }
 
-export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt) {
+type Verdict =
+  | { ok: true; san: string; reason?: never }
+  | { ok: false; reason: "illegal" }
+  | { ok: false; reason: "miss"; san: string; detail: Miss };
+
+export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
   const chess = loadPuzzle(puzzle);
   const mover = chess.turn();
   const enemy = mover === "w" ? "b" : "w";
@@ -55,42 +55,32 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt) {
   }
 
   const defenders = target ? chess.attackers(attempt.to as Square, enemy) : [];
-  const hangingCapture =
-    Boolean(legal.captured) &&
-    legal.captured !== "k" &&
-    legal.piece !== "k" &&
-    defenders.length === 0 &&
-    PIECE_VALUE[legal.captured ?? "p"] >= 3;
-
-  chess.move({
-    from: attempt.from,
-    to: attempt.to,
-    promotion: attempt.promotion ?? "q",
-  });
-
-  if (puzzle.theme === "mate") {
-    return chess.isCheckmate()
-      ? { ok: true as const, san: legal.san }
-      : { ok: false as const, reason: "miss" as const, san: legal.san };
+  const win = { ok: true as const, san: legal.san };
+  function miss(detail: Miss) {
+    return { ok: false as const, reason: "miss" as const, san: win.san, detail };
   }
 
   if (puzzle.theme === "hanging") {
-    return hangingCapture
-      ? { ok: true as const, san: legal.san }
-      : { ok: false as const, reason: "miss" as const, san: legal.san };
+    if (!legal.captured) return miss({ kind: "noCapture" });
+    if (legal.captured === "p") return miss({ kind: "pawn" });
+    if (legal.piece === "k") return miss({ kind: "kingCapture" });
+    if (defenders.length) return miss({ kind: "defended", from: defenders[0], to: legal.to });
+    return win;
   }
 
-  if (legal.piece !== "n" || chess.moves({ verbose: true }).some(move => move.to === attempt.to)) {
-    return { ok: false as const, reason: "miss" as const, san: legal.san };
+  chess.move({ ...attempt, promotion: attempt.promotion ?? "q" });
+  if (puzzle.theme === "mate") {
+    if (!chess.inCheck()) return miss({ kind: "noCheck" });
+    const reply = chess.moves({ verbose: true })[0];
+    return reply ? miss({ kind: "reply", from: reply.from, to: reply.to }) : win;
   }
+
+  if (legal.piece !== "n") return miss({ kind: "needKnight" });
+  const capture = chess.moves({ verbose: true }).find(move => move.to === attempt.to);
+  if (capture) return miss({ kind: "unsafe", from: capture.from, to: capture.to });
   const hits = attackedValuables(chess, attempt.to, mover);
-  const fork =
-    hits.some((hit) => hit.type === "k") &&
-    hits.some((hit) => hit.type === "q" || hit.type === "r");
-
-  return fork
-    ? { ok: true as const, san: legal.san }
-    : { ok: false as const, reason: "miss" as const, san: legal.san };
+  if (!hits.some(hit => hit.type === "k")) return miss({ kind: "noKing" });
+  return hits.some(hit => hit.type === "q" || hit.type === "r") ? win : miss({ kind: "noSecond" });
 }
 
 export function solutionMove(puzzle: Puzzle) {

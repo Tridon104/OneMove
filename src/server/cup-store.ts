@@ -24,6 +24,8 @@ export class CupStore {
         player TEXT PRIMARY KEY, ticket TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL
       )`,
       "CREATE TABLE IF NOT EXISTS cup_profile (player TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS presence (visitor TEXT PRIMARY KEY, seen INTEGER NOT NULL)",
+      "CREATE INDEX IF NOT EXISTS presence_expiry ON presence(seen)",
       "CREATE TABLE IF NOT EXISTS daily_metric (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day,event))",
       "CREATE TABLE IF NOT EXISTS cup_group (player TEXT PRIMARY KEY, club TEXT NOT NULL, joined TEXT NOT NULL)",
       "CREATE INDEX IF NOT EXISTS attempt_expiry ON cup_attempt(started)",
@@ -33,6 +35,15 @@ export class CupStore {
       )`,
     ], "write");
     return this;
+  }
+
+  async presence(visitor: string, now: number) {
+    const [, , count] = await this.db.batch([
+      { sql: "DELETE FROM presence WHERE seen <= ?", args: [now - 120000] },
+      { sql: "INSERT OR REPLACE INTO presence VALUES (?, ?)", args: [visitor, now] },
+      "SELECT COUNT(*) AS online FROM presence",
+    ], "write");
+    return Number(count.rows[0].online);
   }
 
   async increment(day:string, event:string) {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Globe2, RefreshCw, Users } from "lucide-react";
 import { Icon } from "./art/icon";
-import { clock, weekDates, type CupTable } from "@/lib/cup";
+import { clock, exampleRankings, weekDates, type CupTable } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
 import { cupCrowns, type Progress } from "@/lib/progress";
 
@@ -35,6 +35,8 @@ export function Leaderboard({ table, language, refresh, pending }: {
   const t = labels(language);
   const [period, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
   const board = table?.[period];
+  const examples = table && period !== "friends" && board?.total === 0 ? exampleRankings(table.date) : null;
+  const rows = examples ?? board?.rows;
   const mine = board?.rows.find(r => r.mine);
   const hits = table?.week.rows.find(r => r.mine)?.hits ?? 0;
   const divisions = [t("Bronzo","Bronze"),t("Argento","Silver"),t("Oro","Gold"),t("Platino","Platinum"),
@@ -59,10 +61,11 @@ export function Leaderboard({ table, language, refresh, pending }: {
       period === "season" ? t("Stagione mensile · Somma dei punti ufficiali del mese.", "Monthly season · All ranked points this month.") :
       period === "friends" ? t("Il tuo gruppo privato da lunedì.", "Your private group since Monday.") :
       t("Punti ufficiali da lunedì. A parità vince il tempo migliore.", "Ranked points since Monday. Fastest total time wins ties.")}</p>
-    {board?.rows.length ? <>
-      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>
+    {board && rows?.length ? <>
+      {examples ? <div className="cup-examples">{t("Classifica di esempio · Giocatori fittizi", "Sample rankings · Fictional players")}</div> :
+      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>}
       <ol className="cup-ranks">
-        {board.rows.map((row,i) => (
+        {rows.map((row,i) => (
           <li key={i} className={(row.mine ? "my-score " : "") + (i === 10 ? "near-me" : "")}>
             <span className="place" data-rank={row.rank}>{row.rank}</span>
             <div>{row.mine && <b>{t("Tu","You")} · </b>}{row.name}

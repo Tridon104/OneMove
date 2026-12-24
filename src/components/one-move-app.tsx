@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Languages, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { useOnlinePlayers } from "./use-online-players";
 import { Header, Home, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
 import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
@@ -117,6 +118,7 @@ export function OneMoveApp() {
       window.removeEventListener("focus",visit);
     };
   }, []);
+  const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = parseProgress(raw);
@@ -291,7 +293,7 @@ export function OneMoveApp() {
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 2);
-  const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
+  const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
   const toCup = () => navigate("cup");
   const titles = {
     lessons: t("Le tue lezioni","Your lessons"),

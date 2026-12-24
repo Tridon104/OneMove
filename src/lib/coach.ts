@@ -1,7 +1,7 @@
 import type { Chess, Color, PieceSymbol, Square } from "chess.js";
 import type { Puzzle } from "./puzzles";
 import { labels, type Language } from "./language";
-import { solutionMove } from "./rules";
+import { solutionMove, type Miss } from "./rules";
 
 const pieces = {
   it: { k: "re", q: "regina", r: "torre", b: "alfiere", n: "cavallo", p: "pedone" },
@@ -20,21 +20,52 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
   const t = labels(language);
   const answer = solutionMove(puzzle);
   const moving = chess.get(answer.from as Square)!.type;
-  const target = chess.get(answer.to as Square)?.type;
-  const objective = puzzle.theme === "mate" ? t("Dai scacco matto in una mossa.", "Find checkmate in one move.") :
-    puzzle.theme === "fork" ? t("Con il cavallo attacca il re e un altro pezzo.",
-      "Fork the king and another piece with your knight.") :
-    t(`Cattura ${article[target!]} senza difesa.`, `Capture the undefended ${pieces.en[target!]}.`);
+  const objective = puzzle.theme === "mate" ? t("Trova il matto in una mossa.", "Find mate in one move.") :
+    puzzle.theme === "fork" ? t("Attacca due bersagli insieme.", "Attack two targets at once.") :
+    t("Guadagna materiale in una mossa.", "Win material in one move.");
   const why = puzzle.theme === "mate" ?
     t("Il re è sotto scacco e non ha vie di fuga.", "The king is in check with no escape.") :
     puzzle.theme === "fork" ? t("È un doppio! Il cavallo attacca entrambi i pezzi.", "A fork! Your knight attacks both pieces.") :
     t("Nessun avversario può riprendere il tuo pezzo.", "No opponent can recapture your piece.");
-  const retry = puzzle.theme === "mate" ? t("Il re può salvarsi. Chiudi ogni via di fuga.", "The king can escape. Cover every exit.") :
-    puzzle.theme === "fork" ? t("Cerca una casella da cui colpire entrambi i pezzi.", "Look for a square that attacks both pieces.") :
-    t("Cerca il pezzo che puoi catturare senza perderne uno.", "Look for a piece you can take for free.");
   return {
-    objective, why, retry, answer,
+    objective, why, answer,
     first: t(`Seleziona ${article[moving]} sulla casella ${answer.from}.`, `Try the ${pieces.en[moving]} on ${answer.from}.`),
     second: t(`Porta ${article[moving]} da ${answer.from} a ${answer.to}.`, `Move the ${pieces.en[moving]} from ${answer.from} to ${answer.to}.`),
   };
+}
+
+export function explainMiss(detail: Miss, language: Language) {
+  const t = labels(language);
+  switch (detail.kind) {
+    case "noCapture":
+      return t("Con questa mossa non catturi nulla. Cerca un pezzo senza difese.",
+        "This move captures nothing. Look for an unguarded piece.");
+    case "pawn":
+      return t("Hai preso un pedone. Puoi guadagnare un pezzo di maggior valore.",
+        "You took a pawn. You can win a more valuable piece.");
+    case "kingCapture":
+      return t("Hai catturato con il re. In questo puzzle devi usare un altro pezzo.",
+        "You captured with the king. This puzzle calls for a different piece.");
+    case "defended":
+      return t(`Il pezzo in ${detail.from} difende ${detail.to}. Cerca una cattura senza rischi.`,
+        `The piece on ${detail.from} guards ${detail.to}. Look for a free capture.`);
+    case "noCheck":
+      return t("Il re avversario non è sotto scacco. Per il matto serve uno scacco senza risposta.",
+        "The enemy king isn’t in check. Mate requires a check with no legal reply.");
+    case "reply":
+      return t(`È scacco, ma l’avversario può rispondere con ${detail.from} → ${detail.to}.`,
+        `It’s check, but your opponent can reply with ${detail.from} → ${detail.to}.`);
+    case "needKnight":
+      return t("Questa mossa non crea il doppio richiesto. Prova con un cavallo.",
+        "This move misses the required fork. Try using a knight.");
+    case "unsafe":
+      return t(`Il cavallo in ${detail.to} può essere catturato da ${detail.from}.`,
+        `The knight on ${detail.to} can be captured from ${detail.from}.`);
+    case "noKing":
+      return t("Da qui il cavallo non attacca il re. Uno dei due bersagli dev’essere il re.",
+        "The knight doesn’t attack the king from here. The king must be one of the targets.");
+    case "noSecond":
+      return t("Il cavallo dà scacco, ma deve attaccare anche una torre o la regina.",
+        "The knight gives check, but it must also attack a rook or the queen.");
+  }
 }

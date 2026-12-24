@@ -1,10 +1,12 @@
-import { BookOpen, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronRight, Lightbulb } from "lucide-react";
 import { useState } from "react";
-import { Exercise } from "./chapters";
+import type { Square } from "chess.js";
+import type { Puzzle } from "@/lib/puzzles";
+import { ChessBoard } from "./chess-board";
 import { Modal } from "./modal";
 import { labels } from "@/lib/language";
-import { coaching } from "@/lib/coach";
-import { loadPuzzle } from "@/lib/rules";
+import { coaching, explainMiss } from "@/lib/coach";
+import { isWinningMove, loadPuzzle, type MoveAttempt } from "@/lib/rules";
 import type { Run } from "@/lib/session";
 import type { Progress } from "@/lib/progress";
 
@@ -29,26 +31,55 @@ export function DailyReview({run,progress,close,solve}:{
     <button className="plain-btn" onClick={close}>{t("Torna ai risultati","Back to results")}</button>
   </Modal>;
   const puzzle = run.puzzles[index];
-  const chess = loadPuzzle(puzzle);
-  const coach = coaching(puzzle,chess,progress.language);
-  const orientation = chess.turn();
-  const {from,to} = chess.move(coach.answer);
-  const answer = {from,to};
-  const forkTargets = chess.board().flat().filter(p=>p && p.color !== orientation &&
-    ["k","q","r"].includes(p.type) && chess.attackers(p.square,orientation).some(s=>s===answer.to))
-    .map(p=>p?.square).join(", ");
-  const tip = puzzle.theme==="fork" ?
-    t(`Individua i bersagli in ${forkTargets}. Cerca una casa da cui il cavallo li attacchi insieme senza poter essere catturato.`,
-      `Find the targets on ${forkTargets}. Look for a square where the knight attacks both and cannot be captured.`) :
-    puzzle.theme==="mate" ?
-    t("Controlla le vie di fuga del re. Cerca uno scacco che non possa essere bloccato e un pezzo che il re non possa catturare.",
-      "Check the king’s escape squares. Look for a check that cannot be blocked and a piece the king cannot take.") :
-    t(`Guarda la casa ${answer.to}. Nessuno la difende. Quale dei tuoi pezzi può raggiungerla con una cattura?`,
-      `Look at ${answer.to}. Nobody guards it. Which piece can reach it with a capture?`);
   return <Modal title={title[puzzle.theme]} closeLabel={t("Chiudi","Close")} onClose={()=>select(undefined)}>
-    <Exercise position={{fen:puzzle.fen,orientation,answer,after:chess.fen()}} tip={tip}
-      goal={coach.objective} progress={progress} complete={()=>solve(index)} next={()=>select(undefined)}
-      nextLabel={t("Le tue lezioni","Your lessons")}/>
+    <Exercise puzzle={puzzle} progress={progress} complete={()=>solve(index)} next={()=>select(undefined)}/>
     <button className="plain-btn" onClick={()=>select(undefined)}>{t("Indietro","Back")}</button>
   </Modal>;
+}
+
+function Exercise({ puzzle, progress, complete, next }: {
+  puzzle: Puzzle; progress: Progress; complete: () => void; next: () => void;
+}) {
+  const [selected, select] = useState<string | null>(null);
+  const [hint, show] = useState(0);
+  const [error, setError] = useState("");
+  const [solved, setSolved] = useState<{ fen: string; move: MoveAttempt }>();
+  const lang = progress.language;
+  const t = labels(lang);
+  const chess = loadPuzzle(puzzle);
+  const coach = coaching(puzzle, chess, lang);
+  const orientation = chess.turn();
+
+  function move(to: string, from = selected) {
+    if (solved) return;
+    if (chess.get(to as Square)?.color === orientation) {
+      select(to === selected ? null : to);
+      setError("");
+      return;
+    }
+    if (!from) return setError(t("Scegli prima un tuo pezzo.", "Choose one of your pieces first."));
+    const attempt = { from, to, promotion: "q" };
+    const verdict = isWinningMove(puzzle, attempt);
+    if (verdict.reason === "illegal") return setError(t("Scegli una casella evidenziata.", "Choose a marked square."));
+    select(null);
+    if (!verdict.ok) return setError(explainMiss(verdict.detail, lang));
+    chess.move(attempt);
+    setSolved({ fen: chess.fen(), move: attempt });
+    complete();
+  }
+
+  return <div className="exercise">
+    <strong>{orientation === "w" ? t("Bianco","White") : t("Nero","Black")} · {coach.objective}</strong>
+    <ChessBoard language={lang} fen={solved?.fen ?? puzzle.fen} orientation={orientation}
+      selected={selected} lastMove={solved?.move ?? null} hint={hint === 2 && !solved ? coach.answer : null}
+      themeId={progress.activeTheme} locked={!!solved} flash={!!solved} onSquare={move}/>
+    <p role="status">{solved ? coach.why : error || (hint === 1 ? coach.first : hint === 2 ? coach.second : "")}</p>
+    {solved ? <button className="action" onClick={next}>{t("Le tue lezioni","Your lessons")}<ChevronRight/></button> :
+      <>
+        {error && <button className="action" onClick={()=>{ setError(""); select(null); show(0); }}>{t("Riprova","Try again")}</button>}
+        <button className="action light" onClick={()=>{ setError(""); show((hint + 1) % 3); }}>
+          <Lightbulb/>{hint === 2 ? t("Nascondi aiuto","Hide hint") : hint ? t("Mostra la mossa","Show move") : t("Suggerimento","Hint")}
+        </button>
+      </>}
+  </div>;
 }

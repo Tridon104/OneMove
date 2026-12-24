@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronDown, Globe2, Target, Timer, Trophy } from "lucide-react";
 import { Modal } from "./modal";
+import { explainMiss } from "@/lib/coach";
+import { isWinningMove } from "@/lib/rules";
 import { validUsername } from "@/lib/cup";
 import { CupArt } from "./art/cup";
 import { Medal, Confetti } from "./art/medal";
@@ -30,6 +32,7 @@ type Props = {
 type Finish = {
   start: CupStart;
   round: CupRound;
+  moves: string[];
   posted: boolean;
   rewards?: ReturnType<typeof recordCup>;
 };
@@ -97,8 +100,20 @@ function CupResult({ finish, progress, review, close, error, rank }: {
       {posted && round.hits === 0 && <p>{t("Serve almeno un punto per entrare in classifica.", "Score at least one point to enter the rankings.")}</p>}
       {error && <p role="alert">{error}</p>}
       <ShareChallenge language={progress.language} invite={{kind:"cup", date:start.date, round}}/>
+      {finish.moves.some((move, i) => move !== "-" && !round.marks[i]) && <details className="cup-errors">
+        <summary>{t("Perché ho sbagliato?", "Why did I miss?")}</summary>
+        {cupPuzzles(start.date).map((puzzle, i) => {
+          const move = finish.moves[i];
+          if (round.marks[i] || move === "-") return null;
+          const from = move.slice(0, 2), to = move.slice(2);
+          const verdict = isWinningMove(puzzle, { from, to, promotion: "q" });
+          return verdict.reason === "miss" && <p key={puzzle.id}>
+            <b>#{i + 1} · {from} → {to}</b> {explainMiss(verdict.detail, progress.language)}
+          </p>;
+        })}
+      </details>}
       {round.hits < 8 && <button className="plain-btn cup-review" onClick={review}>
-        <Target size={19}/>{t("Allenati sugli errori", "Practise missed boards")} · {8 - round.hits}
+        <Target size={19}/>{t("Riprova in allenamento", "Retry in practice")} · {8 - round.hits}
       </button>}
       <button className="plain-btn" onClick={close}>{t("Torna alla Coppa", "Back to the Cup")}</button>
     </div>
@@ -181,7 +196,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
     const rewards = game.date === todayKey() ? recordCup(draft, game.date, round) : undefined;
     if (rewards) saveProgress(draft);
     playSound(rewards?.badges.length ? "rank" : round.hits >= 4 ? "win" : "select", draft.muted);
-    setFinish({ start: game, round, posted, rewards });
+    setFinish({ start: game, round, moves, posted, rewards });
     setGame(null);
     window.scrollTo(0, 0);
   }

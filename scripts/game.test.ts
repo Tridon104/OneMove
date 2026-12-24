@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PUZZLES } from "../src/lib/puzzles";
-import { isWinningMove, sideToMove, solutionMove } from "../src/lib/rules";
+import { coaching, explainMiss } from "../src/lib/coach";
+import { isWinningMove, loadPuzzle, sideToMove, solutionMove } from "../src/lib/rules";
 import { dailyPuzzles, trainingPuzzles, rushPuzzles } from "../src/lib/schedule";
 import { assistedRun, commitStep, finished, startRun } from "../src/lib/session";
 import { defaultProgress, openDailyChest, parseProgress, completeDaily } from "../src/lib/progress";
@@ -169,4 +170,36 @@ test("review later preserves skipped puzzles without giving rewards twice",()=>{
   assert.equal(progress.perfectDailies,0);
   assert.equal(result.ms,run.ms);
   assert.ok(openDailyChest(progress,date).length);
+});
+
+test("puzzle goals hide the target and both solution squares until a hint", () => {
+  for (const puzzle of PUZZLES) for (const lang of ["it", "en"] as const) {
+    const coach = coaching(puzzle, loadPuzzle(puzzle), lang);
+    assert.doesNotMatch(coach.objective, /[a-h][1-8]|queen|rook|bishop|knight|regina|donna|torre|alfiere|cavallo/i);
+    assert.ok(coach.first.includes(coach.answer.from));
+    assert.ok(!coach.first.includes(coach.answer.to));
+    assert.ok(coach.second.includes(coach.answer.to));
+  }
+});
+
+test("the coach distinguishes missed tactics and identifies legal replies", () => {
+  for (const [id, from, to, kind] of [
+    ["h001", "g7", "f8", "noCapture"], ["m037", "h7", "h6", "noCheck"],
+    ["m037", "h7", "d7", "reply"], ["f073", "h6", "g7", "needKnight"],
+    ["f073", "g5", "e6", "noKing"], ["f081", "c4", "a5", "noSecond"],
+    ["f082", "f4", "d5", "unsafe"],
+  ]) {
+    const puzzle = PUZZLES.find(p => p.id === id)!;
+    const verdict = isWinningMove(puzzle, { from, to });
+    assert.equal(verdict.reason, "miss");
+    const detail = verdict.detail;
+    assert.equal(detail.kind, kind);
+    assert.notEqual(explainMiss(detail, "it"), explainMiss(detail, "en"));
+    if (detail.kind === "reply" || detail.kind === "unsafe") {
+      const after = loadPuzzle(puzzle);
+      after.move({ from, to });
+      assert.ok(after.moves({ verbose: true }).some(m => m.from === detail.from && m.to === detail.to));
+      assert.ok(explainMiss(detail, "it").includes(detail.from));
+    }
+  }
 });

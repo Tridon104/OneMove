@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { Square } from "chess.js";
-import { ArrowRight, Check, ChevronRight, CircleHelp, Heart, Lightbulb, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, CircleHelp, Heart, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
 import { Modal } from "./modal";
-import { coaching } from "@/lib/coach";
+import { coaching, explainMiss } from "@/lib/coach";
 import { labels, localName } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { Medal } from "./art/medal";
@@ -53,21 +53,30 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
   const title = rush ? "Rush" : mode === "daily" ? t("Sfida del giorno", "Daily Five") : t("Allenamento", "Training");
   const won = feedback?.kind === "correct";
   const lost = feedback?.kind === "miss";
-  const locked = won || lost;
+  // Rush has already recorded the miss and saved the next board. Replays are practice only.
+  const practice = rush && run.marks[index] === "miss";
   const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002" && !progress.seenTutorial;
-  const guide = tutorial && !won ? (selected === coach.answer.from ? coach.answer : {from:coach.answer.from}) : lost || (!won && hint === 2) ? coach.answer :
-    !won && hint === 1 ? { from: coach.answer.from } : null;
-  const info = feedback?.message ?? (tutorial ? selected === coach.answer.from ? coach.second : coach.first : hint === 2 ? coach.second : hint === 1 ? coach.first :
+  const guide = !won && hint === 2 ? coach.answer : !won && hint === 1 ? { from: coach.answer.from } : null;
+  const info = feedback?.message ?? (hint === 2 ? coach.second : hint === 1 ? coach.first :
     selected ? t("Tocca un punto per muoverti o un cerchio per catturare.", "Tap a dot to move or a ring to capture.") :
+    practice ? t("Riprova senza perdere altre vite. Il punteggio resta invariato.", "Try again without losing lives. Your score stays the same.") :
     t(`Tocca un pezzo ${color.toLowerCase()}, poi la casella di arrivo.`, `Tap a ${color.toLowerCase()} piece, then its destination.`));
 
+  function retry() {
+    setFeedback(null);
+    setHint(0);
+    setSelected(null);
+  }
+
   function help() {
-    if (locked || hint === 2) return;
-    const draft = loadProgress();
-    const assisted = assistedRun(run, draft);
-    if (draft.resume) draft.resume.run = assisted;
-    setRun(assisted);
-    saveProgress(draft);
+    if (won || hint === 2) return;
+    if (!practice) {
+      const draft = loadProgress();
+      const assisted = assistedRun(run, draft);
+      if (draft.resume) draft.resume.run = assisted;
+      setRun(assisted);
+      saveProgress(draft);
+    }
     setFeedback(null);
     setSelected(hint ? coach.answer.from : null);
     setHint(hint + 1);
@@ -75,7 +84,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
   }
 
   function onSquare(square: string, from = selected) {
-    if (locked) return;
+    if (won) return;
     const piece = chess.get(square as Square);
     if (piece?.color === side) {
       setFeedback(null);
@@ -90,11 +99,25 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const move = { from, to: square, promotion: "q" };
     const verdict = isWinningMove(puzzle, move);
     if (verdict.reason === "illegal") {
-      setFeedback({ kind: "invalid", message: t("Mossa non consentita. Scegli una casella evidenziata.", "Illegal move. Choose a marked square.") });
+      setFeedback({ kind: "invalid", message: t(
+        `${from} → ${square} non è consentita. Scegli una casella evidenziata o un altro pezzo.`,
+        `${from} → ${square} is illegal. Choose a marked square or another piece.`,
+      ) });
+      return;
+    }
+    setSelected(null);
+    const message = verdict.ok ? `${from} → ${square}. ${coach.why}` :
+      `${from} → ${square}. ${explainMiss(verdict.detail, lang)}`;
+    if (practice) {
+      if (verdict.ok) {
+        const after = loadPuzzle(puzzle);
+        after.move(move);
+        setFeedback({ kind: "correct", message, move, fen: after.fen() });
+      } else setFeedback({ kind: "retry", message });
+      playSound(verdict.ok ? "good" : "bad", progress.muted);
       return;
     }
     const draft = loadProgress();
-    setSelected(null);
     if (!verdict.ok) measure("retry-"+puzzle.theme);
     if (!verdict.ok && !rush) {
       const assisted = assistedRun(run, draft);
@@ -102,7 +125,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       setRun(assisted);
       saveProgress(draft);
       playSound("bad", progress.muted);
-      setFeedback({ kind: "retry", message: coach.retry });
+      setFeedback({ kind: "retry", message });
       return;
     }
     const previousRank = rankForXp(draft.xp);
@@ -117,7 +140,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     saveProgress(draft);
     setRun(next);
     if (!verdict.ok) {
-      setFeedback({ kind: "miss", message: coach.second });
+      setFeedback({ kind: "miss", message });
       playSound("bad", progress.muted);
       return;
     }
@@ -129,7 +152,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const level = rank !== previousRank ? localName(rank.title, lang) : undefined;
     setFeedback({
       kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, awards, level,
-      message: `${from} → ${square}. ${coach.why}`,
+      message,
     });
     playSound(rank !== previousRank ? "rank" : next.combo >= 3 ? "combo" : "good", progress.muted);
   }
@@ -143,9 +166,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     saveProgress(draft);
     if (finished(next)) return onFinish(next);
     setRun(next);
-    setHint(0);
-    setSelected(null);
-    setFeedback(null);
+    retry();
   }
 
   function nextBoard() {
@@ -153,13 +174,12 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       playSound("win", progress.muted);
       onFinish(run);
     } else {
-      setSelected(null);
-      setHint(0);
-      setFeedback(null);
+      retry();
       setRun({ ...run, index: run.index + 1, assisted: false });
     }
   }
 
+  const nextLabel = finished(run) ? t("Vedi risultato", "See result") : t("Continua", "Continue");
   const closeLabel = t("Chiudi", "Close");
   return (
     <main className="arena">
@@ -190,13 +210,13 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
         <div className="play-board">
           <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
             selected={selected} lastMove={feedback?.move ?? null} hint={guide} themeId={progress.activeTheme}
-            shake={feedback?.kind === "retry" || lost} flash={won} locked={locked} onSquare={onSquare} />
+            shake={feedback?.kind === "retry" || lost} flash={won} locked={won} onSquare={onSquare} />
         </div>
         <div className="moves">
           <div className={`response ${feedback?.kind ?? (hint ? "hint" : "")}`} role="status" key={`${index}-${feedback?.kind}-${hint}`}>
-            {won ? <b><Check />{puzzle.theme === "mate" ? t("Scacco matto!", "Checkmate!") : t("Ottima mossa!", "Great move!")} <span>+{feedback.gain} XP</span></b> :
-              lost ? <b>{t("La soluzione", "The solution")} <span>−1 <Heart size={16} fill="currentColor" /></span></b> :
-              feedback?.kind === "retry" ? <b>{t("Riprova", "Try again")}</b> :
+            {won ? <b><Check />{puzzle.theme === "mate" ? t("Scacco matto!", "Checkmate!") : t("Ottima mossa!", "Great move!")} <span>{practice ? t("Ripasso", "Practice") : `+${feedback.gain} XP`}</span></b> :
+              lost ? <b>{t("Mossa errata", "Wrong move")} <span>−1 <Heart size={16} fill="currentColor" /></span></b> :
+              feedback?.kind === "retry" ? <b>{t("Mossa errata", "Wrong move")}</b> :
               !feedback && hint > 0 ? <b>{t("Suggerimento", "Hint")} {hint}/2</b> : null}
             <p>{info}</p>
             {feedback?.level && <small>{t("Nuovo livello", "Level up")} · {feedback.level}</small>}
@@ -205,14 +225,21 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
               {feedback.awards.map(id => badgeInfo(id,lang).name).join(" · ")}
             </small>}
           </div>
-          {locked ?
-            <button className="action" onClick={nextBoard}>{finished(run) ? t("Vedi risultato", "See result") : t("Continua", "Continue")} <ArrowRight /></button> :
-            <div className={mode==="daily"?"daily-actions":"help-action"}>
-            <button className="action light" onClick={help} disabled={hint === 2}>
-              <Lightbulb fill="#ffd655" color="#ad7314" />{hint === 0 ? t("Suggerimento", "Hint") :
-                hint === 1 ? t("Mostra la mossa", "Show move") : t("Segui la freccia", "Follow the arrow")}
-            </button>
-            {mode==="daily" && <button className="plain-btn" onClick={studyLater}>{t("Ripassa dopo","Review later")}</button>}
+          {won ?
+            <button className="action" onClick={nextBoard}>{nextLabel} <ArrowRight /></button> :
+            <div className="help-action">
+              {(lost || feedback?.kind === "retry" || feedback?.kind === "invalid") &&
+                <button className="action" onClick={retry}>
+                  <RotateCcw size={18}/>{t("Riprova", "Try again")}
+                </button>}
+              <div className={mode === "daily" || practice ? "daily-actions" : "help-action"}>
+                <button className="action light" onClick={help} disabled={hint === 2}>
+                  <Lightbulb fill="#ffd655" color="#ad7314" />{hint === 0 ? t("Suggerimento", "Hint") :
+                    hint === 1 ? t("Mostra la mossa", "Show move") : t("Segui la freccia", "Follow the arrow")}
+                </button>
+                {mode === "daily" && <button className="plain-btn" onClick={studyLater}>{t("Ripassa dopo","Review later")}</button>}
+                {practice && <button className="plain-btn" onClick={nextBoard}>{nextLabel}</button>}
+              </div>
             </div>}
           <div className="run-stats">
             <span><Zap fill="#ffb828" color="#f29a17" size={18}/>{run.xp} XP</span>
@@ -229,7 +256,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
             <li>{t("Tocca o trascina un tuo pezzo. I punti indicano le mosse possibili, i cerchi rossi le catture.", "Tap or drag your piece. Dots show legal moves and red rings show captures.")}</li>
             <li>{t("Tocca la destinazione. Ogni puzzle si risolve in una sola mossa.", "Tap a destination. Each puzzle takes just one move.")}</li>
           </ol>
-          <p>{rush ? t("Hai 3 vite. Ogni errore costa una vita.", "You have 3 lives. A miss costs one life.") :
+          <p>{rush ? t("Hai 3 vite. Il primo errore su ogni scacchiera costa una vita. Puoi riprovare senza punti extra.", "You have 3 lives. The first miss on each board costs one life. Retry for practice only.") :
             t("Puoi riprovare quante volte vuoi.", "Retry as often as you like.")} {t("Con un aiuto guadagni XP base, senza bonus o combo.", "Hints give base XP but reset your combo and first-try bonus.")}</p>
         </> : <>
           <p>{mode === "daily" ? t("I progressi di oggi sono salvati. Puoi riprendere dalla prima posizione da risolvere.", "Your daily progress is saved. Resume at the next unsolved puzzle.") :
