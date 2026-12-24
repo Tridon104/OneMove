@@ -1,5 +1,6 @@
 import { CupArt } from "./art/cup";
-import { clock } from "@/lib/cup";
+import { useState, useEffect } from "react";
+import type { CupTable } from "@/lib/cup";
 import { Users, CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
 import { Medal } from "./art/medal";
@@ -152,7 +153,22 @@ type Props = {
 export function Home({ tutorial, progress, date, daily, rush, archive, training, cup, chest, profile, claim }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
-  const best = progress.cup[date];
+  const [board,setBoard] = useState<CupTable>();
+  useEffect(()=>{
+    const controller = new AbortController();
+    async function refresh() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch("/api/cup",{cache:"no-store",signal:controller.signal});
+        setBoard(response.ok ? await response.json() : undefined);
+      } catch { if (!controller.signal.aborted) setBoard(undefined); }
+    }
+    void refresh();
+    const timer = setInterval(refresh,60000);
+    window.addEventListener("focus",refresh);
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",refresh);controller.abort();};
+  },[date]);
+  const mine = board?.date === date && board.today.rows.find(row=>row.mine);
   const steps = dailySteps(progress, date);
   const done = !!today?.completed;
   const ready = done && !today.chestOpened;
@@ -188,8 +204,9 @@ export function Home({ tutorial, progress, date, daily, rush, archive, training,
           <CupArt/>
           <div>
             <strong>{t("Coppa Pico", "Pico Cup")}</strong>
-            <span>{best ? t("Record", "Best") + " · " + best.hits + "/8 · " + clock(best.ms) :
-              t("8 puzzle · Classifica mondiale", "8 puzzles · World rankings")}</span>
+            <span>{mine ? <>{mine.name} <b className="cup-place">#{mine.rank}</b></> :
+              progress.username ? progress.username + " · " + t("Senza posizione","Unranked") :
+              t("Entra in classifica", "Join the rankings")}</span>
           </div>
           <ChevronRight/>
         </button>

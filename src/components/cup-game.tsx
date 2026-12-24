@@ -161,7 +161,7 @@ export function CupGame({ start, progress, leave, finish }: {
       </div>
     </div>
     {confirm && <Modal title={t("Lasci la Coppa?", "Leave the Cup?")} closeLabel={t("Chiudi", "Close")} onClose={() => setConfirm(false)}>
-      <p>{t("Il tempo continua a scorrere. Se esci, il tentativo non conta.", "The clock keeps running. Leaving discards this attempt.")}</p>
+      <p>{t("Il tempo continua a scorrere. Se esci, perdi il tentativo di oggi.", "The clock keeps running. Leaving uses today’s only attempt.")}</p>
       <button className="action" onClick={() => setConfirm(false)}>{t("Continua", "Keep playing")}</button>
       <button className="plain-btn" onClick={leave}>{t("Abbandona", "Leave round")}</button>
     </Modal>}

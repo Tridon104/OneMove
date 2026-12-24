@@ -117,3 +117,15 @@ test("daily duel links carry an optional tie-break, legacy targets still tie",()
   assert.equal(duelMargin(round,{...round,ms:0}),0);
   assert.ok(duelMargin(round,{...round,hits:4,ms:1000})>0);
 });
+
+test("ranked names are public and a duplicate rolls back the start",async t=>{
+  const db = createClient({url:"file::memory:"});
+  t.after(()=>db.close());
+  const store = await new CupStore(db).initialize();
+  const ticket = (await store.start(alice,now,"Pico_24"))!;
+  await store.finish(alice,ticket.id,answers(),now+12500);
+  assert.equal((await store.table(bob,date)).today.rows[0].name,"Pico_24");
+  await assert.rejects(store.start(bob,now,"pico_24"));
+  assert.equal((await store.table(bob,date)).played,false);
+  assert.ok(await store.start(bob,now,"Pico_25"));
+});

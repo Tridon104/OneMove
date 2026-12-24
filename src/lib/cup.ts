@@ -1,6 +1,10 @@
 import { CUP_SIZE, cupPuzzles, todayKey } from "./schedule";
 import { isWinningMove } from "./rules";
 
+export function validUsername(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_]{3,16}$/.test(value);
+}
+
 export type CupScore = { hits: number; ms: number };
 export type CupEntry = CupScore & { name: string; rank: number; mine: boolean; days: number };
 export type Standings = { total: number; rows: CupEntry[] };

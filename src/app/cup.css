@@ -170,3 +170,9 @@
 .standings:focus-visible { outline:3px solid #9182ed; outline-offset:3px; }
 .cup-controls .see-rankings { color:#5444c8; margin-block:-6px; }
 @media(min-width:941px) { .cup-controls .see-rankings { display:none; } }
+.cup-name { display:grid; gap:12px; font-weight:850; }
+.cup-name input { width:100%; min-width:0; border:2px solid #ccc9f9; padding:13px; border-radius:17px; font-size:18px; }
+.cup-name input:focus { outline:3px solid #dedafd; }
+.cup-name [role=alert] { color:#b3384a; }
+.cup-entry > div,.cup-ranks li > div { min-width:0; overflow-wrap:anywhere; }
+.cup-place { background:#ffe47c; color:#543419; border-radius:12px; padding:2px 9px; display:inline-block; margin-left:4px; font-weight:950; }

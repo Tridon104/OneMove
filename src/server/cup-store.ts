@@ -23,6 +23,7 @@ export class CupStore {
       `CREATE TABLE IF NOT EXISTS cup_attempt (
         player TEXT PRIMARY KEY, ticket TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL
       )`,
+      "CREATE TABLE IF NOT EXISTS cup_profile (player TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE NOT NULL)",
       "CREATE TABLE IF NOT EXISTS daily_metric (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day,event))",
       "CREATE TABLE IF NOT EXISTS cup_group (player TEXT PRIMARY KEY, club TEXT NOT NULL, joined TEXT NOT NULL)",
       "CREATE INDEX IF NOT EXISTS attempt_expiry ON cup_attempt(started)",
@@ -39,7 +40,7 @@ export class CupStore {
       args:[day,event]});
   }
 
-  async start(player: string, now: number) {
+  async start(player: string, now: number, name = nickname(player)) {
     const id = randomUUID();
     const date = todayKey(new Date(now));
     const [, , attempt] = await this.db.batch([
@@ -49,6 +50,9 @@ export class CupStore {
           WHERE NOT EXISTS (SELECT 1 FROM cup_best WHERE player=? AND day=?)
           ON CONFLICT(player) DO UPDATE SET ticket=excluded.ticket, day=excluded.day, started=excluded.started
           WHERE excluded.day > cup_attempt.day`, args: [player, id, date, now, player, date] },
+      { sql: `INSERT INTO cup_profile SELECT ?,? WHERE EXISTS
+          (SELECT 1 FROM cup_attempt WHERE player=? AND ticket=?)
+          ON CONFLICT(player) DO UPDATE SET name=excluded.name`, args:[player,name,player,id] },
     ], "write");
     return attempt.rowsAffected ? { id, date } : null;
   }
@@ -92,11 +96,11 @@ export class CupStore {
             ROW_NUMBER() OVER (ORDER BY hits DESC, ms ASC, player) AS pos, COUNT(*) OVER () AS total
           FROM totals
         )
-        SELECT * FROM ranked WHERE pos<=10 OR ABS(pos-(SELECT pos FROM ranked WHERE player=?))<=1 ORDER BY pos`,
+        SELECT *, (SELECT name FROM cup_profile WHERE player=ranked.player) AS username FROM ranked WHERE pos<=10 OR ABS(pos-(SELECT pos FROM ranked WHERE player=?))<=1 ORDER BY pos`,
       args: [from, to, club, club, player],
     });
     return { total: Number(data.rows[0]?.total ?? 0), rows: data.rows.map(row => ({
-      name: nickname(String(row.player)), mine: row.player === player, rank: Number(row.place),
+      name: String(row.username ?? nickname(String(row.player))), mine: row.player === player, rank: Number(row.place),
       hits: Number(row.hits), ms: Number(row.ms), days: Number(row.days),
     })) };
   }

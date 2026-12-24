@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { validUsername } from "@/lib/cup";
 import { todayKey } from "@/lib/schedule";
 import { cupStore, playerId } from "@/server/cup-store";
 
@@ -64,7 +65,12 @@ export async function POST(request: NextRequest) {
     if (input?.action === "start") {
       if (input.date !== todayKey(new Date(now))) return reply({ error: "date" }, 409);
       const owner = token || randomUUID();
-      const session = await (await cupStore()).start(playerId(owner), now);
+      if (!validUsername(input.name)) return reply({error:"name"},400);
+      const session = await (await cupStore()).start(playerId(owner), now, input.name).catch(error=>{
+        if (String(error).includes("cup_profile.name")) return "taken";
+        throw error;
+      });
+      if (session === "taken") return reply({error:"taken"},409);
       if (!session) return reply({ error: "wait" }, 429);
       const response = reply(session);
       response.cookies.set(COOKIE, owner, {

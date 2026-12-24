@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Globe2, RotateCcw, Target, Timer, Trophy } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Globe2, Target, Timer, Trophy } from "lucide-react";
+import { Modal } from "./modal";
+import { validUsername } from "@/lib/cup";
 import { CupArt } from "./art/cup";
 import { Medal, Confetti } from "./art/medal";
 import { CupGame, Pace, type CupStart } from "./cup-game";
@@ -43,12 +45,6 @@ async function cupApi<T>(body?: object, signal?: AbortSignal): Promise<T> {
   return request.json();
 }
 
-async function prepareRound(date: string, ranked: boolean) {
-  const ticket = ranked ? await cupApi<CupTicket>({ action: "start", date }) : null;
-  if (ticket && (!ticket.id || ticket.date !== date)) throw new Error("session");
-  return { date, ticket, started: performance.now() };
-}
-
 function showRankings() {
   const panel = document.getElementById("cup-rankings");
   const still = document.documentElement.dataset.still === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,9 +52,9 @@ function showRankings() {
   panel?.scrollIntoView({ behavior: still ? "instant" : "smooth", block: "start" });
 }
 
-function CupResult({ finish, progress, again, review, close, pending, error, rank }: {
-  finish: Finish; progress: Progress; again: (ranked: boolean) => void; review: () => void;
-  close: () => void; pending: boolean; error: string; rank?: number;
+function CupResult({ finish, progress, review, close, error, rank }: {
+  finish: Finish; progress: Progress; review: () => void;
+  close: () => void; error: string; rank?: number;
 }) {
   const { round, start, posted, rewards } = finish;
   const t = labels(progress.language);
@@ -96,9 +92,6 @@ function CupResult({ finish, progress, again, review, close, pending, error, ran
       {posted && round.hits === 0 && <p>{t("Serve almeno un punto per entrare in classifica.", "Score at least one point to enter the rankings.")}</p>}
       {error && <p role="alert">{error}</p>}
       <ShareChallenge language={progress.language} invite={{kind:"cup", date:start.date, round}}/>
-      <button className="action" disabled={pending} onClick={() => again(false)}>
-        <RotateCcw size={20}/>{t("Riprova in privato","Retry privately")}
-      </button>
       {round.hits < 8 && <button className="plain-btn cup-review" onClick={review}>
         <Target size={19}/>{t("Allenati sugli errori", "Practise missed boards")} · {8 - round.hits}
       </button>}
@@ -143,12 +136,19 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
     };
   }, [game, today, refresh]);
 
-  async function begin(ranked: boolean) {
+  const [naming,setNaming] = useState(false);
+  const [username,setUsername] = useState(progress.username ?? "");
+  async function begin() {
+    const name = username.trim();
+    if (!validUsername(name)) return;
     if (starting) return;
     setError("");
     setStarting(true);
     try {
-      const round = await prepareRound(date, ranked);
+      const ticket = await cupApi<CupTicket>({ action:"start", date, name });
+      const round = {date,ticket,started:performance.now()};
+      saveProgress({...loadProgress(),username:name});
+      setNaming(false);
       setTable(undefined);
       firstStart();
       measure("cup");
@@ -156,9 +156,11 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
       setFinish(null);
       window.scrollTo(0, 0);
     } catch (reason) {
-      setError(reason instanceof Error && reason.message === "429" ?
-        t("Tentativo già usato. Gioca in privato.", "Attempt used. Play privately.") :
-        t("La classifica non risponde. Riprova o gioca in privato.", "The leaderboard is unavailable. Try again or play privately."));
+      const code = reason instanceof Error ? reason.message : "";
+      if (code === "429") { setNaming(false); setRefresh(n=>n+1); }
+      setError(code === "409" ? t("Nome già in uso o giornata cambiata. Riprova.", "Name taken or day changed. Try again.") :
+        code === "429" ? t("Tentativo già usato.", "Attempt already used.") :
+        t("Classifica non disponibile. Riprova.", "Leaderboard unavailable. Try again."));
     } finally { setStarting(false); }
   }
 
@@ -191,9 +193,19 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
   if (game) return <CupGame start={game} progress={progress} leave={lobby} finish={complete}/>;
   const mine = table?.today.rows.find(row => row.mine);
   return <>{header}
+    {naming && <Modal title={t("Entra in classifica","Join the rankings")} closeLabel={t("Chiudi","Close")} onClose={()=>{if(!starting) setNaming(false);}}>
+      <form className="cup-name" onSubmit={e=>{e.preventDefault();void begin();}}>
+        <label htmlFor="cup-name">{t("Nome utente pubblico","Public username")}</label>
+        <input id="cup-name" value={username} maxLength={16} autoFocus autoCapitalize="none" spellCheck={false}
+          placeholder="Pico_24" onChange={e=>{setUsername(e.target.value);setError("");}}/>
+        <p>{t("Da 3 a 16 caratteri. Usa lettere senza accenti, numeri o _.", "3–16 characters. Use A–Z, numbers or _.")}</p>
+        {error && <p role="alert">{error}</p>}
+        <button className="action cup-link" disabled={starting || !validUsername(username.trim())}><Trophy/>{t("Inizia la Coppa","Start Cup")}</button>
+      </form>
+    </Modal>}
     <main className="wrap content cup-page">
       <div className="cup-left">
-        {finish ? <CupResult finish={finish} progress={progress} again={begin} pending={starting}
+        {finish ? <CupResult finish={finish} progress={progress}
           close={lobby} error={error} rank={finish.start.date === table?.date ? mine?.rank : undefined}
           review={() => practice(cupPuzzles(finish.start.date).filter((_,i) => !finish.round.marks[i]))}/> :
           <section className="panel cup-lobby">
@@ -208,8 +220,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
                 <div><small>{t("Batti il tuo amico", "Beat your friend")}</small>
                   <strong>{opponent.round.hits}/8 · {clock(opponent.round.ms)}</strong></div>
               </div>}
-              {archive && <p>{t("È una sfida passata. Gioca in privato sulle stesse posizioni, senza punti o premi.",
-                "This is a past challenge. Play privately on the same boards, outside the rankings and rewards.")}</p>}
+              {archive && <p>{t("Questa Coppa è terminata.", "This Cup has ended.")}</p>}
               {best && !opponent && <div className="cup-personal">
                 <b>{t("Il tuo record di oggi","Your best today")}</b>
                 <span>{best.hits}/8 · {clock(best.ms)}</span>
@@ -218,15 +229,13 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
                 "No hints. Each move takes you straight to the next board. Most solves wins, then fastest time.")}</p>
               {error && <p role="alert">{error}</p>}
               {!archive && !table?.played && table !== null && <>
-                <button className="action ranked" disabled={starting || !table} onClick={() => begin(true)}>
+                <button className="action ranked" disabled={starting || !table} onClick={() => {setError(""); setNaming(true);}}>
                   <Trophy size={20}/>{starting ? t("Preparati…","Get ready…") : t("Gioca in classifica","Play ranked")}
                 </button>
                 <small>{t("Un solo tentativo ufficiale al giorno, anche se esci. Il risultato è pubblico con uno pseudonimo.", "One ranked start per day, even if you leave. Scores are public under a nickname.")}</small>
               </>}
-              {table?.played && !archive && <small>{t("Tentativo ufficiale usato. Puoi ancora allenarti.", "Ranked attempt used. You can still practise.")}</small>}
-              <button className={"action private" + (archive || table === null ? "" : " light")} disabled={starting} onClick={() => begin(false)}>
-                {t("Gioca in privato","Play privately")} <ArrowRight size={19}/>
-              </button>
+              {table?.played && !archive && <small>{t("Hai giocato la Coppa di oggi. Torna domani!", "Today’s Cup is over. Come back tomorrow!")}</small>}
+              {table === null && <button className="action" onClick={()=>setRefresh(n=>n+1)}>{t("Riconnetti","Reconnect")}</button>}
               <button className="plain-btn see-rankings" onClick={showRankings}>
                 <Globe2 size={18}/>{t("Classifica mondiale", "World rankings")} <ChevronDown size={18}/>
               </button>

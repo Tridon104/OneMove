@@ -15,8 +15,8 @@ export function WeeklyGoal({ progress, date }: { progress: Progress; date: strin
       <span>{won ? <Check size={18}/> : Math.min(3, stamps) + "/3"} · 120 XP</span>
     </div>
     <p>{won ? t("Hai conquistato la corona di questa settimana!", "You earned this week’s crown!") :
-      t("Risolvi almeno 4 puzzle su 8 in tre giorni diversi questa settimana. Vale anche in privato.",
-        "Score 4/8 or better on three different days this week. Private rounds count too.")}</p>
+      t("Risolvi almeno 4 puzzle su 8 in tre giorni diversi questa settimana.",
+        "Score 4/8 or better on three different days this week.")}</p>
     <div className="cup-days">
       {days.map((day,i) => {
         const done = progress.cup[day]?.hits >= 4;
@@ -75,7 +75,7 @@ export function Leaderboard({ table, language, refresh, pending }: {
     </> : <div className="cup-empty" role="status">
       <Icon name="trophy"/>
       {table === undefined ? t("Carico la classifica…","Loading the leaderboard…") : table === null ?
-        t("Classifica non disponibile. Puoi giocare in privato e sfidare gli amici.", "Rankings unavailable. You can play privately and challenge a friend.") :
+        t("Classifica non disponibile. Controlla la connessione.", "Rankings unavailable. Check your connection.") :
         t("Il podio è libero. Fai il primo punto in classifica!", "The podium is open. Score the first point in a ranked round!")}
     </div>}
   </section>;

@@ -22,6 +22,7 @@ export type Progress = {
   duels: {date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
+  username?: string;
   club?: string;
   language: Language;
   languageChosen: boolean;
