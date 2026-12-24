@@ -24,6 +24,7 @@ import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, startRun, type Run } from "@/lib/session";
 import { PUZZLES } from "@/lib/puzzles";
+import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
@@ -82,6 +83,12 @@ function Settings({ progress }: { progress: Progress }) {
         {sound ? t("Suoni","Sound") : pref === "haptics" ? t("Vibrazione","Haptics") : t("Animazioni", "Animations")}<span className="switch" />
       </button>;
     })}
+    <button className="setting" role="switch" aria-checked={!!progress.analytics}
+      onClick={()=>{consent(!progress.analytics);saveSettings({analytics:!progress.analytics});}}>
+      {t("Statistiche facoltative","Optional analytics")}<span className="switch"/>
+    </button>
+    <p>{t("Invia conteggi aggregati di utilizzo, errori per tattica, condivisioni e ritorni, senza identificativi.",
+      "Send aggregate usage, tactic errors, sharing and return counts without player IDs.")}</p>
     <p>{t("I progressi restano in questo browser. Le sfide e le missioni cambiano a mezzanotte UTC.",
       "Your progress stays in this browser. Quests and puzzles refresh at midnight UTC.")}</p>
   </>;
@@ -97,7 +104,17 @@ function dailyInvite(run: Run, date: string): Invite {
 }
 
 export function OneMoveApp() {
-  useEffect(() => { void prepareOffline().catch(() => undefined); }, []);
+  useEffect(() => {
+    void prepareOffline().catch(() => undefined);
+    visit();
+    const installed = () => measure("install",true);
+    window.addEventListener("appinstalled",installed);
+    window.addEventListener("focus",visit);
+    return () => {
+      window.removeEventListener("appinstalled",installed);
+      window.removeEventListener("focus",visit);
+    };
+  }, []);
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = parseProgress(raw);
@@ -150,6 +167,7 @@ export function OneMoveApp() {
   }, [note]);
 
   function navigate(to: Screen) {
+    if (to === "collection") measure("collection");
     setScreen(to);
     setGame(null);
     dismiss();
@@ -164,7 +182,12 @@ export function OneMoveApp() {
     if (mode === "daily" && !run.index && !draft.daily[date]) {
       draft.daily[date] = {marks:[],completed:false,chestOpened:false,started:run.started};
     }
-    if (run.index < puzzles.length) draft.resume = {run,target,review:isReview};
+    if (run.index < puzzles.length) {
+      firstStart();
+      measure(mode);
+      if (target) measure("duel");
+      draft.resume = {run,target,review:isReview};
+    }
     else delete draft.resume;
     saveProgress(draft);
     navigate("home");

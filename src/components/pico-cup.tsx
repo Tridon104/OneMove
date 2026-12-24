@@ -13,6 +13,7 @@ import { todayKey, cupPuzzles } from "@/lib/schedule";
 import { CUP_ADVANCE_MS, clock, compareScores, type CupRound, type CupScore, type CupTable, type CupTicket } from "@/lib/cup";
 import type { Invite } from "@/lib/challenge";
 import type { Puzzle } from "@/lib/puzzles";
+import { measure, firstStart } from "@/lib/metrics";
 import { playSound } from "@/lib/sound";
 
 type Props = {
@@ -149,6 +150,8 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
     try {
       const round = await prepareRound(date, ranked);
       setTable(undefined);
+      firstStart();
+      measure("cup");
       setGame({ ...round, target: opponent?.round ?? best, friend: !!opponent });
       setFinish(null);
       window.scrollTo(0, 0);

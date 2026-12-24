@@ -21,6 +21,7 @@ export type Progress = {
   resume?: {run:Run; target:Invite|null; review:boolean};
   duels: {date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
+  analytics?: boolean;
   club?: string;
   language: Language;
   languageChosen: boolean;

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Check, Copy, Download, Share2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Pico } from "./art/pico";
+import { measure } from "@/lib/metrics";
 import { challengeText, inviteCode, type Invite } from "@/lib/challenge";
 import { labels, type Language } from "@/lib/language";
 
@@ -28,6 +29,7 @@ export function ShareChallenge({ invite, language }: { invite: Invite; language:
     if (!copy && navigator.share) {
       try {
         await navigator.share({ title: "OneMove", text });
+        measure("share");
         return;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
@@ -35,6 +37,7 @@ export function ShareChallenge({ invite, language }: { invite: Invite; language:
     }
     try {
       await navigator.clipboard.writeText(text);
+      measure("share");
       setCopied(true);
     } catch { setManual(text); }
   }

@@ -15,6 +15,7 @@ import { badgeInfo } from "@/lib/achievements";
 import { rankForXp } from "@/lib/rewards";
 import { isWinningMove, loadPuzzle, sideToMove, type MoveAttempt } from "@/lib/rules";
 import { assistedRun, commitStep, countWins, finished, type Run } from "@/lib/session";
+import { measure } from "@/lib/metrics";
 import { playSound } from "@/lib/sound";
 
 type Props = {
@@ -94,6 +95,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     }
     const draft = loadProgress();
     setSelected(null);
+    if (!verdict.ok) measure("retry-"+puzzle.theme);
     if (!verdict.ok && !rush) {
       const assisted = assistedRun(run, draft);
       if (draft.resume) draft.resume.run = assisted;
@@ -107,6 +109,8 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const previousBadges = draft.badges.length;
     const next = commitStep(draft, run, verdict.ok);
     if (!next) { onLeave(); return; }
+    if (verdict.ok) measure("firstSolve",true);
+    if (finished(next) && mode === "daily") measure("dailyDone");
     if (tutorial) draft.seenTutorial = true;
     if (finished(next)) delete draft.resume;
     else if (draft.resume) draft.resume.run = {...next,index:index+1,assisted:false};

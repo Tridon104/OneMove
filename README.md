@@ -5,7 +5,7 @@ OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js.
 ## Play
 
 - **Daily Five** gives everyone the same five positions on a UTC date. Resume unfinished puzzles in the same browser. Retry as often as needed. Solve all five to build a streak and earn a chest.
-- **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. Both ranked and private rounds let you replay, compare against your best or a friend, and practise just the missed positions.
+- **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. A player gets one ranked start per UTC day. Leaving uses the attempt. Private replays are unlimited and missed positions can be reviewed afterwards.
 - **Rush** ends after three misses or 40 positions. A miss shows the solution before you continue. Unassisted solves in a row build a combo.
 - **Training** offers five puzzles on an undefended piece, mate in one or a knight fork. Choose White, Black or a mix.
 
@@ -13,13 +13,19 @@ Your pieces face you. Tap a piece and then its destination, drag it with a finge
 
 ## Challenges and rankings
 
-Share a Daily Five or Pico Cup result from the results screen. Friends can open the link or scan the QR on the downloadable PNG. The link encodes the UTC date, the result pattern and, for Cup rounds, elapsed tenths of a second. It contains no answer moves or private identifiers. A past date opens a friendly replay. Public links and QR codes use the address of the running game, so share them from a host your friend can reach.
+Share a Daily Five or Pico Cup result from the results screen. Friends can open the link or scan the QR on the downloadable PNG. The link encodes the UTC date, the result pattern and elapsed tenths of a second. It contains no answer moves or private identifiers. A past date opens a friendly replay. Public links and QR codes use the address of the running game, so share them from a host your friend can reach.
 
-In the Cup, the highest number of solves wins. Elapsed time breaks ties. The weekly board adds the best ranked result from each day starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Play privately to keep the result in your browser and still earn rewards. Each improvement is worth 5 XP per additional solve. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
+In the Cup, the highest number of solves wins. Elapsed time breaks ties. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Play privately to keep the result in your browser and still earn rewards. Each improvement is worth 5 XP per additional solve. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
+
+**Friends** offers asynchronous OneMove Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers the previous 30 UTC dates.
+
+Each participant can join one private weekly Cup group with a shared random code. Anyone with the code can join. The server stores hashed codes and membership until departure or replacement. Leaving removes the player from the group standings. Groups filter official public results. Monthly standings reset on the first UTC day, and weekly divisions advance every eight official points up to Grandmaster at 48. Percentiles appear from 30 ranked players.
 
 ## Progress
 
 Three daily quests grant XP when claimed. The daily chest gives 50 XP and a new board or title while cosmetics remain. After collecting them all, the second reward is a streak freeze or bonus XP. Badges reflect play achievements. Select one under Awards to feature it on your profile.
+
+Smart Training picks ten positions using first-try accuracy, due reviews and colour preferences. Mistakes become due the next day. Clean solves double the review interval up to 28 days. Daily, Rush, training and Duel checkpoints resume on the same UTC day. The last solved puzzle is already counted. Level boards unlock automatically, including on old saves. Complete five Daily Fives in a month to unlock a trophy and a scarf.
 
 Progress, language, sound and motion preferences stay in local storage under `one-move-progress-v1`. There is no account or purchase flow. The game also respects the operating system's reduced-motion preference.
 
@@ -38,7 +44,7 @@ Open the local URL printed by Next.js. For a production build, run `npm run buil
 
 Run the Next.js server for the live leaderboard. With a single persistent Node server the default is a local SQLite database named `onemove-cup.db` in the working directory. Keep that file and its journal on a persistent volume outside publicly served directories. The schema is created automatically. For a different location set `TURSO_DATABASE_URL` to a file URL on the volume.
 
-Multiple replicas and serverless hosts need a shared database. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write token in the server's environment. Keep both out of the browser and version control. Restart the server after configuring it. The game falls back to private play if the leaderboard is unavailable. Check `GET /api/cup` on the running host for a JSON response with the date and both tables.
+Multiple replicas and serverless hosts need a shared database. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write token in the server's environment. Keep both out of the browser and version control. Restart the server after configuring it. The game falls back to private play if the leaderboard is unavailable. Check `GET /api/cup` on the running host for a JSON response with the date and the standings.
 
 Ranked play sets an HTTP-only browser cookie to recognise returning players. The server stores a hashed player identifier, uses an automatic nickname, issues one-use attempt IDs and checks the submitted moves and elapsed time. Only positive scores appear. An attempt expires after an hour. Starting another attempt clears expired attempts and scores older than 31 days. Clearing the browser cookie creates a new leaderboard identity. These anonymous rankings are for casual competition. They cannot rule out automated play or multiple browser identities.
 
@@ -47,3 +53,9 @@ Ranked play sets an HTTP-only browser cookie to recognise returning players. The
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
 - `npm run lint` checks the source files.
+
+## Installation and metrics
+
+Serve the production build over HTTPS at the origin root. The web manifest and service worker enable standalone installation and offline practice after an online visit completes. Cache only the public page, icons, manifest and hashed static assets. Increment the shell cache version when changing its contents. Group operations and ranked attempts need a network connection.
+
+Analytics are off by default. Settings can opt a browser in or out. The client sends fixed event names without cookies or a referrer. The database holds aggregate counts only. Query `SELECT day,event,total FROM daily_metric ORDER BY day DESC,event` on the server. Compare dailyDone with daily and share with active. D1, D7 and D30 count returning opted-in browsers on that exact UTC day after joining. Divide by joined from the corresponding earlier date. Fast counts first starts under ten seconds since navigation. Counts are approximate because the browser deduplicates locally, offline events are dropped, consent can change and the endpoint cannot verify human activity. Web server access logs are separate.

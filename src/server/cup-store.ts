@@ -23,6 +23,7 @@ export class CupStore {
       `CREATE TABLE IF NOT EXISTS cup_attempt (
         player TEXT PRIMARY KEY, ticket TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL
       )`,
+      "CREATE TABLE IF NOT EXISTS daily_metric (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day,event))",
       "CREATE TABLE IF NOT EXISTS cup_group (player TEXT PRIMARY KEY, club TEXT NOT NULL, joined TEXT NOT NULL)",
       "CREATE INDEX IF NOT EXISTS attempt_expiry ON cup_attempt(started)",
       `CREATE TABLE IF NOT EXISTS cup_best (
@@ -31,6 +32,11 @@ export class CupStore {
       )`,
     ], "write");
     return this;
+  }
+
+  async increment(day:string, event:string) {
+    await this.db.execute({sql:"INSERT INTO daily_metric VALUES (?,?,1) ON CONFLICT(day,event) DO UPDATE SET total=total+1",
+      args:[day,event]});
   }
 
   async start(player: string, now: number) {
