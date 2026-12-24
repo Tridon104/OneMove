@@ -34,7 +34,7 @@ export function startRun(mode: Mode, puzzles: Puzzle[], progress: Progress, date
     xp: record?.xp ?? 0, assisted: !!record?.assisted,
     started: record?.started ?? Date.now(), ms: record?.ms ?? 0,
     lives: 3, score: 0,
-    combo: record?.assisted ? 0 : marks.length - marks.lastIndexOf("retry") - 1,
+    combo: record?.assisted ? 0 : marks.length - Math.max(marks.lastIndexOf("retry"),marks.lastIndexOf("study")) - 1,
   };
 }
 
@@ -51,7 +51,7 @@ export function assistedRun(run: Run, progress: Progress): Run {
 }
 
 export function countWins(run: Run) {
-  return run.marks.filter(mark => mark !== "miss").length;
+  return run.marks.filter(mark => mark === "first" || mark === "retry").length;
 }
 
 export function finished(run: Run) {
@@ -99,4 +99,33 @@ export function commitStep(progress: Progress, run: Run, solved: boolean): Run |
     if (wins >= 20) grantBadge(progress, "rush-20");
   }
   return next;
+}
+
+// A deferred board never earns XP, a chest or a clean solve until it is played.
+export function deferDaily(progress:Progress, run:Run):Run|null {
+  const {date,index,puzzles} = run;
+  if (run.mode!=="daily" || finished(run) || run.marks.length!==index ||
+      dailySteps(progress,date).length!==index || progress.daily[date]?.completed) return null;
+  const marks:DailyMark[] = [...run.marks,"study"];
+  const ms = Math.max(100, Math.floor((Date.now()-run.started)/100)*100);
+  completeDaily(progress,date,marks);
+  Object.assign(progress.daily[date],{xp:run.xp,started:run.started,ms});
+  noteAttempt(progress.skills,puzzles[index].id,false,date);
+  return {...run,marks,index:index+1,ms,assisted:false,combo:0};
+}
+
+export function recoverDaily(progress:Progress, run:Run, index:number):Run|null {
+  const record=progress.daily[run.date];
+  if (run.mode!=="daily" || !record || record.completed || record.marks.length!==5 ||
+      record.marks[index]!=="study") return null;
+  const puzzle=run.puzzles[index];
+  const marks=record.marks.slice();
+  marks[index]="retry";
+  const gain=puzzle.difficulty*12;
+  applySolve(progress,puzzle.theme,gain);
+  recordMission(progress,run.date,puzzle.theme,false);
+  completeDaily(progress,run.date,marks);
+  const xp=(record.xp??0)+gain;
+  progress.daily[run.date].xp=xp;
+  return {...run,marks,xp};
 }

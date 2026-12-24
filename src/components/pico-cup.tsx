@@ -45,6 +45,11 @@ async function cupApi<T>(body?: object, signal?: AbortSignal): Promise<T> {
   return request.json();
 }
 
+async function startRanked(date:string,name:string) {
+  const ticket = await cupApi<CupTicket>({ action:"start", date, name });
+  return {date,ticket,started:performance.now()};
+}
+
 function showRankings() {
   const panel = document.getElementById("cup-rankings");
   const still = document.documentElement.dataset.still === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -145,8 +150,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
     setError("");
     setStarting(true);
     try {
-      const ticket = await cupApi<CupTicket>({ action:"start", date, name });
-      const round = {date,ticket,started:performance.now()};
+      const round = await startRanked(date,name);
       saveProgress({...loadProgress(),username:name});
       setNaming(false);
       setTable(undefined);

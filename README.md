@@ -5,23 +5,30 @@ OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js.
 ## Play
 
 - **Daily Five** gives everyone the same five positions on a UTC date. Resume unfinished puzzles in the same browser. Retry as often as needed. Solve all five to build a streak and earn a chest.
-- **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. A player gets one ranked start per UTC day. Leaving uses the attempt. Private replays are unlimited and missed positions can be reviewed afterwards.
+- **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. A player gets one ranked start per UTC day. Leaving uses the attempt. Enter a public username before the clock starts. Review missed boards after the round. The Play screen shows the current daily position.
 - **Rush** ends after three misses or 40 positions. A miss shows the solution before you continue. Unassisted solves in a row build a combo.
-- **Training** offers five puzzles on an undefended piece, mate in one or a knight fork. Choose White, Black or a mix.
+- **Chapters** includes 18 interactive lessons across basics, strategy, openings, tactics and endgames. Solved lessons are saved on this browser.
+- **Training** inside Chapters offers five puzzles on an undefended piece, mate in one or a knight fork. Choose White, Black or a mix.
 
 Your pieces face you. Tap a piece and then its destination, drag it with a finger or mouse, or use the arrow keys and Enter or Space. Dots show legal moves and red rings mark captures. Outside the Cup, the first hint highlights the piece. The second draws an arrow. Hints and retries keep base XP but reset the combo and remove the first-try bonus.
 
 ## Challenges and rankings
 
-Share a Daily Five or Pico Cup result from the results screen. Friends can open the link or scan the QR on the downloadable PNG. The link encodes the UTC date, the result pattern and elapsed tenths of a second. It contains no answer moves or private identifiers. A past date opens a friendly replay. Public links and QR codes use the address of the running game, so share them from a host your friend can reach.
+Share a Daily Five or Pico Cup result from the results screen. Friends can open the link or scan the QR on the downloadable PNG. The link encodes the UTC date, the result pattern and elapsed tenths of a second. It contains no answer moves or private identifiers. Past Daily Five dates open friendly replays. Past Cups show an expired challenge. Public links and QR codes use the address of the running game, so share them from a host your friend can reach.
 
-In the Cup, the highest number of solves wins. Elapsed time breaks ties. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Play privately to keep the result in your browser and still earn rewards. Each improvement is worth 5 XP per additional solve. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
+In the Cup, the highest number of solves wins. Elapsed time breaks ties. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Each improvement is worth 5 XP per additional solve. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
 
 **Friends** offers asynchronous OneMove Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers the previous 30 UTC dates.
 
 Each participant can join one private weekly Cup group with a shared random code. Anyone with the code can join. The server stores hashed codes and membership until departure or replacement. Leaving removes the player from the group standings. Groups filter official public results. Monthly standings reset on the first UTC day, and weekly divisions advance every eight official points up to Grandmaster at 48. Percentiles appear from 30 ranked players.
 
-## Progress
+## Learning and progression
+
+Tap the level on Play or Profile for all 24 OneMove ranks. XP determines these ranks independently of competitive Cup standings.
+
+Daily Five levels 300, 500, 1000, 1500 and 2000 are indicative OneMove difficulty labels, without external Elo calibration. Both captures and mates use a more crowded second position. The last puzzle is a fork with two friendly knights. The 96 variants in daily-positions.ts preserve the original solutions. Legacy duels keep their original course. New links use #five.
+
+Review later defers a board. Review lessons use the actual daily position for mistakes, hints and deferred moves. The chest and streak require all five solves. A guided recovery pays base XP once and preserves the original first-try result.
 
 Three daily quests grant XP when claimed. The daily chest gives 50 XP and a new board or title while cosmetics remain. After collecting them all, the second reward is a streak freeze or bonus XP. Badges reflect play achievements. Select one under Awards to feature it on your profile.
 
@@ -44,9 +51,9 @@ Open the local URL printed by Next.js. For a production build, run `npm run buil
 
 Run the Next.js server for the live leaderboard. With a single persistent Node server the default is a local SQLite database named `onemove-cup.db` in the working directory. Keep that file and its journal on a persistent volume outside publicly served directories. The schema is created automatically. For a different location set `TURSO_DATABASE_URL` to a file URL on the volume.
 
-Multiple replicas and serverless hosts need a shared database. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write token in the server's environment. Keep both out of the browser and version control. Restart the server after configuring it. The game falls back to private play if the leaderboard is unavailable. Check `GET /api/cup` on the running host for a JSON response with the date and the standings.
+Multiple replicas and serverless hosts need a shared database. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write token in the server's environment. Keep both out of the browser and version control. Restart the server after configuring it. Ranked play requires a connection. Daily Five and lessons remain available offline after caching. Check `GET /api/cup` on the running host for a JSON response with the date and the standings.
 
-Ranked play sets an HTTP-only browser cookie to recognise returning players. The server stores a hashed player identifier, uses an automatic nickname, issues one-use attempt IDs and checks the submitted moves and elapsed time. Only positive scores appear. An attempt expires after an hour. Starting another attempt clears expired attempts and scores older than 31 days. Clearing the browser cookie creates a new leaderboard identity. These anonymous rankings are for casual competition. They cannot rule out automated play or multiple browser identities.
+Ranked play sets an HTTP-only browser cookie to recognise returning players. The server stores a hashed player identifier, stores the selected username with the player hash and uses generated names for legacy scores, issues one-use attempt IDs and checks the submitted moves and elapsed time. Only positive scores appear. An attempt expires after an hour. Starting another attempt clears expired attempts and scores older than 31 days. Clearing the browser cookie creates a new leaderboard identity. These pseudonymous rankings are for casual competition. They cannot rule out automated play or multiple browser identities.
 
 ## Checks
 

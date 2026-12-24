@@ -14,7 +14,7 @@ import { Medal } from "./art/medal";
 import { badgeInfo } from "@/lib/achievements";
 import { rankForXp } from "@/lib/rewards";
 import { isWinningMove, loadPuzzle, sideToMove, type MoveAttempt } from "@/lib/rules";
-import { assistedRun, commitStep, countWins, finished, type Run } from "@/lib/session";
+import { assistedRun, deferDaily, commitStep, countWins, finished, type Run } from "@/lib/session";
 import { measure } from "@/lib/metrics";
 import { playSound } from "@/lib/sound";
 
@@ -110,7 +110,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const next = commitStep(draft, run, verdict.ok);
     if (!next) { onLeave(); return; }
     if (verdict.ok) measure("firstSolve",true);
-    if (finished(next) && mode === "daily") measure("dailyDone");
+    if (finished(next) && mode === "daily" && draft.daily[run.date].completed) measure("dailyDone");
     if (tutorial) draft.seenTutorial = true;
     if (finished(next)) delete draft.resume;
     else if (draft.resume) draft.resume.run = {...next,index:index+1,assisted:false};
@@ -132,6 +132,20 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       message: `${from} → ${square}. ${coach.why}`,
     });
     playSound(rank !== previousRank ? "rank" : next.combo >= 3 ? "combo" : "good", progress.muted);
+  }
+
+  function studyLater() {
+    const draft = loadProgress();
+    const next = deferDaily(draft,run);
+    if (!next) return onLeave();
+    if (finished(next)) delete draft.resume;
+    else if (draft.resume) draft.resume.run = next;
+    saveProgress(draft);
+    if (finished(next)) return onFinish(next);
+    setRun(next);
+    setHint(0);
+    setSelected(null);
+    setFeedback(null);
   }
 
   function nextBoard() {
@@ -193,10 +207,13 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
           </div>
           {locked ?
             <button className="action" onClick={nextBoard}>{finished(run) ? t("Vedi risultato", "See result") : t("Continua", "Continue")} <ArrowRight /></button> :
+            <div className={mode==="daily"?"daily-actions":"help-action"}>
             <button className="action light" onClick={help} disabled={hint === 2}>
               <Lightbulb fill="#ffd655" color="#ad7314" />{hint === 0 ? t("Suggerimento", "Hint") :
                 hint === 1 ? t("Mostra la mossa", "Show move") : t("Segui la freccia", "Follow the arrow")}
-            </button>}
+            </button>
+            {mode==="daily" && <button className="plain-btn" onClick={studyLater}>{t("Ripassa dopo","Review later")}</button>}
+            </div>}
           <div className="run-stats">
             <span><Zap fill="#ffb828" color="#f29a17" size={18}/>{run.xp} XP</span>
             <span className={run.combo > 1 ? "combo-pop" : ""} key={run.combo}>{run.combo > 1 ? `Combo ×${run.combo}` : `${countWins(run)} ${t(countWins(run) === 1 ? "risolto" : "risolti", "solved")}`}</span>

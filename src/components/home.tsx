@@ -193,13 +193,13 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
               <button className="action start" onClick={ready ? chest : daily}>
                 {ready ? <Chest /> : <Play fill="currentColor" />}
                 {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
-                 steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : t("Gioca ora", "Play now")}
+                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : t("Gioca ora", "Play now")}
               </button>
             </div>
           </div>
           <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
-            {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
-              <span>{steps[n] ? <Check /> : n + 1}</span>
+            {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n]==="study" ? "deferred" : steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
+              <span>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
               {(!today || today.course) && <small>{DAILY_RATINGS[n]}</small>}
             </div>)}
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
@@ -214,7 +214,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
           <div>
             <strong>{t("Coppa Pico", "Pico Cup")}</strong>
             <span>{mine ? <>{mine.name} <b className="cup-place">#{mine.rank}</b></> :
-              progress.username ? progress.username + " · " + t("Senza posizione","Unranked") :
+              progress.username ? progress.username + " · " + (board?.date === date ? t("Senza posizione","Unranked") : t("Classifica","Rankings")) :
               t("Entra in classifica", "Join the rankings")}</span>
           </div>
           <ChevronRight/>

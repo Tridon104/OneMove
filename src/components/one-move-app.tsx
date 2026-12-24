@@ -8,6 +8,7 @@ import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
 import { PicoCup } from "./pico-cup";
 import { FriendGroup } from "./friend-group";
+import { DailyReview } from "./daily-review";
 import { Chapters } from "./chapters";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
@@ -23,13 +24,13 @@ import { getProgressSnapshot, getServerProgressSnapshot, loadProgress,
 import { smartCourse, accuracy } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
-import { countWins, startRun, type Run } from "@/lib/session";
+import { countWins, recoverDaily, startRun, type Run } from "@/lib/session";
 import { PUZZLES } from "@/lib/puzzles";
 import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
-type Panel = "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
+type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
 
 function subscribeDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 30000);
@@ -195,7 +196,10 @@ export function OneMoveApp() {
     saveProgress(draft);
     navigate("home");
     setNote("");
-    if (run.index >= puzzles.length) showResult(run,target);
+    if (run.index >= puzzles.length) {
+      showResult(run,target);
+      if (run.marks.includes("study")) setPanel("lessons");
+    }
     else setGame(run);
   }
 
@@ -209,6 +213,16 @@ export function OneMoveApp() {
     navigate("home");
     setResult(run);
     setPanel("result");
+  }
+
+  function recover(index:number) {
+    if (!result || result.date !== todayKey()) return;
+    const draft = loadProgress();
+    const next = recoverDaily(draft,result,index);
+    if (!next) return;
+    if (draft.daily[result.date].completed) measure("dailyDone");
+    saveProgress(draft);
+    setResult(next);
   }
 
   function rush() {
@@ -280,13 +294,14 @@ export function OneMoveApp() {
   const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
   const toCup = () => navigate("cup");
   const titles = {
+    lessons: t("Le tue lezioni","Your lessons"),
     chapters: t("Capitoli","Chapters"),
     archive: t("Archivio sfide", "Daily archive"),
     invite: t("Una sfida per te", "You’ve been challenged"),
     settings: t("Impostazioni","Settings"),
     training: t("Allenamento","Training"),
     chest: t("Forziere del giorno", "Daily chest"),
-    result: result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
+    result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
     {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} today={date}
@@ -326,7 +341,8 @@ export function OneMoveApp() {
         </>}
     </main></>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")}/>}
-    {panel && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
+    {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
@@ -366,6 +382,8 @@ export function OneMoveApp() {
             {result.mode === "rush" ? t("Punti", "Score") : t("Al primo colpo", "First try")}</div>
         </div>
         {dailyScore ? <>
+          {result.mode==="daily" && result.marks.some(mark=>mark!=="first") &&
+            <button className="action" onClick={()=>setPanel("lessons")}>{t("Vai alle lezioni","View lessons")} · {result.marks.filter(mark=>mark!=="first").length}</button>}
           {!!dailyScore.round.ms && <strong className="center">OneMove Duel · {clock(dailyScore.round.ms)}</strong>}
           {opponent && <div className="challenge-ribbon">
             <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>

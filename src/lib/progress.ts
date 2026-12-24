@@ -7,7 +7,7 @@ import type { Skills } from "./training";
 import { LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
 import { todayKey, yesterdayKey } from "@/lib/schedule";
 
-export type DailyMark = "first" | "retry" | "miss";
+export type DailyMark = "first" | "retry" | "miss" | "study";
 
 export type DailyRecord = {
   course?: 2;
@@ -203,7 +203,7 @@ export function completeDaily(
   if (previous?.completed) {
     return { completed: true, perfect: previous.marks.every(mark => mark === "first"), unlocked: [] as string[] };
   }
-  const completed = marks.length === 5 && marks.every((mark) => mark !== "miss");
+  const completed = marks.length === 5 && marks.every(mark => mark === "first" || mark === "retry");
   const perfect = completed && marks.every((mark) => mark === "first");
   progress.daily[dateKey] = {
     ...previous,

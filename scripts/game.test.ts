@@ -147,3 +147,26 @@ test("the five steps use richer positions while retaining the legacy course IDs"
     assert.deepEqual(course.map(p=>p.id).sort(),dailyPuzzles(date,true).map(p=>p.id).sort());
   }
 });
+
+import { deferDaily, recoverDaily } from "../src/lib/session";
+test("review later preserves skipped puzzles without giving rewards twice",()=>{
+  const progress=defaultProgress();
+  for(let i=0;i<5;i++){
+    const run=startRun("daily",daily,progress,date);
+    if(i===1||i===4) deferDaily(progress,run);
+    else commitStep(progress,run,true);
+  }
+  const run=startRun("daily",daily,progress,date);
+  assert.equal(run.index,5);
+  assert.deepEqual(openDailyChest(progress,date),[]);
+  assert.equal(progress.solves,3);
+  const next=recoverDaily(progress,run,1)!;
+  assert.equal(recoverDaily(progress,run,1),null);
+  const result=recoverDaily(progress,next,4)!;
+  assert.equal(progress.solves,5);
+  assert.equal(progress.cleanSolves,3);
+  assert.equal(progress.streak,1);
+  assert.equal(progress.perfectDailies,0);
+  assert.equal(result.ms,run.ms);
+  assert.ok(openDailyChest(progress,date).length);
+});
