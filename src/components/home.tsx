@@ -1,3 +1,4 @@
+import { livePresence } from "./use-online-players";
 import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
 import { useState, useEffect } from "react";
@@ -58,8 +59,10 @@ export function Header({ progress, screen, navigate, settings, online }: {
       <div className="wrap">
         <div className="identity">
           <button className="brand" aria-label="OneMove" onClick={() => navigate("home")}><Icon name="rook" />One<span>Move</span></button>
-          {online && <small className="online-players" title={t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")}>
-            <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
+          {online && <small className="online-players" title={livePresence
+            ? t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")
+            : t("Simulazione in base all’ora locale", "Simulation based on local time")}>
+            <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>{!livePresence && <b>demo</b>}
           </small>}
         </div>
         <nav aria-label={t("Menu principale", "Main menu")}>

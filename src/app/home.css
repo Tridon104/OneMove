@@ -125,7 +125,7 @@
     padding:7px 5vw max(7px,env(safe-area-inset-bottom)); gap:0; justify-content:space-around; }
   .top nav button { flex-direction:column; padding:6px; gap:3px; font-size:14px; width:30%; max-width:126px; }
   .top nav button svg { width:27px; }
-  .content { padding:20px 0 calc(110px + env(safe-area-inset-bottom)); }
+  .content { padding:20px 0 calc(87px + env(safe-area-inset-bottom)); }
   .hero-art { width:51%; bottom:0; right:2.5%; }
   .level { margin-bottom:14px; }
   .mode { min-height:96px; }
