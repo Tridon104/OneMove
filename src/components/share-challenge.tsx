@@ -6,7 +6,7 @@ import { measure } from "@/lib/metrics";
 import { challengeText, inviteCode, type Invite } from "@/lib/challenge";
 import { labels, type Language } from "@/lib/language";
 
-export function ShareChallenge({ invite, language }: { invite: Invite; language: Language }) {
+export function ShareChallenge({ invite, language, friends }: { invite: Invite; language: Language; friends?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState("");
   const t = labels(language);
@@ -41,16 +41,22 @@ export function ShareChallenge({ invite, language }: { invite: Invite; language:
       setCopied(true);
     } catch { setManual(text); }
   }
-  return <div className="challenge-share">
-    <button className="action light" onClick={() => send(false)}>
-      {copied ? <Check /> : <Share2 />}
-      {copied ? t("Sfida copiata", "Challenge copied") : t("Sfida un amico", "Challenge a friend")}
-    </button>
+  const alternatives = <>
     <button className="action light copy-match" onClick={() => send(true)}
-      aria-label={t("Copia invito", "Copy challenge")}><Copy size={19}/></button>
+      aria-label={t("Copia invito", "Copy challenge")}><Copy size={19}/>{friends && t("Copia invito","Copy challenge")}</button>
     <button className="save-match" onClick={download} disabled={saving}>
       <Download size={18}/>{t("Salva la sfida con QR", "Save scorecard with QR")}
     </button>
+  </>;
+  return <div className="challenge-share">
+    <button className="action light" onClick={() => send(false)}>
+      {copied ? <Check /> : <Share2 />}
+      {copied ? t("Sfida copiata", "Challenge copied") : friends ? t("Condividi la sfida","Share challenge") : t("Sfida un amico", "Challenge a friend")}
+    </button>
+    {friends ? <details>
+      <summary>{t("Copia invito o salva QR","Copy challenge or save QR")}</summary>
+      {alternatives}
+    </details> : alternatives}
     <div hidden ref={art} aria-hidden="true">
       <Pico mood="cheer"/>
       <QRCodeSVG value={base + inviteCode(invite)} marginSize={4} level="M" fgColor="#142c4a" />

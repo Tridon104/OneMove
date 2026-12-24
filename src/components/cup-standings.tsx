@@ -2,7 +2,7 @@ import { RATED_CUP_START } from "@/lib/schedule";
 import { useState } from "react";
 import { Check, Globe2, RefreshCw, Users } from "lucide-react";
 import { Icon } from "./art/icon";
-import { CUP_TOTAL, clock, exampleRankings, weekDates, type CupTable } from "@/lib/cup";
+import { CUP_TOTAL, clock, exampleRankings, weekDates, type CupTable, type CupEntry } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
 import { cupCrowns, type Progress } from "@/lib/progress";
 
@@ -68,7 +68,22 @@ export function Leaderboard({ table, language, refresh, pending }: {
     {board && rows?.length ? <>
       {examples ? <div className="cup-examples">{t("Classifica di esempio · Giocatori fittizi", "Sample rankings · Fictional players")}</div> :
       <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>}
-      <ol className="cup-ranks">
+      <CupRows rows={rows} language={language} period={period} rated={rated}/>
+    </> : <div className="cup-empty" role="status">
+      <Icon name="trophy"/>
+      {table === undefined ? t("Carico la classifica…","Loading the leaderboard…") : table === null ?
+        t("Classifica non disponibile. Controlla la connessione.", "Rankings unavailable. Check your connection.") :
+        t("Il podio è libero. Fai il primo punto in classifica!", "The podium is open. Score the first point in a ranked round!")}
+    </div>}
+  </section>;
+}
+
+
+export function CupRows({rows,language,period,rated}:{
+  rows:CupEntry[]; language:Language; period:"today"|"week"|"season"|"friends"; rated:boolean;
+}) {
+  const t = labels(language);
+  return <ol className="cup-ranks">
         {rows.map((row,i) => (
           <li key={i} className={(row.mine ? "my-score " : "") + (i === 10 ? "near-me" : "")}>
             <span className="place" data-rank={row.rank}>{row.rank}</span>
@@ -78,12 +93,5 @@ export function Leaderboard({ table, language, refresh, pending }: {
             <strong>{rated ? row.points : row.hits}{rated ? <small> {t("pt","pts")}</small> : period === "today" && <small>/8</small>}</strong>
           </li>
         ))}
-      </ol>
-    </> : <div className="cup-empty" role="status">
-      <Icon name="trophy"/>
-      {table === undefined ? t("Carico la classifica…","Loading the leaderboard…") : table === null ?
-        t("Classifica non disponibile. Controlla la connessione.", "Rankings unavailable. Check your connection.") :
-        t("Il podio è libero. Fai il primo punto in classifica!", "The podium is open. Score the first point in a ranked round!")}
-    </div>}
-  </section>;
+      </ol>;
 }

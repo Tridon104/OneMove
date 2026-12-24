@@ -1,0 +1,58 @@
+.friends {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; align-items:start;
+  width:min(100%,900px); margin:auto;
+}
+.friends h1,.duel-history { grid-column:1/-1; }
+.friends h1 { font:630 34px/1.1 var(--display); }
+.friends section {
+  --accent:#00765e; --wash:#dff9ef;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:15px; padding:22px;
+}
+.friends .club { --accent:#5843b5; --wash:#f0edff; }
+.friends header {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:100px; background:var(--wash); padding:10px 20px; margin:-22px -22px 0;
+  border-radius:24px 24px 0 0; color:var(--accent);
+}
+.friends header b { display:flex; align-items:center; gap:7px; font-size:15px; font-weight:900; }
+.friends h2 { font-size:clamp(23px,3vw,27px); color:var(--ink); margin-top:4px; }
+.friends header > svg { flex:none; }
+.friends [data-pico] { width:78px; }
+.friends p { line-height:1.4; font-weight:650; color:#405873; }
+.friends .action { padding-inline:10px; font-size:17px; }
+.friends .duel > .action,.friends .challenge-share > .action {
+  background:#00876c; --lip:#006950; color:white; border:none;
+}
+.friends .challenge-share,.club form,.private-scores { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.friends .options button { padding:5px; }
+.duel-score { display:flex; gap:5px; flex-wrap:wrap; justify-content:space-between; color:var(--accent); font-weight:800; }
+.friends summary,.group-scores,.friends .copy-match,.duel-item button {
+  display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+  color:var(--accent); cursor:pointer; font-weight:900; list-style:none;
+}
+.friends summary::-webkit-details-marker { display:none; }
+.friends summary::after,.group-scores::after {
+  content:""; width:8px; height:8px; margin:0 3px 4px; border:solid currentColor;
+  border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.friends details[open] summary::after,.group-scores[aria-expanded=true]::after { transform:rotate(225deg); margin-top:6px; }
+.friends .challenge-share details button { width:100%; color:var(--accent); background:var(--wash); border:none; box-shadow:none; border-radius:14px; font-size:15px; }
+.club input { width:100%; min-width:0; font:700 clamp(12px,3vw,15px) monospace; background:#f0f5fb; border-radius:14px; padding:14px 6px; text-align:center; }
+.club .plain-btn { color:var(--secondary-ink); font-size:15px; font-weight:800; }
+.club [role=alert],.club form small { color:#983443; }
+.duel-history { --accent:#385a78; padding:10px 20px; }
+.duel-history summary { justify-content:start; font:600 20px var(--display); }
+.duel-history summary::after { margin-left:auto; }
+.duel-item { display:flex; align-items:center; justify-content:space-between; gap:6px; border-top:1px solid var(--line); padding-block:12px; }
+.duel-item span { display:block; font-size:14px; color:var(--secondary-ink); }
+.duel-item button { color:#00745c; background:#e1faf0; border-radius:14px; padding:8px; font-size:14px; }
+@media(max-width:760px) {
+  .friends { grid-template-columns:minmax(0,1fr); gap:16px; max-width:490px; }
+  .friends h1 { font-size:28px; }
+  .friends section { padding:16px; gap:11px; }
+  .friends header { margin:-16px -16px 0; padding:8px 16px; min-height:82px; }
+  .friends [data-pico] { width:65px; }
+  .friends header > .lucide { width:40px; margin-right:12px; }
+  .duel-history { padding:8px 12px; }
+  .duel-item { flex-wrap:wrap; }
+}

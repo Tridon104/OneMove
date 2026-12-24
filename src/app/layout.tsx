@@ -7,6 +7,7 @@ import "./home.css";
 import "./rewards.css";
 import "./cup.css";
 import "./mobile.css";
+import "./friends.css";
 
 export const viewport = { viewportFit: "cover", themeColor: "#f6faff" };
 

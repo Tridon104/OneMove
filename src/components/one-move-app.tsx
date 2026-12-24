@@ -8,7 +8,7 @@ import { clock } from "@/lib/cup";
 import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
 import { PicoCup } from "./pico-cup";
-import { FriendGroup } from "./friend-group";
+import { Friends } from "./friends";
 import { DailyReview } from "./daily-review";
 import { Chapters } from "./chapters";
 import { Cabinet } from "./cabinet";
@@ -323,27 +323,10 @@ export function OneMoveApp() {
       {screen === "home" ?
         <Home tutorial={() => start("training",[PUZZLES.find(p=>p.id === "h002")!])} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => setPanel("archive")} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
-        screen === "friends" ? <section className="panel social">
-          <Pico mood="cheer"/>
-          <h1>OneMove Duel</h1>
-          <p>{t("Gioca i cinque puzzle e invia il risultato. Il tuo amico potrà sfidarti quando vuole, senza registrarsi.",
-            "Play five boards and send your score. Your friend can play the same positions anytime, no account needed.")}</p>
-          {record?.completed ? <ShareChallenge language={language} invite={dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date)}/> :
-            <button className="action" onClick={() => start("daily",dailyPuzzles(date))}>{t("Gioca per sfidare", "Play to challenge")}</button>}
-          {progress.cup[date] && <><h2>{t("Coppa Pico", "Pico Cup")}</h2><ShareChallenge language={language} invite={{kind:"cup",date,round:progress.cup[date]}}/></>}
-          {progress.duels.length > 0 && <>
-            <h2>{t("Duelli recenti","Recent duels")}</h2>
-            {progress.duels.map(({date:key,mine,friend,course},i)=>{
-              const diff = duelMargin(mine,friend);
-              return <button className="duel-row" key={i} onClick={()=>start("training",dailyPuzzles(key, course ?? 1),{course,kind:"daily",date:key,round:friend})}>
-                <span>{dayLabel(key,language)} · {diff > 0 ? t("Vittoria","Win") : diff < 0 ? t("Sconfitta","Loss") : t("Pari","Draw")}
-                  <strong>{mine.hits}/5 · {clock(mine.ms)} vs {friend.hits}/5 {friend.ms ? "· "+clock(friend.ms) : ""}</strong>
-                </span>{t("Rivincita","Rematch")}
-              </button>;
-            })}
-          </>}
-          <FriendGroup progress={progress} cup={toCup}/>
-        </section> : <>
+        screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
+          daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
+          play={()=>start("daily",dailyPuzzles(date))}
+          rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
           <div className="options profile-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
