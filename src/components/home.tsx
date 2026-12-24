@@ -2,7 +2,7 @@ import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
 import { useState, useEffect } from "react";
 import type { CupTable } from "@/lib/cup";
-import { Users, CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
+import { BookOpen, Users, CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
 import { Medal } from "./art/medal";
 import { badgeInfo } from "@/lib/achievements";
@@ -154,10 +154,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   tutorial: () => void; progress: Progress; date: string; daily: () => void; rush: () => void;
-  archive: () => void; training: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
+  archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
 };
 
-export function Home({ tutorial, progress, date, daily, rush, archive, training, cup, chest, profile, claim }: Props) {
+export function Home({ tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -223,9 +223,9 @@ export function Home({ tutorial, progress, date, daily, rush, archive, training,
             <div><h3>Rush</h3><span>{t("3 vite, un record", "3 lives, one record")}</span></div>
             <ChevronRight />
           </button>
-          <button className="mode train" onClick={training}>
-            <div className="mode-icon"><Icon name="target" /></div>
-            <div><h3>{t("Allenamento", "Training")}</h3><span>{t("Scegli la tattica", "Pick a tactic")}</span></div>
+          <button className="mode train" onClick={chapters}>
+            <div className="mode-icon"><BookOpen className="book-icon"/></div>
+            <div><h3>{t("Capitoli", "Chapters")}</h3><span>{t("Teoria e pratica", "Learn & practise")}</span></div>
             <ChevronRight />
           </button>
         </div>

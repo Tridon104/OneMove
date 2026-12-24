@@ -8,6 +8,7 @@ import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
 import { PicoCup } from "./pico-cup";
 import { FriendGroup } from "./friend-group";
+import { Chapters } from "./chapters";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
@@ -28,7 +29,7 @@ import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
-type Panel = "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
+type Panel = "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
 
 function subscribeDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 30000);
@@ -276,6 +277,7 @@ export function OneMoveApp() {
   const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
   const toCup = () => navigate("cup");
   const titles = {
+    chapters: t("Capitoli","Chapters"),
     archive: t("Archivio sfide", "Daily archive"),
     invite: t("Una sfida per te", "You’ve been challenged"),
     settings: t("Impostazioni","Settings"),
@@ -291,7 +293,7 @@ export function OneMoveApp() {
     <main className="wrap content" key={screen}>
       {screen === "home" ?
         <Home tutorial={() => start("training",[PUZZLES.find(p=>p.id === "h002")!])} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
-          archive={() => setPanel("archive")} training={() => setPanel("training")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
+          archive={() => setPanel("archive")} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
         screen === "friends" ? <section className="panel social">
           <Pico mood="cheer"/>
           <h1>OneMove Duel</h1>
@@ -320,7 +322,8 @@ export function OneMoveApp() {
           <Cabinet date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
     </main></>}
-    {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")}/>}
+    {panel && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
@@ -377,7 +380,7 @@ export function OneMoveApp() {
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&
             <button className="action" onClick={()=>start("daily",dailyPuzzles(date))}>{t("Vai alla sfida","Play Daily Five")}</button>}
-          {review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Riprova la Coppa", "Retry the Cup")}</button> :
+          {review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
         <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>

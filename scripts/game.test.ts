@@ -123,3 +123,13 @@ test("all OneMove ranks have increasing thresholds and a reachable final tier",(
     assert.equal(nextRank(rank.minXp),RANKS[i+1]??null);
   }
 });
+
+import {chapters,example} from "../src/lib/lessons";
+test("every lesson has a unique key and a legal demonstration",()=>{
+  const lessons=chapters.flatMap(c=>c.lessons);
+  assert.equal(new Set(lessons.map(l=>l.id)).size,18);
+  for(const l of lessons) {
+    const {fen,after}=example(l);
+    assert.notEqual(fen,after,l.id);
+  }
+});
