@@ -23,6 +23,7 @@ import { smartCourse, accuracy } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, startRun, type Run } from "@/lib/session";
+import { PUZZLES } from "@/lib/puzzles";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
@@ -102,14 +103,19 @@ export function OneMoveApp() {
   const progress = parseProgress(raw);
   const language = progress.language;
   const t = labels(language);
-  const [game, setGame] = useState<Run | null>(null);
+  const [saved] = useState(() => {
+    if (typeof window === "undefined" || incoming()) return;
+    const resume = loadProgress().resume;
+    return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
+  });
+  const [game, setGame] = useState<Run | null>(saved?.run ?? null);
   const [result, setResult] = useState<Run | null>(null);
   const [chestDate, setChestDate] = useState("");
   const [note, setNote] = useState("");
   const [invite, setInvite] = useState<Invite | null>(incoming);
   const [screen, setScreen] = useState<Screen>(invite?.kind === "cup" ? "cup" : "home");
-  const [review, setReview] = useState(false);
-  const [opponent, setOpponent] = useState<Invite | null>(null);
+  const [review, setReview] = useState(saved?.review ?? false);
+  const [opponent, setOpponent] = useState<Invite | null>(saved?.target ?? null);
   const [panel, setPanel] = useState<Panel>(invite?.kind === "daily" ? "invite" : null);
   useEffect(() => {
     function receive() {
@@ -152,12 +158,14 @@ export function OneMoveApp() {
   function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null, isReview = false) {
     setReview(isReview);
     setOpponent(target);
-    const run = startRun(mode, puzzles, loadProgress(), date);
-    if (mode === "daily" && !run.index && !loadProgress().daily[date]) {
-      const draft = loadProgress();
+    const draft = loadProgress();
+    const run = startRun(mode, puzzles, draft, date);
+    if (mode === "daily" && !run.index && !draft.daily[date]) {
       draft.daily[date] = {marks:[],completed:false,chestOpened:false,started:run.started};
-      saveProgress(draft);
     }
+    if (run.index < puzzles.length) draft.resume = {run,target,review:isReview};
+    else delete draft.resume;
+    saveProgress(draft);
     navigate("home");
     setNote("");
     if (run.index >= puzzles.length) showResult(run,target);
@@ -203,8 +211,43 @@ export function OneMoveApp() {
   const dailyScore = result && (result.mode === "daily" || opponent?.kind === "daily") ?
     dailyInvite(result, opponent?.date ?? result.date) : null;
 
+  function leave() {
+    saveSettings({resume:undefined});
+    navigate(review ? "cup" : "home");
+  }
+
+  const nested = !!game || !!panel || screen !== "home";
+  useEffect(() => {
+    if (!nested) {
+      if (history.state?.oneMove) history.back();
+      return;
+    }
+    if (!history.state?.oneMove) {
+      const current = location.href;
+      if (incoming()) history.replaceState(null,"",location.pathname + location.search);
+      history.pushState({oneMove:true}, "", current);
+    }
+    function back() {
+      if (incoming()) return;
+      if (document.querySelector(".cup-arena, .game")) {
+        history.pushState({oneMove:true},"",location.href);
+        const button = document.querySelector<HTMLButtonElement>(".modal-x, .game-bar button");
+        button?.click();
+      } else if (panel) {
+        setPanel(null);
+        setInvite(null);
+        if (screen !== "home") history.pushState({oneMove:true},"",location.href);
+      } else {
+        setScreen("home");
+        setInvite(null);
+      }
+    }
+    window.addEventListener("popstate",back);
+    return () => window.removeEventListener("popstate",back);
+  },[nested,panel,screen]);
+
   if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
-  if (game) return <PlayScreen initial={game} progress={progress} onLeave={() => navigate(review ? "cup" : "home")} onFinish={showResult} />;
+  if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} />;
 
   const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
   const toCup = () => navigate("cup");
@@ -223,7 +266,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home tutorial={() => start("training",[PUZZLES.find(p=>p.id === "h002")!])} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => setPanel("archive")} training={() => setPanel("training")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
         screen === "friends" ? <section className="panel social">
           <Pico mood="cheer"/>
@@ -308,6 +351,8 @@ export function OneMoveApp() {
           <ShareChallenge invite={dailyScore} language={language}/>
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
+          {result.mode === "training" && result.puzzles.length === 1 && !review &&
+            <button className="action" onClick={()=>start("daily",dailyPuzzles(date))}>{t("Vai alla sfida","Play Daily Five")}</button>}
           {review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Riprova la Coppa", "Retry the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}

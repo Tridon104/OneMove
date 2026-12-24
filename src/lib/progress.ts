@@ -1,6 +1,8 @@
 import { compareScores, weekDates, type CupRound } from "./cup";
 import type { Language } from "./language";
 import type { Journal } from "./missions";
+import type { Run } from "./session";
+import type { Invite } from "./challenge";
 import type { Skills } from "./training";
 import { LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
 import { todayKey, yesterdayKey } from "@/lib/schedule";
@@ -16,6 +18,7 @@ export type DailyRecord = {
 };
 
 export type Progress = {
+  resume?: {run:Run; target:Invite|null; review:boolean};
   duels: {date:string; mine:CupRound; friend:CupRound}[];
   club?: string;
   language: Language;

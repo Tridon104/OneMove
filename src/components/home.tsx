@@ -145,11 +145,11 @@ export function dayLabel(date: string, language: Language) {
 }
 
 type Props = {
-  progress: Progress; date: string; daily: () => void; rush: () => void;
+  tutorial: () => void; progress: Progress; date: string; daily: () => void; rush: () => void;
   archive: () => void; training: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
 };
 
-export function Home({ progress, date, daily, rush, archive, training, cup, chest, profile, claim }: Props) {
+export function Home({ tutorial, progress, date, daily, rush, archive, training, cup, chest, profile, claim }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const best = progress.cup[date];
@@ -181,6 +181,9 @@ export function Home({ progress, date, daily, rush, archive, training, cup, ches
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
         </section>
+        {!progress.seenTutorial && !progress.solves && <button className="learn" onClick={tutorial}>
+          <Icon name="star"/>{t("Prima volta? Prova una mossa con Pico","New here? Try one move with Pico")}<ChevronRight size={18}/>
+        </button>}
         <button className="cup-entry" onClick={cup}>
           <CupArt/>
           <div>

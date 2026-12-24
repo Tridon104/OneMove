@@ -85,6 +85,7 @@ export function CupGame({ start, progress, leave, finish }: {
     const next = [...moves, { move: move ? move.from + move.to : "-", hit }];
     const response: Feedback = { hit };
     if (hit && move) {
+      if (progress.haptics) navigator.vibrate?.(12);
       const after = loadPuzzle(puzzle);
       after.move(move);
       response.fen = after.fen();

@@ -53,16 +53,19 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
   const won = feedback?.kind === "correct";
   const lost = feedback?.kind === "miss";
   const locked = won || lost;
-  const guide = lost || (!won && hint === 2) ? coach.answer :
+  const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002" && !progress.seenTutorial;
+  const guide = tutorial && !won ? (selected === coach.answer.from ? coach.answer : {from:coach.answer.from}) : lost || (!won && hint === 2) ? coach.answer :
     !won && hint === 1 ? { from: coach.answer.from } : null;
-  const info = feedback?.message ?? (hint === 2 ? coach.second : hint === 1 ? coach.first :
+  const info = feedback?.message ?? (tutorial ? selected === coach.answer.from ? coach.second : coach.first : hint === 2 ? coach.second : hint === 1 ? coach.first :
     selected ? t("Tocca un punto per muoverti o un cerchio per catturare.", "Tap a dot to move or a ring to capture.") :
     t(`Tocca un pezzo ${color.toLowerCase()}, poi la casella di arrivo.`, `Tap a ${color.toLowerCase()} piece, then its destination.`));
 
   function help() {
     if (locked || hint === 2) return;
     const draft = loadProgress();
-    setRun(assistedRun(run, draft));
+    const assisted = assistedRun(run, draft);
+    if (draft.resume) draft.resume.run = assisted;
+    setRun(assisted);
     saveProgress(draft);
     setFeedback(null);
     setSelected(hint ? coach.answer.from : null);
@@ -92,7 +95,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const draft = loadProgress();
     setSelected(null);
     if (!verdict.ok && !rush) {
-      setRun(assistedRun(run, draft));
+      const assisted = assistedRun(run, draft);
+      if (draft.resume) draft.resume.run = assisted;
+      setRun(assisted);
       saveProgress(draft);
       playSound("bad", progress.muted);
       setFeedback({ kind: "retry", message: coach.retry });
@@ -102,6 +107,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     const previousBadges = draft.badges.length;
     const next = commitStep(draft, run, verdict.ok);
     if (!next) { onLeave(); return; }
+    if (tutorial) draft.seenTutorial = true;
+    if (finished(next)) delete draft.resume;
+    else if (draft.resume) draft.resume.run = {...next,index:index+1,assisted:false};
     saveProgress(draft);
     setRun(next);
     if (!verdict.ok) {
