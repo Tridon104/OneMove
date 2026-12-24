@@ -5,9 +5,9 @@ import type { Language } from "./language";
 import type { Journal } from "./missions";
 import type { Run } from "./session";
 import type { Invite } from "./challenge";
-import type { Skills } from "./training";
+import { noteAttempt, type Skills } from "./training";
 import { LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
-import { todayKey, yesterdayKey, RATED_CUP_START } from "@/lib/schedule";
+import { todayKey, yesterdayKey, RATED_CUP_START, cupPuzzles } from "@/lib/schedule";
 
 export type DailyMark = "first" | "retry" | "miss" | "study";
 
@@ -306,6 +306,9 @@ export function cupCrowns(progress: Progress, date: string) {
 // Reward improvements only. Playing the same course again never multiplies XP.
 export function recordCup(progress: Progress, date: string, round: CupRound) {
   const best = progress.cup[date];
+  if (!best && date >= RATED_CUP_START) {
+    cupPuzzles(date).forEach((p,i)=>noteAttempt(progress.skills,p.id,round.marks[i],date));
+  }
   const improved = !best || compareScores(round, best, date) > 0;
   const before = cupCrowns(progress, date);
   if (improved) progress.cup[date] = round;

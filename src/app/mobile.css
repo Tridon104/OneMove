@@ -308,3 +308,15 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .top .wallet .art-icon { width:16px; }
   .top .wrap { width:96vw; }
 }
+
+.practice-menu { display:grid; gap:11px; }
+.practice-menu p { font-size:16px; line-height:1.35; }
+.practice-menu h3 { margin-top:5px; font:600 19px/1.2 var(--display); }
+.practice-levels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.practice-levels .action { flex-direction:column; gap:4px; padding:10px 0; font-size:16px; }
+.practice-levels small { font-size:13px; color:#5843ac; }
+.modal:has(.practice-menu) { padding:18px; }
+@media(max-width:365px) {
+  .practice-menu .choice { font-size:15px; padding-inline:8px; gap:5px; }
+  .practice-menu .options button { padding-inline:6px; }
+}

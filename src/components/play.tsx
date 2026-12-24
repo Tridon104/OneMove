@@ -203,7 +203,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
         <div className="coach" key={index} aria-live="polite">
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "wave"} /></div>
           <div className="bubble">
-            <div className={`your-side ${side}`}><ChessPiece type="p" color={side} />{t("Giochi con il", "You play")} {color}</div>
+            <div className={`your-side ${side}`}><ChessPiece type="p" color={side} /><span>{t("Giochi con il", "You play")}</span> {color}</div>
             {puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
             <h1>{coach.objective}</h1>
           </div>

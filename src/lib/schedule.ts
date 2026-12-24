@@ -63,20 +63,18 @@ export function dailyPuzzles(dateKey = todayKey(), course: 1 | 2 | 3 = 3): Puzzl
   }));
 }
 
-export function rushPuzzles(seedKey: string): Puzzle[] {
-  const random = mulberry32(hashString(`rush:${seedKey}`));
-  const hanging = shuffle(byTheme("hanging"), random);
-  const mates = shuffle(byTheme("mate"), random);
-  const forks = shuffle(byTheme("fork"), random);
-  const queue: Puzzle[] = [];
-  for (let i = 0; i < 40; i++) {
-    if (i < 4) queue.push(hanging[i % hanging.length]);
-    else if (i < 8) queue.push(mates[(i - 4) % mates.length]);
-    else if (i % 5 === 0) queue.push(forks[i % forks.length]);
-    else if (i % 2 === 0) queue.push(mates[i % mates.length]);
-    else queue.push(hanging[i % hanging.length]);
-  }
-  return queue;
+// Keep today's five out of practice, including across the 31-day wrap.
+export function pastPositions(date: string, seed: string) {
+  const start = Date.parse(date);
+  const pool = Array.from({length:30}, (_,i) =>
+    dailyPuzzles(todayKey(new Date(start - (i+1)*86400000)))).flat();
+  return shuffle(pool, mulberry32(hashString(seed)));
+}
+
+export function rushPuzzles(seedKey: string, date = todayKey()): Puzzle[] {
+  const pool = pastPositions(date, "rush:" + seedKey);
+  return [1,2,3].flatMap(level => pool.filter(p=>p.difficulty===level)
+    .slice(0,level===1 ? 10 : 15).sort((a,b)=>a.rating!-b.rating!));
 }
 
 export function formatDayLabel(dateKey: string) {

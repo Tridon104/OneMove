@@ -1,11 +1,12 @@
 import { compareScores, cupPoints, CUP_TOTAL, scoreMoves } from "../src/lib/cup";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cupPuzzles, dailyPuzzles, todayKey } from "../src/lib/schedule";
+import { ratedPractice, smartCourse, noteAttempt } from "../src/lib/training";
+import { cupPuzzles, dailyPuzzles, todayKey, rushPuzzles } from "../src/lib/schedule";
 import { isWinningMove, loadPuzzle, parseMove, solutionMove } from "../src/lib/rules";
 import { coaching } from "../src/lib/coach";
 import { baseXp, commitStep, startRun } from "../src/lib/session";
-import { defaultProgress } from "../src/lib/progress";
+import { defaultProgress, recordCup } from "../src/lib/progress";
 import { inviteCode, readInvite } from "../src/lib/challenge";
 import type { Puzzle } from "../src/lib/puzzles";
 
@@ -88,4 +89,36 @@ test("31 Cups add 248 different game positions and use the same weights on the s
   assert.ok(cupPoints(a.marks) > cupPoints(b.marks));
   assert.ok(compareScores(a, b, days[0]) > 0);
   assert.ok(compareScores(a, {...a, ms: 9000}, days[0]) < 0);
+});
+
+test("practice and Rush use distinct past positions and never reveal today's puzzles",()=>{
+  for (const date of days) {
+    const excluded = new Set([...dailyPuzzles(date),...cupPuzzles(date)].map(p=>p.id));
+    const rush = rushPuzzles("seed",date);
+    assert.equal(new Set(rush.map(p=>p.id)).size,40);
+    assert.ok(rush.every((p,i)=>p.tactic && !excluded.has(p.id) && (!i || p.rating!>=rush[i-1].rating!)));
+    for (const side of ["w","b","any"] as const) for (const level of [1,2,3] as const) {
+      const session=ratedPractice({},date,side,level,"seed");
+      assert.equal(new Set(session.map(p=>p.id)).size,5);
+      assert.ok(session.every(p=>!excluded.has(p.id) && p.difficulty===level &&
+        (side==="any" || p.fen.split(" ")[1]===side)));
+    }
+  }
+});
+
+test("Smart Training reviews mistakes from Daily and Cup, respecting side and due dates",()=>{
+  const progress=defaultProgress();
+  const day=days[0], cup=cupPuzzles(day), daily=dailyPuzzles(day);
+  recordCup(progress,day,{ms:10000,hits:7,marks:cup.map((_,i)=>i!==4)});
+  noteAttempt(progress.skills,daily[3].id,false,day);
+  const errors = [cup[4],daily[3]];
+  assert.ok(smartCourse(progress.skills,day,"any").every(p=>!errors.some(e=>e.id===p.id)));
+  for (const side of ["w","b","any"] as const) {
+    const practice=smartCourse(progress.skills,days[1],side);
+    const review=errors.filter(p=>side==="any" || p.fen.includes(" "+side+" "));
+    assert.deepEqual(new Set(practice.slice(0,review.length).map(p=>p.id)),new Set(review.map(p=>p.id)));
+    assert.equal(new Set(practice.map(p=>p.id)).size,10);
+    assert.ok(practice.every(p=>side==="any" || p.fen.includes(" "+side+" ")));
+    assert.ok(practice.every(p=>p.id!==cup[0].id));
+  }
 });

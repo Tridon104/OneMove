@@ -22,7 +22,7 @@ import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
 import { getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, subscribeProgress, type Progress } from "@/lib/progress";
-import { smartCourse, accuracy } from "@/lib/training";
+import { smartCourse, accuracy, ratedPractice } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, recoverDaily, startRun, type Run } from "@/lib/session";
@@ -48,20 +48,29 @@ function Training({ language, start }: { language: Language; start: (puzzles: Ru
     ["mate", "crown", t("Matto in una", "Mate in one")],
     ["fork", "target", t("Doppio di cavallo", "Knight fork")],
   ] as const;
-  return <>
-    <p>{t("Scegli il colore e una tattica. Hai 5 puzzle e tentativi illimitati.", "Choose your side and tactic. Try five puzzles with unlimited retries.")}</p>
+  return <div className="practice-menu">
     <div className="options">
       {(["any", "w", "b"] as const).map((id, i) =>
         <button key={id} aria-pressed={side === id} onClick={() => setSide(id)}>{[t("Misto","Mixed"),t("Bianco","White"),t("Nero","Black")][i]}</button>)}
     </div>
     <button className="action" onClick={() => start(smartCourse(skills,todayKey(),side))}><Sparkles/>Smart Training · 10</button>
-    <p>{t("Ripassa gli errori e allenati sulle tattiche più difficili per te. Le percentuali indicano i successi al primo colpo.",
-      "Review past mistakes and focus on your weakest tactics. Percentages show first-try accuracy.")}</p>
+    <p>{t("Ritrova gli errori delle sfide passate e allena i tuoi punti deboli.",
+      "Review mistakes from previous challenges and practise your weakest tactics.")}</p>
+    <h3>{t("Partite reali · 5 puzzle","Real games · 5 puzzles")}</h3>
+    <div className="practice-levels">
+      {([1,2,3] as const).map((level,i)=><button className="action light" key={level}
+        onClick={()=>start(ratedPractice(skills,todayKey(),side,level,String(Date.now())))}>
+        {[t("Base","Basic"),t("Medio","Medium"),t("Difficile","Hard")][i]}
+        <small>{["< 1100","1100–1699","1700+"][i]}</small>
+      </button>)}
+    </div>
+    <h3>{t("Per tema · 5 puzzle","By theme · 5 puzzles")}</h3>
+    <p>{t("La percentuale indica quanti risolvi al primo colpo.","Percentages show your first-try accuracy.")}</p>
     {choices.map(([id, icon, name]) =>
       <button key={id} className="action light choice" onClick={() => start(trainingPuzzles(id, side, String(Date.now())))}>
         <Icon name={icon} />{name} <small>{accuracy(skills,id) === null ? "—" : accuracy(skills,id) + "%"}</small><ChevronRight />
       </button>)}
-  </>;
+  </div>;
 }
 
 function saveSettings(changes: Partial<Progress>) {
