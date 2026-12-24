@@ -7,7 +7,7 @@ import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
 import { Modal } from "./modal";
-import { coaching } from "@/lib/coach";
+import { coaching, explainMiss } from "@/lib/coach";
 import { labels, localName } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { Medal } from "./art/medal";
@@ -102,7 +102,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       setRun(assisted);
       saveProgress(draft);
       playSound("bad", progress.muted);
-      setFeedback({ kind: "retry", message: coach.retry });
+      setFeedback({ kind: "retry", message: explainMiss(puzzle, move, lang) });
       return;
     }
     const previousRank = rankForXp(draft.xp);
@@ -117,7 +117,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     saveProgress(draft);
     setRun(next);
     if (!verdict.ok) {
-      setFeedback({ kind: "miss", message: coach.second });
+      setFeedback({ kind: "miss", message: explainMiss(puzzle, move, lang) + " " + coach.second });
       playSound("bad", progress.muted);
       return;
     }
@@ -208,6 +208,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
           {locked ?
             <button className="action" onClick={nextBoard}>{finished(run) ? t("Vedi risultato", "See result") : t("Continua", "Continue")} <ArrowRight /></button> :
             <div className={mode==="daily"?"daily-actions":"help-action"}>
+            {feedback?.kind === "retry" && <button className="action" onClick={() => { setSelected(null); setFeedback(null); }}>{t("Riprova", "Try again")}</button>}
             <button className="action light" onClick={help} disabled={hint === 2}>
               <Lightbulb fill="#ffd655" color="#ad7314" />{hint === 0 ? t("Suggerimento", "Hint") :
                 hint === 1 ? t("Mostra la mossa", "Show move") : t("Segui la freccia", "Follow the arrow")}
