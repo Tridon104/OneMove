@@ -107,3 +107,13 @@ test("share targets reproduce a course and split times without exposing moves", 
     assert.equal(readInvite(bad,date),null);
   }
 });
+
+import { duelMargin } from "../src/lib/challenge";
+test("daily duel links carry an optional tie-break, legacy targets still tie",()=>{
+  const round = {hits:5,ms:9800,marks:Array(5).fill(true)};
+  const invite = {kind:"daily" as const,date,round};
+  assert.deepEqual(readInvite(inviteCode(invite),date),invite);
+  assert.ok(duelMargin(round,{...round,ms:10000})>0);
+  assert.equal(duelMargin(round,{...round,ms:0}),0);
+  assert.ok(duelMargin(round,{...round,hits:4,ms:1000})>0);
+});

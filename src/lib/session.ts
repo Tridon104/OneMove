@@ -14,6 +14,7 @@ export type Run = {
   xp: number;
   combo: number;
   score: number;
+  started: number; ms: number;
   lives: number;
 };
 
@@ -31,6 +32,7 @@ export function startRun(mode: Mode, puzzles: Puzzle[], progress: Progress, date
   return {
     mode, date, puzzles, marks, index: marks.length,
     xp: record?.xp ?? 0, assisted: !!record?.assisted,
+    started: record?.started ?? Date.now(), ms: record?.ms ?? 0,
     lives: 3, score: 0,
     combo: record?.assisted ? 0 : marks.length - marks.lastIndexOf("retry") - 1,
   };
@@ -41,7 +43,7 @@ export function assistedRun(run: Run, progress: Progress): Run {
     const record = progress.daily[run.date];
     if (!record?.completed && dailySteps(progress, run.date).length === run.index) {
       progress.daily[run.date] = {
-        ...record, completed: false, chestOpened: false, marks: run.marks, assisted: true,
+        ...record, completed: false, chestOpened: false, marks: run.marks, started:run.started, assisted: true,
       };
     }
   }
@@ -70,7 +72,7 @@ export function commitStep(progress: Progress, run: Run, solved: boolean): Run |
   const gain = solved ? puzzle.difficulty * 12 + (clean ? 8 : 0) + Math.min(combo, 8) * 2 : 0;
   const mark = !solved ? "miss" : clean ? "first" : "retry";
   const next: Run = {
-    ...run, marks: [...run.marks, mark], combo,
+    ...run, ms: Math.max(100,Math.floor((Date.now()-run.started)/100)*100), marks: [...run.marks, mark], combo,
     score: run.score + gain + combo * 10, xp: run.xp + gain,
     lives: run.lives - (solved ? 0 : 1),
   };
@@ -85,7 +87,7 @@ export function commitStep(progress: Progress, run: Run, solved: boolean): Run |
   }
   if (mode === "daily") {
     completeDaily(progress, date, next.marks);
-    progress.daily[date].xp = next.xp;
+    Object.assign(progress.daily[date], {xp: next.xp, started:run.started, ms:next.ms});
   } else if (mode === "rush") {
     if (index === 0) progress.rushesPlayed += 1;
     const wins = countWins(next);

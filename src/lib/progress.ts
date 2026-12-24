@@ -12,10 +12,11 @@ export type DailyRecord = {
   completed: boolean;
   chestOpened: boolean;
   assisted?: boolean;
-  xp?: number;
+  xp?: number; started?: number; ms?: number;
 };
 
 export type Progress = {
+  duels: {date:string; mine:CupRound; friend:CupRound}[];
   club?: string;
   language: Language;
   languageChosen: boolean;
@@ -72,7 +73,7 @@ export function defaultProgress(): Progress {
   return {
     language: "en",
     languageChosen: false,
-    journal: null,
+    journal: null, duels: [],
     featured: null,
     bestCombo: 0,
     cleanSolves: 0,

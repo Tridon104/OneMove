@@ -7,22 +7,26 @@ export type Invite = { kind: "daily" | "cup"; date: string; round: CupRound };
 // A fragment carries a friendly target, never a puzzle solution, identity or ticket.
 export function inviteCode({ kind, date, round }: Invite) {
   const pattern = round.marks.map(hit => hit ? "1" : "0").join("");
-  return "#" + kind + "=" + date.replaceAll("-", "") + "." + pattern +
-    (kind === "cup" ? "." + Math.floor(round.ms / 100) : "");
+  return "#" + (kind === "daily" && round.ms ? "duel" : kind) + "=" + date.replaceAll("-", "") + "." + pattern +
+    (round.ms ? "." + Math.floor(round.ms / 100) : "");
 }
 
 export function readInvite(hash: string, today: string): Invite | null {
-  const match = /^#(daily|cup)=(\d{4})(\d{2})(\d{2})\.([01]{5,8})(?:\.(\d{1,5}))?$/.exec(hash);
+  const match = /^#(daily|cup|duel)=(\d{4})(\d{2})(\d{2})\.([01]{5,8})(?:\.(\d{1,10}))?$/.exec(hash);
   if (!match) return null;
-  const kind = match[1] as Invite["kind"];
+  const kind = match[1] === "cup" ? "cup" : "daily";
   const date = match.slice(2, 5).join("-");
   const day = Date.parse(date + "T00:00:00Z");
   if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== date || date > today) return null;
   const marks = [...match[5]].map(bit => bit === "1");
   const ms = Number(match[6] || 0) * 100;
   if (kind === "cup" ? marks.length !== CUP_SIZE || ms < 3800 || ms > CUP_MAX_MS :
-    marks.length !== 5 || match[6] !== undefined) return null;
+    marks.length !== 5 || (match[1] === "duel" ? !ms : match[6] !== undefined)) return null;
   return { kind, date, round: { marks, ms, hits: marks.filter(Boolean).length } };
+}
+
+export function duelMargin(a: CupRound,b: CupRound) {
+  return a.hits - b.hits || (a.ms && b.ms ? b.ms - a.ms : 0);
 }
 
 export function challengeText(invite: Invite, language: Language, base: string) {
@@ -32,7 +36,7 @@ export function challengeText(invite: Invite, language: Language, base: string) 
   const grid = round.marks.map(hit => hit ? "🟩" : cup ? "⬜" : "🟨").join("");
   const name = cup ? t("Coppa Pico", "Pico Cup") : t("Sfida del giorno", "Daily Five");
   const score = round.hits + "/" + round.marks.length;
-  const result = cup ? score + " · " + clock(round.ms) : score + t(" al primo colpo", " first try");
+  const result = round.ms ? score + " · " + clock(round.ms) : score + t(" al primo colpo", " first try");
   return ["OneMove · " + name + " · " + date, grid, result,
     t("Stesse posizioni. Riesci a battermi?", "Same boards. Can you beat me?"), base + inviteCode(invite)].join("\n");
 }

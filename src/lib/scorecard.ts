@@ -64,7 +64,7 @@ export async function saveScorecard(source: HTMLElement, invite: Invite, languag
   c.textAlign = "left";
   text(cup ? t("Coppa Pico", "Pico Cup") : t("Sfida del giorno", "Daily Five"), 77, 302, 81, "white", 530);
   text(round.hits + "/" + round.marks.length, 65, 531, 226, "#ffe06c", 520);
-  text(cup ? clock(round.ms) : t("Al primo colpo", "On the first try"), 82, 614, cup ? 66 : 51, "#f5f8ff", 480);
+  text(round.ms ? clock(round.ms) : t("Al primo colpo", "On the first try"), 82, 614, cup ? 66 : 51, "#f5f8ff", 480);
   c.fillStyle = "#1915524d";
   c.beginPath();
   c.ellipse(801, 670, 174, 28, 0, 0, 2 * Math.PI);

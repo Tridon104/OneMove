@@ -66,3 +66,5 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .standings .options { flex-wrap:wrap; }
 .standings .options button { padding:5px; font-size:14px; }
 .standings .division { color:#5541bf; font-weight:900; }
+.duel-row { border-radius:16px; background:#eeedff; color:#5141ae; padding:12px; font-size:14px; font-weight:900; display:flex; text-align:left; align-items:center; gap:8px; justify-content:space-between; }
+.duel-row strong { display:block; font-size:13px; color:var(--ink); }
