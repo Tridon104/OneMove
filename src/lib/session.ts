@@ -18,6 +18,10 @@ export type Run = {
   lives: number;
 };
 
+export function baseXp(puzzle: Puzzle) {
+  return puzzle.tactic && puzzle.rating ? Math.round(puzzle.rating / 50) : puzzle.difficulty * 12;
+}
+
 export function dailySteps(progress: Progress, date: string) {
   const record = progress.daily[date];
   // Old saves may include skipped boards. Only resume a solved prefix.
@@ -69,7 +73,7 @@ export function commitStep(progress: Progress, run: Run, solved: boolean): Run |
   const puzzle = puzzles[index];
   const clean = solved && !run.assisted;
   const combo = clean ? run.combo + 1 : 0;
-  const gain = solved ? puzzle.difficulty * 12 + (clean ? 8 : 0) + Math.min(combo, 8) * 2 : 0;
+  const gain = solved ? baseXp(puzzle) + (clean ? 8 : 0) + Math.min(combo, 8) * 2 : 0;
   const mark = !solved ? "miss" : clean ? "first" : "retry";
   const next: Run = {
     ...run, ms: Math.max(100,Math.floor((Date.now()-run.started)/100)*100), marks: [...run.marks, mark], combo,
@@ -121,7 +125,7 @@ export function recoverDaily(progress:Progress, run:Run, index:number):Run|null 
   const puzzle=run.puzzles[index];
   const marks=record.marks.slice();
   marks[index]="retry";
-  const gain=puzzle.difficulty*12;
+  const gain=baseXp(puzzle);
   applySolve(progress,puzzle.theme,gain);
   recordMission(progress,run.date,puzzle.theme,false);
   completeDaily(progress,run.date,marks);

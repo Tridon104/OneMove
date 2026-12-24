@@ -1,3 +1,4 @@
+import type { PuzzleTheme } from "./puzzles";
 import { compareScores, weekDates, type CupRound } from "./cup";
 import type { Language } from "./language";
 import type { Journal } from "./missions";
@@ -10,7 +11,7 @@ import { todayKey, yesterdayKey } from "@/lib/schedule";
 export type DailyMark = "first" | "retry" | "miss" | "study";
 
 export type DailyRecord = {
-  course?: 2;
+  course?: 2 | 3;
   marks: DailyMark[];
   completed: boolean;
   chestOpened: boolean;
@@ -20,7 +21,7 @@ export type DailyRecord = {
 
 export type Progress = {
   resume?: {run:Run; target:Invite|null; review:boolean};
-  duels: {course?:2; date:string; mine:CupRound; friend:CupRound}[];
+  duels: {course?:2 | 3; date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
   lessons?: string[];
@@ -176,7 +177,7 @@ export function grantBadge(progress: Progress, id: string) {
 
 export function applySolve(
   progress: Progress,
-  theme: "hanging" | "mate" | "fork",
+  theme: PuzzleTheme,
   xpGain: number,
 ) {
   const before = rankForXp(progress.xp);

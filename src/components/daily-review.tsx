@@ -1,3 +1,4 @@
+import { SolutionLine } from "./solution-line";
 import { BookOpen, ChevronRight, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import type { Square } from "chess.js";
@@ -16,6 +17,7 @@ export function DailyReview({run,progress,close,solve}:{
   const [index,select] = useState<number>();
   const t = labels(progress.language);
   const title = {
+    tactic:t("Combinazione","Combination"),
     mate:t("Scacco matto","Checkmate"),
     hanging:t("Pezzo indifeso","Loose piece"),
     fork:t("Doppio di cavallo","Knight fork"),
@@ -70,9 +72,10 @@ function Exercise({ puzzle, progress, complete, next }: {
 
   return <div className="exercise">
     <strong>{orientation === "w" ? t("Bianco","White") : t("Nero","Black")} · {coach.objective}</strong>
+    {solved && puzzle.tactic && puzzle.tactic.line.length > 4 ? <SolutionLine puzzle={puzzle} progress={progress}/> :
     <ChessBoard language={lang} fen={solved?.fen ?? puzzle.fen} orientation={orientation}
       selected={selected} lastMove={solved?.move ?? null} hint={hint === 2 && !solved ? coach.answer : null}
-      themeId={progress.activeTheme} locked={!!solved} flash={!!solved} onSquare={move}/>
+      themeId={progress.activeTheme} locked={!!solved} flash={!!solved} onSquare={move}/>}
     <p role="status">{solved ? coach.why : error || (hint === 1 ? coach.first : hint === 2 ? coach.second : "")}</p>
     {solved ? <button className="action" onClick={next}>{t("Le tue lezioni","Your lessons")}<ChevronRight/></button> :
       <>

@@ -2,6 +2,8 @@ import { Chess, type Square } from "chess.js";
 import type { Puzzle } from "@/lib/puzzles";
 
 export type Miss =
+  | { kind: "counter"; from: string; to: string; check: boolean; captured: boolean; promotion?: string }
+  | { kind: "draw" }
   | { kind: "noCapture" | "pawn" | "kingCapture" | "noCheck" | "needKnight" | "noKing" | "noSecond" }
   | { kind: "defended" | "reply" | "unsafe"; from: string; to: string };
 
@@ -60,6 +62,19 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
     return { ok: false as const, reason: "miss" as const, san: win.san, detail };
   }
 
+  if (puzzle.tactic) {
+    const move = attempt.from + attempt.to;
+    if (move === puzzle.solution) return win;
+    chess.move(legal);
+    if (chess.isCheckmate()) return win;
+    // The sample defence is for feedback only. Scoring uses the validated main line.
+    const response = puzzle.tactic.replies.split(" ").find(pair => pair.startsWith(move))?.slice(4);
+    if (!response) return miss({ kind: "draw" });
+    const reply = chess.move(response);
+    return miss({ kind: "counter", from: reply.from, to: reply.to,
+      check: chess.inCheck(), captured: !!reply.captured, promotion: reply.promotion });
+  }
+
   if (puzzle.theme === "hanging") {
     if (!legal.captured) return miss({ kind: "noCapture" });
     if (legal.captured === "p") return miss({ kind: "pawn" });
@@ -83,10 +98,10 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
   return hits.some(hit => hit.type === "q" || hit.type === "r") ? win : miss({ kind: "noSecond" });
 }
 
+export function parseMove(uci: string): MoveAttempt {
+  return { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] };
+}
+
 export function solutionMove(puzzle: Puzzle) {
-  return {
-    from: puzzle.solution.slice(0, 2),
-    to: puzzle.solution.slice(2, 4),
-    promotion: puzzle.solution[4],
-  };
+  return parseMove(puzzle.solution);
 }

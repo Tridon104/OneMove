@@ -2,7 +2,7 @@ import { cupStore } from "@/server/cup-store";
 import { todayKey } from "@/lib/schedule";
 
 const events = new Set(["joined","active","started","fast","firstSolve","daily","training","rush","cup",
-  "dailyDone","share","collection","install","duel","d1","d7","d30","retry-mate","retry-fork","retry-hanging"]);
+  "dailyDone","share","collection","install","duel","d1","d7","d30","retry-mate","retry-fork","retry-hanging","retry-tactic"]);
 
 export async function POST(request:Request) {
   const size = Number(request.headers.get("content-length"));

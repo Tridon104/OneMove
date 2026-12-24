@@ -129,3 +129,8 @@
   .moves .action { order:-1; }
   .game-progress span { white-space:nowrap; }
 }
+.solution-line { display:flex; gap:4px; justify-content:space-between; align-items:center; background:#e9f2fb; color:#204974; padding:4px; border-radius:16px; text-align:center; margin-top:12px; }
+.solution-line .icon-btn { background:white; border-radius:13px; color:inherit; flex:none; }
+.solution-line .icon-btn:disabled { opacity:.35; }
+.solution-line b { display:block; font-size:clamp(13px,3.8vw,16px); }
+.solution-line small { color:#435f7a; font-weight:850; }

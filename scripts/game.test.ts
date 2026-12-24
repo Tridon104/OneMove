@@ -10,7 +10,7 @@ import { MISSIONS, claimMission, journalFor } from "../src/lib/missions";
 import { THEMES, TITLES } from "../src/lib/rewards";
 
 const date = "2026-12-23";
-const daily = dailyPuzzles(date);
+const daily = dailyPuzzles(date, 2);
 
 test("the playable evaluator accepts all stored solutions", () => {
   for (const puzzle of PUZZLES) assert.ok(isWinningMove(puzzle, solutionMove(puzzle)).ok, puzzle.id);
@@ -113,7 +113,7 @@ test("review prioritises due errors once, respects colour and unlocks boards on 
   noteAttempt(skills,puzzle.id,true,"2026-12-24");
   assert.equal(accuracy(skills,puzzle.theme),50);
   assert.equal(skills[puzzle.id].interval,2);
-  assert.deepEqual(dailyPuzzles("2026-12-25").map(p=>p.difficulty),[1,1,2,2,3]);
+  assert.deepEqual(dailyPuzzles("2026-12-25", 2).map(p=>p.difficulty),[1,1,2,2,3]);
 });
 
 import { RANKS, rankForXp, nextRank } from "../src/lib/rewards";
@@ -143,9 +143,9 @@ test("the five steps use richer positions while retaining the legacy course IDs"
     assert.ok(isWinningMove(variant,solutionMove(p)).ok,p.id);
   }
   for(const date of ["2026-12-23","2027-01-03"]){
-    const course=dailyPuzzles(date);
+    const course=dailyPuzzles(date, 2);
     assert.deepEqual(course.map(p=>p.rating),[300,500,1000,1500,2000]);
-    assert.deepEqual(course.map(p=>p.id).sort(),dailyPuzzles(date,true).map(p=>p.id).sort());
+    assert.deepEqual(course.map(p=>p.id).sort(),dailyPuzzles(date, 1).map(p=>p.id).sort());
   }
 });
 

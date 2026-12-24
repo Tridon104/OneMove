@@ -2,17 +2,17 @@ import { CUP_MAX_MS, clock, type CupRound } from "./cup";
 import { labels, type Language } from "./language";
 import { CUP_SIZE } from "./schedule";
 
-export type Invite = { course?:2; kind: "daily" | "cup"; date: string; round: CupRound };
+export type Invite = { course?:2 | 3; kind: "daily" | "cup"; date: string; round: CupRound };
 
 // A fragment carries a friendly target, never a puzzle solution, identity or ticket.
 export function inviteCode({ kind, date, round, course }: Invite) {
   const pattern = round.marks.map(hit => hit ? "1" : "0").join("");
-  return "#" + (course === 2 ? "five" : kind === "daily" && round.ms ? "duel" : kind) + "=" + date.replaceAll("-", "") + "." + pattern +
+  return "#" + (course === 3 ? "tactics" : course === 2 ? "five" : kind === "daily" && round.ms ? "duel" : kind) + "=" + date.replaceAll("-", "") + "." + pattern +
     (round.ms ? "." + Math.floor(round.ms / 100) : "");
 }
 
 export function readInvite(hash: string, today: string): Invite | null {
-  const match = /^#(daily|cup|duel|five)=(\d{4})(\d{2})(\d{2})\.([01]{5,8})(?:\.(\d{1,10}))?$/.exec(hash);
+  const match = /^#(daily|cup|duel|five|tactics)=(\d{4})(\d{2})(\d{2})\.([01]{5,8})(?:\.(\d{1,10}))?$/.exec(hash);
   if (!match) return null;
   const kind = match[1] === "cup" ? "cup" : "daily";
   const date = match.slice(2, 5).join("-");
@@ -22,7 +22,7 @@ export function readInvite(hash: string, today: string): Invite | null {
   const ms = Number(match[6] || 0) * 100;
   if (kind === "cup" ? marks.length !== CUP_SIZE || ms < 3800 || ms > CUP_MAX_MS :
     marks.length !== 5 || (match[1] === "duel" ? !ms : match[1] === "daily" && match[6] !== undefined)) return null;
-  return { ...(match[1] === "five" ? {course:2 as const} : {}), kind, date, round: { marks, ms, hits: marks.filter(Boolean).length } };
+  return { ...(match[1] === "tactics" ? {course:3 as const} : match[1] === "five" ? {course:2 as const} : {}), kind, date, round: { marks, ms, hits: marks.filter(Boolean).length } };
 }
 
 export function duelMargin(a: CupRound,b: CupRound) {

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Square } from "chess.js";
 import { ArrowRight, Check, ChevronRight, CircleHelp, Heart, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { SolutionLine } from "./solution-line";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
@@ -13,8 +14,8 @@ import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { Medal } from "./art/medal";
 import { badgeInfo } from "@/lib/achievements";
 import { rankForXp } from "@/lib/rewards";
-import { isWinningMove, loadPuzzle, sideToMove, type MoveAttempt } from "@/lib/rules";
-import { assistedRun, deferDaily, commitStep, countWins, finished, type Run } from "@/lib/session";
+import { isWinningMove, loadPuzzle, parseMove, sideToMove, type MoveAttempt } from "@/lib/rules";
+import { baseXp, assistedRun, deferDaily, commitStep, countWins, finished, type Run } from "@/lib/session";
 import { measure } from "@/lib/metrics";
 import { playSound } from "@/lib/sound";
 
@@ -203,14 +204,16 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "wave"} /></div>
           <div className="bubble">
             <div className={`your-side ${side}`}><ChessPiece type="p" color={side} />{t("Giochi con il", "You play")} {color}</div>
-            {puzzle.rating && <span className="rating">{puzzle.rating}</span>}
+            {puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
             <h1>{coach.objective}</h1>
           </div>
         </div>
         <div className="play-board">
+          {won && puzzle.tactic && puzzle.tactic.line.length > 4 ?
+            <SolutionLine puzzle={puzzle} progress={progress}/> :
           <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
-            selected={selected} lastMove={feedback?.move ?? null} hint={guide} themeId={progress.activeTheme}
-            shake={feedback?.kind === "retry" || lost} flash={won} locked={won} onSquare={onSquare} />
+            selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)} hint={guide} themeId={progress.activeTheme}
+            shake={feedback?.kind === "retry" || lost} flash={won} locked={won} onSquare={onSquare} />}
         </div>
         <div className="moves">
           <div className={`response ${feedback?.kind ?? (hint ? "hint" : "")}`} role="status" key={`${index}-${feedback?.kind}-${hint}`}>
@@ -250,7 +253,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       </div>
       {dialog && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
-          {puzzle.rating && <p>{t("Da 300 a 2000, i valori indicano la difficoltà stimata da OneMove.", "Values from 300 to 2000 show estimated OneMove difficulty.")}</p>}
+          {puzzle.tactic ? <p>{t("Il numero indica la difficoltà del puzzle su Lichess. Gli XP base aumentano con la difficoltà. Gioca solo la prima mossa, poi usa le frecce per esplorare la variante.",
+            "The number is the Lichess puzzle rating. Harder puzzles earn more base XP. Play the first move, then use the arrows to explore the line.")}</p> :
+          puzzle.rating && <p>{t("Da 300 a 2000, i valori indicano la difficoltà stimata da OneMove.", "Values from 300 to 2000 show estimated OneMove difficulty.")}</p>}
           <ol className="steps">
             <li>{t("Guarda il colore accanto a Pico. La scacchiera è già girata dal tuo lato.", "Pico shows your colour. Your side is always at the bottom.")}</li>
             <li>{t("Tocca o trascina un tuo pezzo. I punti indicano le mosse possibili, i cerchi rossi le catture.", "Tap or drag your piece. Dots show legal moves and red rings show captures.")}</li>

@@ -1,3 +1,5 @@
+import { dailyBank } from "./daily-bank";
+import { ratedSet } from "./tactics";
 import { advanced } from "./daily-positions";
 import { PUZZLES, type Puzzle, type PuzzleTheme } from "@/lib/puzzles";
 
@@ -43,15 +45,16 @@ function byTheme(theme: PuzzleTheme) {
   return PUZZLES.filter((puzzle) => puzzle.theme === theme);
 }
 
-export const DAILY_RATINGS = [300,500,1000,1500,2000] as const;
+const DAILY_RATINGS = [300,500,1000,1500,2000] as const;
 
-export function dailyPuzzles(dateKey = todayKey(), legacy=false): Puzzle[] {
+export function dailyPuzzles(dateKey = todayKey(), course: 1 | 2 | 3 = 3): Puzzle[] {
+  if (course === 3) return ratedSet(dailyBank, dateKey, 5);
   const random = mulberry32(hashString(`one-move:${dateKey}`));
   const hanging = shuffle(byTheme("hanging"), random);
   const mates = shuffle(byTheme("mate"), random);
   const forks = shuffle(byTheme("fork"), random);
   // Keep the five original IDs so existing Cup courses stay unchanged.
-  if (legacy) return dateKey >= "2026-12-25" ?
+  if (course === 1) return dateKey >= "2026-12-25" ?
     [hanging[0], hanging[1], mates[0], mates[1], forks[0]] :
     [hanging[0], mates[0], hanging[1], mates[1], forks[0]];
   return [hanging[0],hanging[1],mates[0],mates[1],forks[0]].map((p,i)=>({
@@ -111,7 +114,7 @@ export const CUP_SIZE = cupCourse.length;
 
 export function cupPuzzles(date: string) {
   const random = mulberry32(hashString("cup:v1:" + date));
-  const excluded = new Set(dailyPuzzles(date).map(p => p.id));
+  const excluded = new Set(dailyPuzzles(date, 2).map(p => p.id));
   const bank = shuffle(PUZZLES.filter(p => !excluded.has(p.id)), random);
   return cupCourse.map(theme => {
     const index = bank.findIndex(p => p.theme === theme);

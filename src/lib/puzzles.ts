@@ -1,14 +1,17 @@
-export type PuzzleTheme = "hanging" | "mate" | "fork";
+import type { Motif } from "./tactics";
+
+export type PuzzleTheme = "hanging" | "mate" | "fork" | "tactic";
 
 export type Puzzle = {
   id: string;
   fen: string;
   solution: string;
   theme: PuzzleTheme;
-  prompt: string;
-  explain: string;
+  prompt?: string;
+  explain?: string;
   difficulty: 1 | 2 | 3;
   rating?: number;
+  tactic?: { motif: Motif; last: string; line: string; replies: string };
 };
 
 export const PUZZLES: Puzzle[] = [

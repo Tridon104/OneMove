@@ -1,6 +1,6 @@
 # OneMove
 
-OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through 96 positions. Every puzzle takes one move. The app starts in English. Tap the flag to switch between English and Italian. Settings also lets you choose a language.
+OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through tactical positions. Only the first move is scored. After solving, step through the continuation with the arrows. The app starts in English. Tap the flag to switch between English and Italian. Settings also lets you choose a language.
 
 ## Play
 
@@ -28,7 +28,9 @@ Each participant can join one private weekly Cup group with a shared random code
 
 Tap the level on Play or Profile for all 24 OneMove ranks. XP determines these ranks independently of competitive Cup standings.
 
-Daily Five levels 300, 500, 1000, 1500 and 2000 are indicative OneMove difficulty labels, without external Elo calibration. Both captures and mates use a more crowded second position. The last puzzle is a fork with two friendly knights. The 96 variants in daily-positions.ts preserve the original solutions. Legacy duels keep their original course. New links use #five.
+Daily Five rotates through 31 sets of five distinct game positions, ordered by puzzle rating. The rating is for the full Lichess puzzle, so it only approximates the difficulty of finding the first move. Base XP is the rating divided by 50 and rounded, with the usual clean solve and combo bonuses. New links use #tactics. Older #five, #daily and #duel links and in-progress daily saves keep their original course.
+
+The rated banks use the [Lichess puzzle database](https://database.lichess.org/#puzzles) (December 2026, CC0). Each row stores the Lichess puzzle ID, the position after the opponent’s move, rating, motif, last move, solution line and example defences. Each defence pairs a legal alternative with one Stockfish reply in UCI notation. The ID can be appended to https://lichess.org/training/ to review the source. Positions had at least 400 plays, popularity of at least 92 and rating deviation at most 85. Stockfish 15.1 checked the first move against the runner-up at 230,000 nodes or more with MultiPV 2. Shorter searches supply possible replies for mistakes. All data is bundled for offline use.
 
 Review later defers a board. Review lessons use the actual daily position for mistakes, hints and deferred moves. The chest and streak require all five solves. A guided recovery pays base XP once and preserves the original first-try result.
 

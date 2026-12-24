@@ -1,3 +1,4 @@
+import { idea } from "./tactics";
 import type { Chess, Color, PieceSymbol, Square } from "chess.js";
 import type { Puzzle } from "./puzzles";
 import { labels, type Language } from "./language";
@@ -20,10 +21,10 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
   const t = labels(language);
   const answer = solutionMove(puzzle);
   const moving = chess.get(answer.from as Square)!.type;
-  const objective = puzzle.theme === "mate" ? t("Trova il matto in una mossa.", "Find mate in one move.") :
+  const objective = puzzle.tactic ? t("Trova la mossa migliore.", "Find the best move.") : puzzle.theme === "mate" ? t("Trova il matto in una mossa.", "Find mate in one move.") :
     puzzle.theme === "fork" ? t("Attacca due bersagli insieme.", "Attack two targets at once.") :
     t("Guadagna materiale in una mossa.", "Win material in one move.");
-  const why = puzzle.theme === "mate" ?
+  const why = puzzle.tactic ? idea(puzzle.tactic.motif, language) : puzzle.theme === "mate" ?
     t("Il re è sotto scacco e non ha vie di fuga.", "The king is in check with no escape.") :
     puzzle.theme === "fork" ? t("È un doppio! Il cavallo attacca entrambi i pezzi.", "A fork! Your knight attacks both pieces.") :
     t("Nessun avversario può riprendere il tuo pezzo.", "No opponent can recapture your piece.");
@@ -37,6 +38,17 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
 export function explainMiss(detail: Miss, language: Language) {
   const t = labels(language);
   switch (detail.kind) {
+    case "draw":
+      return t("Questa mossa porta alla patta. Cerca una continuazione vincente.", "This draws. Look for a winning continuation.");
+    case "counter": {
+      const reply = detail.from + " → " + detail.to + (detail.promotion ? "=" + detail.promotion.toUpperCase() : "");
+      if (detail.check) return t(`L’avversario può dare scacco con ${reply}. Cerca una mossa più forte.`,
+        `Your opponent can give check with ${reply}. Look for a stronger move.`);
+      if (detail.captured) return t(`Con ${reply} l’avversario può catturare. Quale minaccia è più urgente?`,
+        `Your opponent can capture with ${reply}. Can you create a more urgent threat?`);
+      return t(`L’avversario può rispondere con ${reply}. Cerca una variante che forzi un vantaggio.`,
+        `Your opponent can reply with ${reply}. Find a line that forces an advantage.`);
+    }
     case "noCapture":
       return t("Con questa mossa non catturi nulla. Cerca un pezzo senza difese.",
         "This move captures nothing. Look for an unguarded piece.");
