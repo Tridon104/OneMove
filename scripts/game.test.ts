@@ -97,3 +97,20 @@ test("English replaces the former implicit default without resetting progress, a
   const optedIn = { ...saved, language: "it", languageChosen: true };
   assert.equal(parseProgress(JSON.stringify(optedIn)).language, "it");
 });
+
+import { smartCourse, noteAttempt, accuracy } from "../src/lib/training";
+test("review prioritises due errors once, respects colour and unlocks boards on migration", () => {
+  const {skills,unlockedThemes} = parseProgress('{"xp":320}');
+  assert.ok(unlockedThemes.includes("royal") && unlockedThemes.includes("rose"));
+  const puzzle = PUZZLES[0];
+  noteAttempt(skills, puzzle.id, false, date);
+  assert.equal(accuracy(skills,puzzle.theme),0);
+  const course = smartCourse(skills,"2026-12-24","b");
+  assert.equal(course[0].id,puzzle.id);
+  assert.equal(new Set(course.map(p=>p.id)).size,10);
+  assert.ok(course.every(p=>sideToMove(p)==="b"));
+  noteAttempt(skills,puzzle.id,true,"2026-12-24");
+  assert.equal(accuracy(skills,puzzle.theme),50);
+  assert.equal(skills[puzzle.id].interval,2);
+  assert.deepEqual(dailyPuzzles("2026-12-25").map(p=>p.difficulty),[1,1,2,2,3]);
+});

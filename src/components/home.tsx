@@ -10,7 +10,7 @@ import { ChessPiece } from "./chess-piece";
 import { labels, localName, type Language } from "@/lib/language";
 import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
-import { RANKS, nextRank, rankForXp } from "@/lib/rewards";
+import { LEVEL_BOARDS, RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
 export type Screen = "home" | "cup" | "friends" | "awards" | "collection";
@@ -77,6 +77,7 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
   const level = RANKS.indexOf(rank) + 1;
   const upcoming = nextRank(progress.xp);
   const pct = upcoming ? (progress.xp - rank.minXp) * 100 / (upcoming.minXp - rank.minXp) : 100;
+  const reward = LEVEL_BOARDS[level-1];
   const pieces = ["p", "n", "b", "r", "q", "k", "k"] as const;
   const Tag = onClick ? "button" : "section";
   return (
@@ -104,6 +105,8 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
         <b>{upcoming ? (upcoming.minXp - progress.xp) + t(" XP mancanti", " XP to go") : progress.xp + " XP"}</b>
       </div>
       <div className="track"><span style={{ width: `${pct}%` }} /></div>
+      {reward && <div className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
+        {t("Scacchiera", "Board")} · {localName(reward.name,lang)}</div>}
     </Tag>
   );
 }

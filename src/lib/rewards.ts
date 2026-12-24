@@ -42,7 +42,7 @@ export const BADGES: Badge[] = [
   { id: "chest-5", name: "Lucky Lid", detail: "Open 5 daily chests." },
 ];
 
-export type ThemeId = "walnut" | "midnight" | "tournament" | "marble" | "ember" | "aurora";
+export type ThemeId = "royal" | "rose" | "pine" | "iris" | "honey" | "polar" | "walnut" | "midnight" | "tournament" | "marble" | "ember" | "aurora";
 
 export type BoardTheme = {
   id: ThemeId;
@@ -81,5 +81,15 @@ export function nextRank(xp: number) {
 }
 
 export function themeById(id: string) {
-  return THEMES.find((theme) => theme.id === id) ?? THEMES[0];
+  return [...THEMES,...LEVEL_BOARDS].find((theme) => theme.id === id) ?? THEMES[0];
 }
+
+// These are earned by level, independently of the chest pool.
+export const LEVEL_BOARDS: BoardTheme[] = [
+  { id:"royal", name:"Royal Blue", light:"#e7f6ff", dark:"#4672c4", rim:"#254783" },
+  { id:"rose", name:"Rose Garden", light:"#fff1eb", dark:"#b75b76", rim:"#74334e" },
+  { id:"pine", name:"Pine Grove", light:"#e8f7da", dark:"#337966", rim:"#1a493c" },
+  { id:"iris", name:"Iris", light:"#f5ebff", dark:"#8160b4", rim:"#513482" },
+  { id:"honey", name:"Honey", light:"#fff6cf", dark:"#b57832", rim:"#775020" },
+  { id:"polar", name:"Polar Night", light:"#d2fcfc", dark:"#31506d", rim:"#162945" },
+];

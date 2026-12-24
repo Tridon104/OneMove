@@ -1,7 +1,8 @@
 import { compareScores, weekDates, type CupRound } from "./cup";
 import type { Language } from "./language";
 import type { Journal } from "./missions";
-import { BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
+import type { Skills } from "./training";
+import { LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
 import { todayKey, yesterdayKey } from "@/lib/schedule";
 
 export type DailyMark = "first" | "retry" | "miss";
@@ -44,6 +45,8 @@ export type Progress = {
   hanging: number;
   perfectDailies: number;
   seenTutorial: boolean;
+  skills: Skills;
+  haptics: boolean;
   muted: boolean;
   rushesPlayed: number;
 };
@@ -95,6 +98,7 @@ export function defaultProgress(): Progress {
     hanging: 0,
     perfectDailies: 0,
     seenTutorial: false,
+    skills: {}, haptics: true,
     muted: false,
     rushesPlayed: 0,
   };
@@ -125,13 +129,22 @@ export function parseProgress(raw: string): Progress {
     const saved = JSON.parse(raw);
     // Previous builds wrote Italian on every save, even without a language choice.
     const language = saved?.languageChosen && saved.language === "it" ? "it" : "en";
-    return { ...defaultProgress(), ...saved, language } as Progress;
+    return unlockLevels({ ...defaultProgress(), ...saved, language });
   } catch {
     return defaultProgress();
   }
 }
 
+function unlockLevels(progress: Progress) {
+  LEVEL_BOARDS.forEach((board,i) => {
+    if (progress.xp >= RANKS[i+1].minXp && !progress.unlockedThemes.includes(board.id))
+      progress.unlockedThemes.push(board.id);
+  });
+  return progress;
+}
+
 export function saveProgress(progress: Progress) {
+  unlockLevels(progress);
   const data = JSON.stringify(progress);
   try {
     window.localStorage.setItem(KEY, data);

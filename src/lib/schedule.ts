@@ -47,6 +47,8 @@ export function dailyPuzzles(dateKey = todayKey()): Puzzle[] {
   const hanging = shuffle(byTheme("hanging"), random);
   const mates = shuffle(byTheme("mate"), random);
   const forks = shuffle(byTheme("fork"), random);
+  // Keep old links and in-progress games on the original course.
+  if (dateKey >= "2026-12-25") return [hanging[0], hanging[1], mates[0], mates[1], forks[0]];
   return [hanging[0], mates[0], hanging[1], mates[1], forks[0]];
 }
 

@@ -50,3 +50,13 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .mode { text-align:center; justify-content:center; }
   .social { padding:14px; }
 }
+.preview-board { margin-top:12px; display:flex; align-items:center; gap:7px; color:#265979; font-size:14px; font-weight:850; }
+.preview-board i { width:21px; aspect-ratio:1; border-radius:5px; box-shadow:0 0 0 1px #1a304124; }
+.combo-pop { color:#b75405; animation:combo-pop .38s ease-out; }
+@keyframes combo-pop { 45% { transform:scale(1.22) rotate(-5deg); } }
+@media(max-width:940px) {
+  .dashboard .preview-board { margin:0; grid-column:2; font-size:12px; }
+  .dashboard .preview-board i { width:15px; }
+  .dashboard .level { grid-row:1/4; }
+  .dashboard .profile { row-gap:3px; }
+}

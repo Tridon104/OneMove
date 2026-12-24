@@ -3,6 +3,8 @@ export const labels = (language: Language) =>
   (italian: string, english: string) => language === "it" ? italian : english;
 
 const italianNames: Record<string, string> = {
+  "Royal Blue":"Blu reale", "Rose Garden":"Roseto", "Pine Grove":"Pineta",
+  Iris:"Iris", Honey:"Miele", "Polar Night":"Notte polare",
   Pawn: "Pedone", Knight: "Cavallo", Bishop: "Alfiere", Rook: "Torre", Queen: "Regina",
   King: "Re", "Club Master": "Maestro",
   "Quiet Eye": "Occhio attento", "Board Sniper": "Tiratore scelto",

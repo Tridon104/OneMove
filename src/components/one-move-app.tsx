@@ -17,6 +17,7 @@ import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
 import { getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, subscribeProgress, type Progress } from "@/lib/progress";
+import { smartCourse, accuracy } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, startRun, type Run } from "@/lib/session";
@@ -33,6 +34,7 @@ function subscribeDay(refresh: () => void) {
 function Training({ language, start }: { language: Language; start: (puzzles: Run["puzzles"]) => void }) {
   const [side, setSide] = useState<"w" | "b" | "any">("any");
   const t = labels(language);
+  const { skills } = loadProgress();
   const choices = [
     ["hanging", "star", t("Pezzo indifeso", "Undefended piece")],
     ["mate", "crown", t("Matto in una", "Mate in one")],
@@ -44,9 +46,12 @@ function Training({ language, start }: { language: Language; start: (puzzles: Ru
       {(["any", "w", "b"] as const).map((id, i) =>
         <button key={id} aria-pressed={side === id} onClick={() => setSide(id)}>{[t("Misto","Mixed"),t("Bianco","White"),t("Nero","Black")][i]}</button>)}
     </div>
+    <button className="action" onClick={() => start(smartCourse(skills,todayKey(),side))}><Sparkles/>Smart Training · 10</button>
+    <p>{t("Ripassa gli errori e allenati sulle tattiche più difficili per te. Le percentuali indicano i successi al primo colpo.",
+      "Review past mistakes and focus on your weakest tactics. Percentages show first-try accuracy.")}</p>
     {choices.map(([id, icon, name]) =>
       <button key={id} className="action light choice" onClick={() => start(trainingPuzzles(id, side, String(Date.now())))}>
-        <Icon name={icon} />{name}<ChevronRight />
+        <Icon name={icon} />{name} <small>{accuracy(skills,id) === null ? "—" : accuracy(skills,id) + "%"}</small><ChevronRight />
       </button>)}
   </>;
 }
@@ -64,13 +69,13 @@ function Settings({ progress }: { progress: Progress }) {
           {lang.toUpperCase()}
         </button>)}</div>
     </div>
-    {(["muted","reducedMotion"] as const).map(pref => {
+    {(["muted","reducedMotion","haptics"] as const).map(pref => {
       const sound = pref === "muted";
-      const active = !progress[pref];
+      const active = pref === "haptics" ? progress.haptics : !progress[pref];
       return <button key={pref} className="setting" role="switch" aria-checked={active}
-        onClick={() => { saveSettings({ [pref]: active }); if (sound) playSound("hint", active); }}>
+        onClick={() => { saveSettings({ [pref]: pref === "haptics" ? !active : active }); if (sound) playSound("hint", active); }}>
         {sound ? active ? <Volume2 /> : <VolumeX /> : <Sparkles />}
-        {sound ? t("Suoni","Sound") : t("Animazioni", "Animations")}<span className="switch" />
+        {sound ? t("Suoni","Sound") : pref === "haptics" ? t("Vibrazione","Haptics") : t("Animazioni", "Animations")}<span className="switch" />
       </button>;
     })}
     <p>{t("I progressi restano in questo browser. Le sfide e le missioni cambiano a mezzanotte UTC.",

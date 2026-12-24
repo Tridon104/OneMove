@@ -1,3 +1,4 @@
+import { noteAttempt } from "./training";
 import type { Puzzle } from "./puzzles";
 import { applySolve, completeDaily, grantBadge, type Progress, type DailyMark } from "./progress";
 import { recordMission } from "./missions";
@@ -73,6 +74,7 @@ export function commitStep(progress: Progress, run: Run, solved: boolean): Run |
     score: run.score + gain + combo * 10, xp: run.xp + gain,
     lives: run.lives - (solved ? 0 : 1),
   };
+  noteAttempt(progress.skills, puzzle.id, clean, date);
   if (solved) {
     applySolve(progress, puzzle.theme, gain);
     recordMission(progress, date, puzzle.theme, clean);

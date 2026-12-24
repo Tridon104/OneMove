@@ -109,6 +109,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       playSound("bad", progress.muted);
       return;
     }
+    if (progress.haptics) navigator.vibrate?.(12);
     const position = loadPuzzle(puzzle);
     position.move(move);
     const awards = draft.badges.slice(previousBadges);
@@ -166,7 +167,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
         </div>
         <div className="moves">
           <div className={`response ${feedback?.kind ?? (hint ? "hint" : "")}`} role="status" key={`${index}-${feedback?.kind}-${hint}`}>
-            {won ? <b><Check />{t("Ottima mossa!", "Great move!")} <span>+{feedback.gain} XP</span></b> :
+            {won ? <b><Check />{puzzle.theme === "mate" ? t("Scacco matto!", "Checkmate!") : t("Ottima mossa!", "Great move!")} <span>+{feedback.gain} XP</span></b> :
               lost ? <b>{t("La soluzione", "The solution")} <span>−1 <Heart size={16} fill="currentColor" /></span></b> :
               feedback?.kind === "retry" ? <b>{t("Riprova", "Try again")}</b> :
               !feedback && hint > 0 ? <b>{t("Suggerimento", "Hint")} {hint}/2</b> : null}
@@ -185,7 +186,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
             </button>}
           <div className="run-stats">
             <span><Zap fill="#ffb828" color="#f29a17" size={18}/>{run.xp} XP</span>
-            <span>{run.combo > 1 ? `Combo ×${run.combo}` : `${countWins(run)} ${t(countWins(run) === 1 ? "risolto" : "risolti", "solved")}`}</span>
+            <span className={run.combo > 1 ? "combo-pop" : ""} key={run.combo}>{run.combo > 1 ? `Combo ×${run.combo}` : `${countWins(run)} ${t(countWins(run) === 1 ? "risolto" : "risolti", "solved")}`}</span>
             {rush && <span>{t("Punti", "Score")} {run.score}</span>}
           </div>
         </div>

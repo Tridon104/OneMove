@@ -6,7 +6,7 @@ import { ChessPiece } from "./chess-piece";
 import type { Progress } from "@/lib/progress";
 import { labels, localName } from "@/lib/language";
 import { badgeCount, badgeInfo } from "@/lib/achievements";
-import { BADGES, THEMES, TITLES, type BoardTheme } from "@/lib/rewards";
+import { BADGES, LEVEL_BOARDS, RANKS, THEMES, TITLES, type BoardTheme } from "@/lib/rewards";
 import { playSound } from "@/lib/sound";
 import { Medal } from "./art/medal";
 import { Icon } from "./art/icon";
@@ -91,13 +91,13 @@ export function Cabinet({progress, screen, save}: Props) {
   return <div className="cabinet">
     <h1>{t("La tua collezione", "Your collection")}</h1>
     <p>{t("I forzieri sbloccano nuovi colori e titoli. Tocca quelli che hai trovato per usarli.", "Chests unlock new colours and titles. Tap an unlocked item to equip it.")}</p>
-    <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length}</small></h2>
-    <div className="theme-grid">{THEMES.map(theme => {
+    <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length + LEVEL_BOARDS.length}</small></h2>
+    <div className="theme-grid">{[...THEMES, ...LEVEL_BOARDS].map(theme => {
       const locked = !progress.unlockedThemes.includes(theme.id);
       return <button key={theme.id} disabled={locked} aria-pressed={theme.id === progress.activeTheme}
         className="panel board-option" onClick={() => { save({activeTheme: theme.id}); playSound("select",progress.muted); }}>
         <Swatch theme={theme}/>
-        <span>{localName(theme.name,lang)} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}</span>
+        <span>{localName(theme.name,lang)}{locked && LEVEL_BOARDS.includes(theme) && " · " + RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp + " XP"} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}</span>
       </button>;
     })}</div>
     <h2>{t("Titoli", "Titles")} <small>{progress.unlockedTitles.length} / {TITLES.length}</small></h2>
