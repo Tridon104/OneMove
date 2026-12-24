@@ -1,5 +1,6 @@
+import { RATED_CUP_START } from "./schedule";
 import type { Invite } from "./challenge";
-import { clock } from "./cup";
+import { clock, cupPoints } from "./cup";
 import { labels, type Language } from "./language";
 
 async function raster(svg: SVGSVGElement, width: number, height: number) {
@@ -65,6 +66,7 @@ export async function saveScorecard(source: HTMLElement, invite: Invite, languag
   text(cup ? t("Coppa Pico", "Pico Cup") : t("Sfida del giorno", "Daily Five"), 77, 302, 81, "white", 530);
   text(round.hits + "/" + round.marks.length, 65, 531, 226, "#ffe06c", 520);
   text(round.ms ? clock(round.ms) : t("Al primo colpo", "On the first try"), 82, 614, cup ? 66 : 51, "#f5f8ff", 480);
+  if (cup && date >= RATED_CUP_START) text(cupPoints(round.marks) + t(" punti", " points"), 82, 684, 50, "white", 480);
   c.fillStyle = "#1915524d";
   c.beginPath();
   c.ellipse(801, 670, 174, 28, 0, 0, 2 * Math.PI);

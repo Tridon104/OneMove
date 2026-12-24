@@ -1,6 +1,7 @@
+import { compareScores, cupPoints, CUP_TOTAL, scoreMoves } from "../src/lib/cup";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyPuzzles, todayKey } from "../src/lib/schedule";
+import { cupPuzzles, dailyPuzzles, todayKey } from "../src/lib/schedule";
 import { isWinningMove, loadPuzzle, parseMove, solutionMove } from "../src/lib/rules";
 import { coaching } from "../src/lib/coach";
 import { baseXp, commitStep, startRun } from "../src/lib/session";
@@ -66,4 +67,25 @@ test("old duels and rated Daily Five links retain their original courses", () =>
     assert.equal(!!puzzle.tactic, course === 3);
     assert.equal(!!puzzle.rating, !!course);
   }
+});
+
+test("31 Cups add 248 different game positions and use the same weights on the server and client", () => {
+  const seen = new Set(days.flatMap(day => dailyPuzzles(day).map(p => p.fen.split(" ")[0])));
+  for (const day of days) {
+    const course = cupPuzzles(day);
+    assert.equal(course.length, 8);
+    assert.equal(course.filter(p => p.fen.includes(" w ")).length, 4);
+    assert.deepEqual(scoreMoves(day, course.map(p => p.solution)), {hits: 8, points: CUP_TOTAL});
+    for (const [i, puzzle] of course.entries()) {
+      verify(puzzle);
+      if (i) assert.ok(puzzle.rating! > course[i-1].rating!);
+      seen.add(puzzle.fen.split(" ")[0]);
+    }
+  }
+  assert.equal(seen.size, 403);
+  const a = {hits: 1, ms: 10000, marks: [false,false,false,false,false,false,false,true]};
+  const b = {hits: 2, ms: 9000, marks: [true,true,false,false,false,false,false,false]};
+  assert.ok(cupPoints(a.marks) > cupPoints(b.marks));
+  assert.ok(compareScores(a, b, days[0]) > 0);
+  assert.ok(compareScores(a, {...a, ms: 9000}, days[0]) < 0);
 });

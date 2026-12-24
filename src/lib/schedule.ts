@@ -1,3 +1,4 @@
+import { cupBank } from "./cup-bank";
 import { dailyBank } from "./daily-bank";
 import { ratedSet } from "./tactics";
 import { advanced } from "./daily-positions";
@@ -112,7 +113,11 @@ export function orientPuzzle(puzzle: Puzzle, mirror: boolean, switchSides: boole
 const cupCourse: PuzzleTheme[] = ["hanging", "mate", "hanging", "fork", "mate", "hanging", "mate", "fork"];
 export const CUP_SIZE = cupCourse.length;
 
+// Switch at a UTC boundary so existing tickets and shared scores keep their course.
+export const RATED_CUP_START = "2026-12-25";
+
 export function cupPuzzles(date: string) {
+  if (date >= RATED_CUP_START) return ratedSet(cupBank, date, CUP_SIZE);
   const random = mulberry32(hashString("cup:v1:" + date));
   const excluded = new Set(dailyPuzzles(date, 2).map(p => p.id));
   const bank = shuffle(PUZZLES.filter(p => !excluded.has(p.id)), random);

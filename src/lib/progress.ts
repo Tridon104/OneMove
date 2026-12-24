@@ -1,12 +1,12 @@
 import type { PuzzleTheme } from "./puzzles";
-import { compareScores, weekDates, type CupRound } from "./cup";
+import { compareScores, cupPoints, weekDates, type CupRound } from "./cup";
 import type { Language } from "./language";
 import type { Journal } from "./missions";
 import type { Run } from "./session";
 import type { Invite } from "./challenge";
 import type { Skills } from "./training";
 import { LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
-import { todayKey, yesterdayKey } from "@/lib/schedule";
+import { todayKey, yesterdayKey, RATED_CUP_START } from "@/lib/schedule";
 
 export type DailyMark = "first" | "retry" | "miss" | "study";
 
@@ -304,12 +304,15 @@ export function cupCrowns(progress: Progress, date: string) {
 // Reward improvements only. Playing the same course again never multiplies XP.
 export function recordCup(progress: Progress, date: string, round: CupRound) {
   const best = progress.cup[date];
-  const improved = !best || compareScores(round, best) > 0;
+  const improved = !best || compareScores(round, best, date) > 0;
   const before = cupCrowns(progress, date);
   if (improved) progress.cup[date] = round;
   const crowns = cupCrowns(progress, date);
   const bonus = before < 3 && crowns >= 3;
-  const xp = 5 * Math.max(0, round.hits - (best?.hits ?? 0)) + (bonus ? 120 : 0);
+  const gain = date >= RATED_CUP_START
+    ? (cupPoints(round.marks) - cupPoints(best?.marks ?? [])) / 2
+    : 5 * (round.hits - (best?.hits ?? 0));
+  const xp = Math.max(0, gain) + (bonus ? 120 : 0);
   progress.xp += xp;
   progress.bestCup = Math.max(progress.bestCup, round.hits);
   progress.bestCupWeek = Math.max(progress.bestCupWeek, crowns);

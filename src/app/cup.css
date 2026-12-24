@@ -180,3 +180,6 @@
 .cup-errors { background:#fff3ec; color:#8d3c26; padding:12px 16px; border-radius:16px; }
 .cup-errors summary { font-weight:900; cursor:pointer; }
 .cup-errors p { margin-top:8px; line-height:1.35; }
+.cup-lines { padding:12px 16px; background:#f3f1ff; color:#5145a6; border-radius:16px; font-weight:900; }
+.cup-lines summary { cursor:pointer; }
+.cup-lines button { display:flex; width:100%; align-items:center; justify-content:space-between; min-height:44px; border-bottom:1px solid #dedaf7; }

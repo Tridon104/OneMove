@@ -1,6 +1,6 @@
-import { CUP_MAX_MS, clock, type CupRound } from "./cup";
+import { CUP_MAX_MS, cupPoints, clock, type CupRound } from "./cup";
 import { labels, type Language } from "./language";
-import { CUP_SIZE } from "./schedule";
+import { CUP_SIZE, RATED_CUP_START } from "./schedule";
 
 export type Invite = { course?:2 | 3; kind: "daily" | "cup"; date: string; round: CupRound };
 
@@ -35,7 +35,8 @@ export function challengeText(invite: Invite, language: Language, base: string) 
   const cup = kind === "cup";
   const grid = round.marks.map(hit => hit ? "🟩" : cup ? "⬜" : "🟨").join("");
   const name = cup ? t("Coppa Pico", "Pico Cup") : t("Sfida del giorno", "Daily Five");
-  const score = round.hits + "/" + round.marks.length;
+  const score = round.hits + "/" + round.marks.length +
+    (cup && date >= RATED_CUP_START ? " · " + cupPoints(round.marks) + t(" pt", " pts") : "");
   const result = round.ms ? score + " · " + clock(round.ms) : score + t(" al primo colpo", " first try");
   return ["OneMove · " + name + " · " + date, grid, result,
     t("Stesse posizioni. Riesci a battermi?", "Same boards. Can you beat me?"), base + inviteCode(invite)].join("\n");

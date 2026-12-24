@@ -27,8 +27,8 @@ test("the cup changes daily, excludes Daily Five and accepts only legal moves or
   assert.deepEqual(cupPuzzles(date), course);
   assert.notDeepEqual(course, cupPuzzles("2026-12-24"));
   assert.equal(new Set([...course, ...dailyPuzzles(date)].map(p => p.id)).size, CUP_SIZE + 5);
-  assert.equal(scoreMoves(date, answers()), CUP_SIZE);
-  assert.equal(scoreMoves(date, ["-", ...answers().slice(1)]), CUP_SIZE - 1);
+  assert.equal(scoreMoves(date, answers())?.hits, CUP_SIZE);
+  assert.equal(scoreMoves(date, ["-", ...answers().slice(1)])?.hits, CUP_SIZE - 1);
   for (const invalid of [[], {score: 8}, ["e2e2", ...answers().slice(1)], ["bad", ...answers().slice(1)]]) {
     assert.equal(scoreMoves(date, invalid), null);
   }
@@ -85,7 +85,7 @@ test("the weekly crown counts distinct days, pays once and works for private pla
   recordCup(progress,"2026-12-24",result);
   const third = recordCup(progress,"2026-12-25",result);
   assert.deepEqual(third.badges, ["cup-week"]);
-  assert.equal(third.xp,140);
+  assert.equal(third.xp,120 + (8 + 10 + 12 + 14) / 2);
   assert.equal(recordCup(progress,"2026-12-25",result).xp, 0);
   assert.equal(cupCrowns(progress,"2026-12-28"), 0);
   assert.deepEqual(recordCup(progress,date,{hits:8,ms:42000,marks:Array(8).fill(true)}).badges, ["cup-eight"]);
@@ -155,4 +155,28 @@ test("sample rankings rotate every UTC day with distinct names and ordered score
       (row.hits === rows[j-1].hits && row.ms > rows[j-1].ms)));
     previous = names;
   }
+});
+
+test("the server ranks a hard solve above two easy solves and keeps legacy totals comparable", async t => {
+  const db = createClient({ url: "file::memory:" });
+  t.after(() => db.close());
+  const store = await new CupStore(db).initialize();
+  const day = "2026-12-25";
+  const start = Date.parse(day + "T12:00Z");
+  await db.execute({sql: "INSERT INTO cup_best VALUES (?, ?, 2, 10000)", args: [date, alice]});
+  const all = answers(day);
+  for (const [player, moves, points, hits, ms] of [
+    [alice, all.map((m,i) => i < 2 ? m : "-"), 18, 2, 10000],
+    [bob, all.map((m,i) => i === 7 ? m : "-"), 22, 1, 15000],
+  ] as const) {
+    const ticket = await store.start(player, start);
+    const result = await store.finish(player, ticket!.id, moves, start + ms);
+    assert.deepEqual(result, {hits, ms, points});
+    assert.equal(await store.finish(player, ticket!.id, all, start + ms), null);
+  }
+  const board = await store.table(bob, day);
+  assert.deepEqual(board.today.rows.map(r => [r.points, r.hits]), [[22,1],[18,2]]);
+  assert.ok(board.today.rows[0].mine);
+  assert.deepEqual(board.week.rows.map(r => r.points), [48,22]);
+  assert.deepEqual(board.season.rows.map(r => r.points), [48,22]);
 });

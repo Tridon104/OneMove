@@ -1,7 +1,8 @@
+import { RATED_CUP_START } from "@/lib/schedule";
 import { useState } from "react";
 import { Check, Globe2, RefreshCw, Users } from "lucide-react";
 import { Icon } from "./art/icon";
-import { clock, exampleRankings, weekDates, type CupTable } from "@/lib/cup";
+import { CUP_TOTAL, clock, exampleRankings, weekDates, type CupTable } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
 import { cupCrowns, type Progress } from "@/lib/progress";
 
@@ -38,10 +39,13 @@ export function Leaderboard({ table, language, refresh, pending }: {
   const examples = table && period !== "friends" && board?.total === 0 ? exampleRankings(table.date) : null;
   const rows = examples ?? board?.rows;
   const mine = board?.rows.find(r => r.mine);
-  const hits = table?.week.rows.find(r => r.mine)?.hits ?? 0;
+  const rated = !!table && table.date >= RATED_CUP_START;
+  const weekly = table?.week.rows.find(r => r.mine);
+  const points = (rated ? weekly?.points : weekly?.hits) ?? 0;
+  const divisionSize = rated ? CUP_TOTAL : 8;
   const divisions = [t("Bronzo","Bronze"),t("Argento","Silver"),t("Oro","Gold"),t("Platino","Platinum"),
     t("Diamante","Diamond"),t("Maestro","Master"),t("Grande maestro","Grandmaster")];
-  const level = Math.min(6, Math.floor(hits / 8));
+  const level = Math.min(6, Math.floor(points / divisionSize));
   return <section className="panel standings" id="cup-rankings" tabIndex={-1} aria-labelledby="cup-ranking-label">
     <div className="cup-section-title">
       <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
@@ -53,8 +57,8 @@ export function Leaderboard({ table, language, refresh, pending }: {
       <button aria-pressed={period === "season"} onClick={() => setPeriod("season")}>{t("Mese","Month")}</button>
       {table?.friends && <button aria-pressed={period === "friends"} onClick={() => setPeriod("friends")}>{t("Amici","Friends")}</button>}
     </div>
-    {table && <p className="division">{divisions[level]} · {hits} {t("punti settimanali","weekly points")}
-      {level < 6 && " · " + ((level+1)*8-hits) + " → " + divisions[level+1]}</p>}
+    {table && <p className="division">{divisions[level]} · {points} {t("punti settimanali","weekly points")}
+      {level < 6 && " · " + ((level+1)*divisionSize-points) + " → " + divisions[level+1]}</p>}
     {mine && board && board.total >= 30 && <p>Top {Math.ceil(100*mine.rank/board.total)}%</p>}
     <p>{period === "today" ? t("Conta il primo tentativo ufficiale. A parità di punti vince il tempo più basso.",
       "Your first ranked attempt counts. Faster time breaks a tie.") :
@@ -71,7 +75,7 @@ export function Leaderboard({ table, language, refresh, pending }: {
             <div>{row.mine && <b>{t("Tu","You")} · </b>}{row.name}
               <small>{period === "week" && row.days + t(" gg · ","d · ")}{clock(row.ms)}</small>
             </div>
-            <strong>{row.hits}{period === "today" && <small>/8</small>}</strong>
+            <strong>{rated ? row.points : row.hits}{rated ? <small> {t("pt","pts")}</small> : period === "today" && <small>/8</small>}</strong>
           </li>
         ))}
       </ol>

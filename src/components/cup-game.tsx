@@ -7,9 +7,9 @@ import { Pico } from "./art/pico";
 import { Modal } from "./modal";
 import { labels } from "@/lib/language";
 import { coaching } from "@/lib/coach";
-import { isWinningMove, loadPuzzle, sideToMove, type MoveAttempt } from "@/lib/rules";
+import { isWinningMove, loadPuzzle, parseMove, sideToMove, type MoveAttempt } from "@/lib/rules";
 import { playSound } from "@/lib/sound";
-import { CUP_ADVANCE_MS, clock, type CupRound, type CupTicket } from "@/lib/cup";
+import { CUP_ADVANCE_MS, CUP_POINTS, cupPoints, clock, type CupRound, type CupTicket } from "@/lib/cup";
 import { cupPuzzles, CUP_SIZE } from "@/lib/schedule";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 
@@ -134,12 +134,13 @@ export function CupGame({ start, progress, leave, finish }: {
           <div className={`your-side ${side}`}><ChessPiece type="p" color={side} />
             {side === "w" ? t("Giochi con il Bianco", "You play White") : t("Giochi con il Nero", "You play Black")}
           </div>
+          {puzzle.tactic && <span className="rating">{puzzle.rating} · {CUP_POINTS[index]} {t("pt","pts")}</span>}
           <h1>{coach.objective}</h1>
         </div>
       </div>
       <div className="play-board">
         <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
-          selected={selected} lastMove={feedback?.move ?? null}
+          selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)}
           themeId={progress.activeTheme} shake={feedback?.hit === false} flash={feedback?.hit}
           locked={!!feedback} onSquare={onSquare}/>
       </div>
@@ -152,6 +153,8 @@ export function CupGame({ start, progress, leave, finish }: {
           {feedback ? last ? t("Arrivo!", "Finish!") :
             feedback.hit ? t("Ottima mossa!", "Great move!") : t("Rivedila alla fine", "Review it at the end") :
             invalid ? t("Scegli una mossa legale.", "Choose a legal move.") :
+            puzzle.tactic ? <>{cupPoints(marks)} {t("punti", "points")}
+              {start.target && <> · <Flag size={17}/>{cupPoints(start.target.marks)} · {clock(start.target.ms)}</>}</> :
             start.target ? <><Flag size={17}/>{start.target.hits}/8 · {clock(start.target.ms)}</> :
             t("Una mossa per posizione. Senza aiuti.", "One move per board. No hints.")}
         </div>

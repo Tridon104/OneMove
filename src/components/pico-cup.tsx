@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronDown, Globe2, Target, Timer, Trophy } from "lucide-react";
 import { Modal } from "./modal";
+import { SolutionLine } from "./solution-line";
+import { idea } from "@/lib/tactics";
 import { explainMiss } from "@/lib/coach";
 import { isWinningMove } from "@/lib/rules";
 import { validUsername } from "@/lib/cup";
@@ -13,8 +15,8 @@ import { dayLabel } from "./home";
 import { badgeInfo } from "@/lib/achievements";
 import { labels } from "@/lib/language";
 import { loadProgress, recordCup, saveProgress, type Progress } from "@/lib/progress";
-import { todayKey, cupPuzzles } from "@/lib/schedule";
-import { CUP_ADVANCE_MS, clock, compareScores, type CupRound, type CupScore, type CupTable, type CupTicket } from "@/lib/cup";
+import { todayKey, cupPuzzles, RATED_CUP_START } from "@/lib/schedule";
+import { CUP_ADVANCE_MS, CUP_POINTS, CUP_TOTAL, cupPoints, clock, compareScores, type CupRound, type CupScore, type CupTable, type CupTicket } from "@/lib/cup";
 import type { Invite } from "@/lib/challenge";
 import type { Puzzle } from "@/lib/puzzles";
 import { measure, firstStart } from "@/lib/metrics";
@@ -67,7 +69,11 @@ function CupResult({ finish, progress, review, close, error, rank }: {
   const { round, start, posted, rewards } = finish;
   const t = labels(progress.language);
   const target = start.target;
-  const diff = target ? compareScores(round, target) : 0;
+  const diff = target ? compareScores(round, target, start.date) : 0;
+  const rated = start.date >= RATED_CUP_START;
+  const [replay, setReplay] = useState<number>();
+  const course = cupPuzzles(start.date);
+  const puzzle = replay === undefined ? undefined : course[replay];
   const title = start.friend ? diff === 0 ? t("Pareggio!", "It’s a tie!") :
     diff > 0 ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins") :
     round.hits === 8 ? t("Otto su otto!", "Perfect eight!") :
@@ -88,6 +94,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
     </div>
     <div className="cup-recap">
       <div className="cup-gains" role="status">
+        {rated && <span>{cupPoints(round.marks)} / {CUP_TOTAL} {t("punti", "points")}</span>}
         {rewards && rewards.xp > 0 && <span>+{rewards.xp} XP</span>}
         {posted && rank && <button className="my-place" onClick={showRankings}>
           <Globe2 size={16}/> {t("Oggi", "Today")} #{rank}<ChevronDown size={16}/>
@@ -102,7 +109,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
       <ShareChallenge language={progress.language} invite={{kind:"cup", date:start.date, round}}/>
       {finish.moves.some((move, i) => move !== "-" && !round.marks[i]) && <details className="cup-errors">
         <summary>{t("Perché ho sbagliato?", "Why did I miss?")}</summary>
-        {cupPuzzles(start.date).map((puzzle, i) => {
+        {course.map((puzzle, i) => {
           const move = finish.moves[i];
           if (round.marks[i] || move === "-") return null;
           const from = move.slice(0, 2), to = move.slice(2);
@@ -115,6 +122,17 @@ function CupResult({ finish, progress, review, close, error, rank }: {
       {round.hits < 8 && <button className="plain-btn cup-review" onClick={review}>
         <Target size={19}/>{t("Riprova in allenamento", "Retry in practice")} · {8 - round.hits}
       </button>}
+      {rated && <details className="cup-lines">
+        <summary>{t("Esplora le soluzioni", "Explore solutions")}</summary>
+        {course.map((p, i) => <button key={p.id} onClick={() => setReplay(i)}>
+          <b>#{i + 1} · {p.rating}</b><span>{round.marks[i] ? "+" + CUP_POINTS[i] : "0"} {t("pt","pts")}</span>
+        </button>)}
+      </details>}
+      {puzzle?.tactic && replay !== undefined && <Modal title={t("Soluzione", "Solution") + " · " + (replay + 1)}
+        onClose={() => setReplay(undefined)} closeLabel={t("Chiudi", "Close")}>
+        <SolutionLine puzzle={puzzle} progress={progress}/>
+        <p>{idea(puzzle.tactic.motif, progress.language)}</p>
+      </Modal>}
       <button className="plain-btn" onClick={close}>{t("Torna alla Coppa", "Back to the Cup")}</button>
     </div>
   </section>;
@@ -129,6 +147,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
   const [error, setError] = useState("");
   const date = opponent?.date ?? today;
   const archive = date !== today;
+  const rated = date >= RATED_CUP_START;
   const best = progress.cup[date];
   const t = labels(progress.language);
 
@@ -190,7 +209,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
       ticket ? cupApi<CupScore>({ action: "finish", id: ticket.id, moves }).catch(() => null) : null,
       new Promise(resolve => setTimeout(resolve, CUP_ADVANCE_MS)),
     ]);
-    const posted = !!remote && remote.hits === local.hits && Number.isFinite(remote.ms);
+    const posted = !!remote && remote.hits === local.hits && (!rated || remote.points === cupPoints(local.marks)) && Number.isFinite(remote.ms);
     const round = posted ? { ...local, ms: remote.ms } : local;
     const draft = loadProgress();
     const rewards = game.date === todayKey() ? recordCup(draft, game.date, round) : undefined;
@@ -237,14 +256,16 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
             <div className="cup-controls">
               {opponent && <div className="challenge-ribbon"><Target size={38}/>
                 <div><small>{t("Batti il tuo amico", "Beat your friend")}</small>
-                  <strong>{opponent.round.hits}/8 · {clock(opponent.round.ms)}</strong></div>
+                  <strong>{rated ? cupPoints(opponent.round.marks) + t(" pt"," pts") : opponent.round.hits + "/8"} · {clock(opponent.round.ms)}</strong></div>
               </div>}
               {archive && <p>{t("Questa Coppa è terminata.", "This Cup has ended.")}</p>}
               {best && !opponent && <div className="cup-personal">
                 <b>{t("Il tuo record di oggi","Your best today")}</b>
-                <span>{best.hits}/8 · {clock(best.ms)}</span>
+                <span>{rated ? cupPoints(best.marks) + t(" pt"," pts") : best.hits + "/8"} · {clock(best.ms)}</span>
               </div>}
-              <p>{t("Niente aiuti. Dopo ogni mossa passi subito alla prossima posizione. Vince chi risolve più puzzle, poi conta il tempo.",
+              <p>{rated ? t("Dal primo all’ultimo puzzle, ogni soluzione vale da 8 a 22 punti. Vince chi fa più punti su 120. A parità vince il più veloce. Puoi rivedere le varianti a fine gara.",
+                "Each solve earns 8 to 22 points as difficulty rises. Most points out of 120 wins. Time breaks ties. Review the lines after the round.") :
+                t("Niente aiuti. Dopo ogni mossa passi subito alla prossima posizione. Vince chi risolve più puzzle, poi conta il tempo.",
                 "No hints. Each move takes you straight to the next board. Most solves wins, then fastest time.")}</p>
               {error && <p role="alert">{error}</p>}
               {!archive && !table?.played && table !== null && <>
