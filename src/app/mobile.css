@@ -117,7 +117,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .crest { flex:none; position:relative; width:68px; aspect-ratio:1; }
 .crest svg:first-child { width:100%; }
 .crest svg:nth-child(2) { position:absolute; width:62%; top:13%; left:19%; }
-.crest b { position:absolute; bottom:-2%; left:50%; transform:translateX(-50%); background:#263765; color:white; border:2px solid #ffdc72; border-radius:12px; min-width:46%; text-align:center; font:600 13px/1.1 var(--display); padding:0 3px; }
+.crest b { position:absolute; bottom:-2%; left:50%; transform:translateX(-50%); background:#263765; color:white; border:2px solid #ffdc72; border-radius:12px; min-width:46%; width:max-content; white-space:nowrap; text-align:center; font:600 13px/1.1 var(--display); padding:0 3px; }
 .rank-list .crest { width:46px; }
 .level .pinned-name .medal { width:24px; vertical-align:middle; margin-right:6px; }
 .dashboard .level .crest { width:62px; }
