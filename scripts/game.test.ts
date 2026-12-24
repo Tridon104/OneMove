@@ -114,3 +114,12 @@ test("review prioritises due errors once, respects colour and unlocks boards on 
   assert.equal(skills[puzzle.id].interval,2);
   assert.deepEqual(dailyPuzzles("2026-12-25").map(p=>p.difficulty),[1,1,2,2,3]);
 });
+
+import { RANKS, rankForXp, nextRank } from "../src/lib/rewards";
+test("all OneMove ranks have increasing thresholds and a reachable final tier",()=>{
+  assert.equal(RANKS.length,24);
+  for(const [i,rank] of RANKS.entries()){
+    assert.equal(rankForXp(rank.minXp),rank);
+    assert.equal(nextRank(rank.minXp),RANKS[i+1]??null);
+  }
+});

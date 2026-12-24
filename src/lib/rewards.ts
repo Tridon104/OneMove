@@ -12,6 +12,23 @@ export const RANKS: Rank[] = [
   { id: "queen", title: "Queen", minXp: 1100 },
   { id: "king", title: "King", minXp: 1700 },
   { id: "master", title: "Club Master", minXp: 2500 },
+  { id: "arena-master", title: "Arena Master", minXp: 3500 },
+  { id: "elite-master", title: "Elite Master", minXp: 4800 },
+  { id: "crown-master", title: "Crown Master", minXp: 6400 },
+  { id: "grandmaster", title: "Grandmaster", minXp: 8300 },
+  { id: "ruby-guard", title: "Ruby Guard", minXp: 10500 },
+  { id: "sapphire-guard", title: "Sapphire Guard", minXp: 13000 },
+  { id: "emerald-guard", title: "Emerald Guard", minXp: 16000 },
+  { id: "diamond-guard", title: "Diamond Guard", minXp: 19500 },
+  { id: "royal-champion", title: "Royal Champion", minXp: 23500 },
+  { id: "star-champion", title: "Star Champion", minXp: 28000 },
+  { id: "solar-champion", title: "Solar Champion", minXp: 33000 },
+  { id: "celestial", title: "Celestial", minXp: 39000 },
+  { id: "titan", title: "Titan", minXp: 46000 },
+  { id: "mythic", title: "Mythic", minXp: 54000 },
+  { id: "legend", title: "Legend", minXp: 63000 },
+  { id: "immortal", title: "Immortal", minXp: 75000 },
+  { id: "onemove-icon", title: "OneMove Icon", minXp: 90000 },
 ];
 
 export type Badge = {

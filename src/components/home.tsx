@@ -1,3 +1,4 @@
+import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
 import { useState, useEffect } from "react";
 import type { CupTable } from "@/lib/cup";
@@ -71,7 +72,8 @@ export function Header({ progress, screen, navigate, settings }: {
   );
 }
 
-export function Profile({ progress, onClick }: { progress: Progress; onClick?: () => void }) {
+export function Profile({ progress, compact = false }: { progress: Progress; compact?: boolean }) {
+  const [open,setOpen] = useState(false);
   const lang = progress.language;
   const t = labels(lang);
   const rank = rankForXp(progress.xp);
@@ -80,9 +82,11 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
   const pct = upcoming ? (progress.xp - rank.minXp) * 100 / (upcoming.minXp - rank.minXp) : 100;
   const reward = LEVEL_BOARDS[level-1];
   const pieces = ["p", "n", "b", "r", "q", "k", "k"] as const;
-  const Tag = onClick ? "button" : "section";
+
   return (
-    <Tag className="panel profile" onClick={onClick}>
+    <>
+    <button className={"panel profile" + (compact ? "" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
+      {!compact && <div className="pass-top"><span>ONEMOVE ✦ {t("RANGO","RANK")}</span><b>{progress.username ?? t("Giocatore","Player")}</b></div>}
       <div className="level">
         {progress.featured ? <Medal id={progress.featured} /> : <div className="shield">
           <svg viewBox="0 0 84 90" aria-hidden="true">
@@ -91,7 +95,7 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
             <path d="M42 10L73 21V42Q72 60 42 73Q12 60 11 42V21Z" fill="#368df1"/>
             <path d="M42 10L11 21V42Q12 60 42 73Z" fill="#45b5ff"/>
           </svg>
-          <ChessPiece type={pieces[level - 1]} color="w" />
+          <ChessPiece type={pieces[Math.min(level - 1,6)]} color="w" />
         </div>}
         <div>
           <small>{t("Livello", "Level")} {level}</small>
@@ -99,7 +103,7 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
           <p>{localName(progress.activeTitle, lang)}</p>
           {progress.featured && <p className="pinned-name">{badgeInfo(progress.featured,lang).name}</p>}
         </div>
-        {onClick && <ChevronRight className="profile-link" />}
+        <ChevronRight className="profile-link" />
       </div>
       <div className="xp-line">
         <span>{upcoming ? localName(upcoming.title, lang) : t("Livello massimo", "Max level")}</span>
@@ -108,7 +112,10 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
       <div className="track"><span style={{ width: `${pct}%` }} /></div>
       {reward && <div className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
         {t("Scacchiera", "Board")} · {localName(reward.name,lang)}</div>}
-    </Tag>
+      {!compact && <div className="pass-foot"><b>{progress.xp.toLocaleString(lang)} XP</b>{t("Tutti i livelli","All levels")} →</div>}
+    </button>
+    {open && <RankLadder progress={progress} close={()=>setOpen(false)}/>}
+    </>
   );
 }
 
@@ -225,7 +232,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, training,
         <button className="archive" onClick={archive}><CalendarDays size={20}/>{t("Archivio sfide", "Daily archive")}<ChevronRight size={18}/></button>
       </div>
       <aside>
-        <Profile progress={progress} onClick={profile} />
+        <Profile progress={progress} compact />
         <Missions progress={progress} date={date} claim={claim} />
         <button className="panel month-goal" onClick={profile}>
           <Icon name="trophy"/><span>{t("Trofeo del mese","Monthly trophy")}
