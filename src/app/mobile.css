@@ -208,3 +208,56 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .route small { font-size:10px; }
   .stats [data-stat] { padding:10px; }
 }
+
+/* The lesson takes the full viewport. Keep the diagram still between moves. */
+.modal:has(.study) {
+  --head:calc(58px + env(safe-area-inset-top));
+  --end:max(10px,env(safe-area-inset-bottom));
+  inset:0; translate:none; width:100%; height:100dvh; max-height:none;
+  padding:0 0 var(--end); border-radius:0; box-shadow:none; animation:none;
+  grid-template-rows:var(--head) 1fr; grid-template-columns:minmax(0,1fr);
+  gap:0; background:#f3f8fc; overscroll-behavior:contain;
+}
+.modal:has(.study) h2 {
+  padding:env(safe-area-inset-top) 50px 0; display:grid; place-items:center;
+  text-align:center; font-size:clamp(16px,4.6vw,22px); background:white;
+}
+.modal:has(.study) .modal-x,.exit-study {
+  position:absolute; top:calc(7px + env(safe-area-inset-top)); width:44px; height:44px;
+  display:grid; place-items:center; background:none; box-shadow:none; border:none; color:#48647e;
+}
+.exit-study { left:max(4px,env(safe-area-inset-left)); }
+.modal:has(.study) .modal-x { right:max(4px,env(safe-area-inset-right)); }
+.exercise.study {
+  display:grid; grid-template-rows:auto auto 1fr; align-content:start;
+  width:100%; justify-items:center; gap:0;
+}
+.study-meter { display:flex; align-items:center; gap:12px; padding:8px 14px; width:min(100%,660px); font-size:14px; }
+.study-meter b { white-space:nowrap; }
+.study-meter .track { height:10px; background:#d9e6ef; }
+.study-board { width:min(100%,max(320px,100dvh - 265px),800px); align-self:center; }
+.study-board > [role=group] { max-width:none; border-radius:0; border-width:0; box-shadow:0 4px #20395722; }
+.study-coach { display:flex; flex-direction:column; width:min(100%,660px); gap:8px; padding:14px 14px 6px; }
+.study-coach > div:first-child { flex:1; }
+.study-coach strong { font:620 19px/1.2 var(--display); }
+.study-coach p { color:#304c68; font-size:clamp(15px,4vw,18px); font-weight:700; margin-top:4px; }
+.study-coach .action { margin:0; padding:6px; min-height:46px; }
+.study-controls { display:grid; grid-template-columns:48px 48px 1fr; gap:10px; }
+.study .choose-piece { grid-template-columns:repeat(5,1fr); align-self:center; width:min(100%,360px); color:white; }
+.study .choose-piece button:last-child svg { width:55%; margin:auto; }
+@media (min-aspect-ratio: 6/5) and (min-width:600px) {
+  .exercise.study { grid-template-columns:auto minmax(0,440px); grid-template-rows:auto 1fr; justify-content:center; padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right)); gap:0 12px; }
+  .study-board { grid-row:1/3; width:min(57vw,100dvh - var(--head) - var(--end)); }
+  .study-coach { align-self:center; padding-top:5px; }
+  .study-coach > div:first-child { min-height:min(148px,30dvh); }
+}
+@media (max-height:680px) {
+  .study-coach { padding:9px 10px 4px; gap:6px; }
+  .study-coach p { font-size:14px; line-height:1.26; }
+  .study-coach strong { font-size:16px; }
+  .study-meter { padding-block:5px; }
+}
+.variation { display:flex; gap:6px; flex-wrap:wrap; }
+.variation button { background:#e2eef9; border-radius:11px; color:#215781; font-weight:850; font-size:14px; padding:7px 10px; }
+.variation button:hover,.variation button:focus-visible { background:#ccf7ec; color:#006451; }
+.study .review-label { color:#52697d; margin-top:7px; font-size:14px; }

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
+import { cues } from "../src/lib/study-coach";
 import { course, steps } from "../src/lib/course";
 import { chapters } from "../src/lib/lessons";
 
@@ -36,4 +37,16 @@ test("Saavedra's queen allows stalemate while a rook leaves an escape square", (
     board.move({from:"c8", to:"c4"});
     assert.equal(board.isStalemate(), piece === "q");
   }
+});
+
+
+test("every lesson has multiple decisions and bilingual coaching at every turn", () => {
+  for (const study of studies) {
+    const line = steps(study);
+    assert.ok(line.length >= 2, study.id);
+    assert.equal(cues[study.id]?.length, line.length, study.id);
+    for(const cue of cues[study.id]) assert.ok(cue.every(text=>text.trim().length > 15));
+    for (const step of line) assert.ok(!new Chess(step.fen).isGameOver(), study.id);
+  }
+  assert.equal(studies.find(s=>s.id==="italian")?.line,"e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O");
 });

@@ -8,6 +8,7 @@ import { ChessBoard } from "./chess-board";
 import { Modal } from "./modal";
 
 import { course, steps, type Study } from "@/lib/course";
+import { cues } from "@/lib/study-coach";
 import { ChessPiece } from "./chess-piece";
 
 export function Exercise({position,goal,tip,progress,complete,next,nextLabel}:{
@@ -55,6 +56,8 @@ function StudyBoard({lesson,progress,complete,next,nextLabel}:{
   const t = labels(progress.language);
   const line = useMemo(()=>steps(lesson),[lesson]);
   const [index,setIndex] = useState(0);
+  const [theory,setTheory] = useState(true);
+  const [recall,setRecall] = useState(false);
   const [selected,select] = useState<string|null>(null);
   const [hint,show] = useState(false);
   const [message,setMessage] = useState("");
@@ -82,7 +85,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel}:{
     if (!reply) complete();
   }
   function move(square:string,from=selected) {
-    if (played || promoting) return;
+    if (played || promoting || theory) return;
     setMessage("");
     if (chess.get(square as Square)?.color === orientation) {
       select(square === selected ? null : square);
@@ -99,17 +102,47 @@ function StudyBoard({lesson,progress,complete,next,nextLabel}:{
         : t("Mossa non consentita. Riprova.","Illegal move. Try again."));
     }
   }
+  function revisit(n:number) {
+    setIndex(n);
+    setPlayed(false);
+    select(null);
+    setMessage("");
+    promote(false);
+    show(false);
+    setTheory(false);
+  }
+  const notation = (san:string)=>progress.language==="it"
+    ? san.replace(/[KQRBN]/g,p=>"RDTAC"["KQRBN".indexOf(p)])
+    : san;
+  const side = orientation==="w"?t("Bianco","White"):t("Nero","Black");
+  const intro = lesson.id==="italian"
+    ? t("Nell’Italiana il Bianco occupa il centro, sviluppa cavallo e alfiere e prepara l’arrocco. L’alfiere punta su f7. In questa variante prepari d4 con calma, senza lasciare e4 indifeso.",
+        "In the Italian Game, White takes the centre, develops a knight and bishop and prepares to castle. The bishop targets f7. In this quiet line you prepare d4 without leaving e4 unprotected.")
+    : t(...lesson.tip);
+  const summary = lesson.id==="italian"
+    ? t("Hai giocato il Giuoco Pianissimo. Con c3 hai preparato d4, con d3 hai difeso e4. Ora che il re è al sicuro puoi preparare Te1 e d4.",
+        "You played the Giuoco Pianissimo. Your c3 prepares d4 and d3 protects e4. With the king safe you can work towards Re1 and d4.")
+    : t(...lesson.tip);
   return <div className="exercise study">
-    <strong aria-live="polite">{finished ? t("Lezione completata!","Lesson complete!") :
-      played ? t("Ottima mossa!","Great move!") : <>
-        {orientation==="w"?t("Bianco","White"):t("Nero","Black")} · {index+1}/{line.length}
-        {previous && " · "+t("Risposta","Reply")+" "+previous.san}
-      </>}</strong>
-    <p>{finished?t(...lesson.tip):t(...lesson.goal)}</p>
-    <ChessBoard language={progress.language} fen={played?after:fen} orientation={orientation}
-      selected={selected} lastMove={played?answer:previous??null} hint={hint?answer:null}
-      themeId={progress.activeTheme} locked={played||promoting} flash={played} onSquare={move}/>
-    {message && <small role="status">{message}</small>}
+    <div className="study-meter">
+      <strong>{side}</strong>
+      <div className="track"><span style={{width:((index+Number(played))/line.length*100)+"%"}}/></div>
+      <b>{theory?line.length+t(" mosse"," moves"):(index+1)+" / "+line.length}</b>
+    </div>
+    <div className="study-board">
+      <ChessBoard language={progress.language} fen={played?after:fen} orientation={orientation}
+        selected={selected} lastMove={played?answer:previous??null} hint={hint&&!theory?answer:null}
+        themeId={progress.activeTheme} locked={played||promoting||theory} flash={played} onSquare={move}/>
+    </div>
+    <div className="study-coach">
+      <div aria-live="polite">
+        <strong>{finished?t("Lezione completata!","Lesson complete!"):theory?t("L’idea","The idea"):
+          played?notation(answer.san)+" · "+t("Ottima mossa!","Great move!"):
+          promoting?t("Scegli il pezzo","Choose a piece"):
+          previous?notation(line[index-1].answer.san)+"  ·  "+t("Risposta","Reply")+" "+notation(previous.san):t("Tocca a te","Your move")}</strong>
+        <p>{finished?summary:theory?intro:recall&&!hint?t("Ricostruisci la variante a memoria.","Reconstruct the line from memory."):t(...cues[lesson.id][index])}</p>
+        {message && !theory && <small role="status">{message}</small>}
+      </div>
     {promoting && <div className="choose-piece">
       {(["q","r","b","n"] as const).map((piece,i)=>
         <button key={piece} data-promo={piece} aria-label={t(["Donna","Torre","Alfiere","Cavallo"][i],["Queen","Rook","Bishop","Knight"][i])}
@@ -119,16 +152,31 @@ function StudyBoard({lesson,progress,complete,next,nextLabel}:{
               ? t("…Tc4+ e Dxc4 porta allo stallo. Lascia libera a2.","…Rc4+ and Qxc4 is stalemate. Leave a2 free.")
               : t("Prova un altro pezzo.","Try another piece."));
           }}><ChessPiece type={piece} color={orientation}/></button>)}
+      <button aria-label={t("Aiuto","Hint")} onClick={()=>setMessage(notation(answer.san))}><Lightbulb/></button>
     </div>}
     {finished ? <>
       <button className="action" onClick={next}>{nextLabel}<ChevronRight/></button>
+      <b className="review-label">{t("Tocca una mossa per ripartire da lì","Tap a move to replay from there")}</b>
+      <div className="variation" aria-label={t("Riparti da una mossa","Replay from a move")}>
+        {line.map(({answer,reply},n)=><button key={n} onClick={()=>{revisit(n);setRecall(false)}}>
+          {notation(answer.san)} {reply && notation(reply.san)}
+        </button>)}
+      </div>
       <div className="study-links">
-        <button onClick={()=>{setIndex(0);setPlayed(false)}}>{t("Ripeti","Replay")}</button>
+        <button onClick={()=>{revisit(0);setRecall(true)}}>{t("Prova a memoria","Try from memory")}</button>
         {lesson.source && <a href={lesson.source} target="_blank" rel="noreferrer">{t("Approfondisci","Further reading")} ↗</a>}
       </div>
-    </> : <button className="action light" disabled={played} onClick={()=>show(!hint)}>
-      <Lightbulb/>{hint ? answer.from+" → "+answer.to+(answer.promotion?" · "+answer.san:"") : t("Mostra la mossa","Show move")}
-    </button>}
+    </> : theory ? <button className="action start-study" onClick={()=>setTheory(false)}>
+      {index?t("Riprendi","Resume"):t("Gioca la variante","Play the line")}<ChevronRight/>
+    </button> : !promoting && <div className="study-controls">
+      <button className="action light" disabled={played} aria-label={t("Mossa precedente","Previous move")}
+        onClick={()=>index?revisit(index-1):setTheory(true)}><ArrowLeft size={20}/></button>
+      <button className="action light" disabled={played} aria-label={t("Teoria","Theory")} onClick={()=>setTheory(true)}><BookOpen size={20}/></button>
+      <button className="action light" disabled={played} onClick={()=>show(!hint)}>
+        <Lightbulb size={19}/>{hint ? answer.from+" → "+answer.to+(answer.promotion?" · "+notation(answer.san):"") : t("Aiuto","Hint")}
+      </button>
+    </div>}
+    </div>
   </div>;
 }
 
@@ -157,7 +205,7 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
     {lesson ? <>
       <StudyBoard lesson={lesson} progress={progress} complete={complete} next={next}
         nextLabel={target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
-      <button className="plain-btn book-back" onClick={()=>setLesson(undefined)}><ArrowLeft size={18}/>{t("Lezioni","Lessons")} · {band?.rating}</button>
+      <button aria-label={t("Lezioni","Lessons")} className="book-back exit-study" onClick={()=>setLesson(undefined)}><ArrowLeft size={22}/></button>
     </> : band ? <>
       <button className="plain-btn book-back" onClick={()=>setBand(undefined)}><ArrowLeft size={18}/>{t("Tutte le fasce","All ratings")}</button>
       <div className="book-progress"><BookOpen/>{t(...band.title)} · {count(list)}/{list.length}</div>

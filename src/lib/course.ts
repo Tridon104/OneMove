@@ -34,12 +34,12 @@ const reti="https://www.greychess.com/chess-lessons/endgames/reti-manoeuvre";
 const carlsbad="https://www.chess.com/terms/carlsbad-pawn-structure-chess";
 const qgd="d4 d5 c4 e6 Nc3 Nf6";
 
-export const course:Band[]=[
+const syllabus:Band[]=[
  {rating:"0–399",title:["Primi passi","First moves"],units:[
   unit("Conosci i pezzi","Meet the pieces",...original("pawn","knight","bishop","rook","queen","king")),
   unit("Catture e scacco","Captures & check",
     study("pawn-takes","La cattura diagonale","Diagonal capture","e4 d5","exd5","Cattura il pedone che attacca e4.","Capture the pawn attacking e4.","Il pedone avanza diritto, ma cattura una casa in diagonale. Da e4 raggiunge d5.","Pawns advance straight but capture diagonally. From e4 the pawn can take on d5."),
-    study("block","Interporre un pezzo","Block a check","4r2k/8/8/8/8/2B5/8/4K3 w - - 0 1","Be5+","Ferma la torre senza muovere il re. Blocca in e5.","Stop the rook without moving the king. Block on e5.","L’alfiere interrompe la colonna e. Puoi parare così uno scacco a distanza, ma non quello di un cavallo.","The bishop interrupts the e-file. This works against a sliding piece, never against a knight."),
+    study("block","Interporre un pezzo","Block a check","4r2k/8/8/8/5P2/2B5/8/4K3 w - - 0 1","Be5+","Ferma la torre senza muovere il re. Blocca in e5.","Stop the rook without moving the king. Block on e5.","L’alfiere interrompe la colonna e. Puoi parare così uno scacco a distanza, ma non quello di un cavallo.","The bishop interrupts the e-file. This works against a sliding piece, never against a knight."),
     ...original("hanging"))
  ]},
  {rating:"400–799",title:["Giocare con un piano","Play with a plan"],units:[
@@ -94,7 +94,7 @@ export const course:Band[]=[
     study("lasker","Lasker · Il secondo alfiere","Lasker · The second bishop","f4 d5 e3 Nf6 b3 e6 Bb2 Be7 Bd3 b6 Nf3 Bb7 Nc3 Nbd7 O-O O-O Ne2 c5 Ng3 Qc7 Ne5 Nxe5 Bxe5 Qc6 Qe2 a6 Nh5 Nxh5","Bxh7+ Kxh7 Qxh5+ Kg8 Bxg7 Kxg7 Qg4+ Kh7 Rf3","Amsterdam, 1889. Prima di riprendere il cavallo calcola come aprire entrambe le colonne contro il re.","Amsterdam, 1889. Before recapturing the knight, calculate how to open both files against the king.","Il primo sacrificio trascina fuori il re con tempo. Il secondo toglie il pedone g7. La torre sale in terza per raggiungere h3.","The first sacrifice drags the king out with tempo. The second strips away g7. The rook lifts to the third rank to reach h3.","https://www.greychess.com/chess-lessons/famous-games/laskers-double-bishop-sacrifice"),
     study("thomas","Edward Lasker · Caccia al re","Edward Lasker · King hunt","d4 e6 Nf3 f5 Nc3 Nf6 Bg5 Be7 Bxf6 Bxf6 e4 fxe4 Nxe4 b6 Ne5 O-O Bd3 Bb7 Qh5 Qe7","Qxh7+ Kxh7 Nxf6+ Kh6 Neg4+ Kg5 h4+ Kf4 g3+ Kf3 Be2+ Kg2 Rh2+ Kg1 Kd2#","Londra, 1912. Guida il re fino alla prima traversa. Chiudi come in partita, muovendo il re bianco.","London, 1912. Drive the king to the first rank. Finish as played, moving the white king.","Il cavallo in f6 apre la diagonale d3–h7. I pedoni tolgono le fughe una alla volta. Alla fine il re libera la linea della torre a1.","The knight on f6 opens the d3–h7 diagonal. Pawn checks take away exits one by one. Finally the king frees the a1 rook.","https://www.scchess.com/rank_and_file_issues/R%26F-2021-spring-summer.pdf")),
   unit("Iniziativa contro materiale","Initiative over material",
-    study("byrne-opening","Fischer · Il cavallo in presa","Fischer · The loose knight",fischer,"Na4 Qa3 Nxc3 bxc3 Nxe4","New York, 1956. Attacca la donna con il cavallo sul bordo. Poi demolisci il centro.","New York, 1956. Attack the queen with a knight on the rim. Then dismantle the centre.","L’attacco alla donna guadagna il tempo per cambiare il cavallo c3. Dopo il cambio il pedone b si sposta, e il salto in e4 apre la colonna e contro il re bianco.","Attacking the queen buys time to trade off the c3 knight. The exchange displaces the b-pawn and the jump to e4 clears the e-file against the white king.",fischerSource),
+    study("byrne-opening","Fischer · Il cavallo in presa","Fischer · The loose knight",fischer,"Na4 Qa3 Nxc3 bxc3 Nxe4","New York, 1956. Attacca la donna con il cavallo sul bordo. Poi demolisci il centro.","New York, 1956. Attack the queen with a knight on the rim. Then dismantle the centre.","L’attacco alla donna guadagna il tempo per cambiare il cavallo c3. Dopo il cambio il pedone b si sposta, e il cavallo in e4 attacca c3 e f2.","Attacking the queen buys time to trade off the c3 knight. The exchange displaces the b-pawn and the knight on e4 attacks c3 and f2.",fischerSource),
     study("byrne-windmill","Fischer · Il mulinello","Fischer · Windmill",fischer+" Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1","Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6","La donna b6 è attaccata. Riproduci la combinazione che alterna scacchi di cavallo e di scoperta.","The b6 queen is attacked. Recreate the combination alternating knight checks with discovered checks.","L’alfiere si porta in c4 con scacco. Il cavallo può poi aprire e chiudere quella diagonale guadagnando tempi per prendere in d4 e infine in b6.","The bishop reaches c4 with check. The knight then opens and closes that diagonal, earning time to capture on d4 and finally b6.",fischerSource),
     study("byrne-net","Fischer · La rete finale","Fischer · Final net",fischer+" Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1","Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#","Conduci il re verso l’ala di donna. Conserva la torre per l’ultimo scacco.","Herd the king to the queenside. Save the rook for the final check.","L’alfiere b3 controlla d1 e sostiene c2. Il cavallo da c3 copre b1 e d1. La torre chiude la rete in c2.","The b3 bishop guards d1 and supports c2. From c3 the knight covers b1 and d1. The rook closes the net on c2.",fischerSource)),
   unit("Conversione e studi","Conversion & studies",
@@ -103,6 +103,52 @@ export const course:Band[]=[
     study("saavedra","Saavedra · Evita lo stallo","Saavedra · Avoid stalemate","8/8/1KP5/3r4/8/8/8/k7 w - - 0 1","c7 Rd6+ Kb5 Rd5+ Kb4 Rd4+ Kb3 Rd3+ Kc2 Rd4 c8=R Ra4 Kb3","Vinci contro gli scacchi laterali. Prima di promuovere calcola la risorsa di stallo in c4.","Win against side checks. Before promoting, calculate the stalemate resource on c4.","Con la donna seguirebbe …Tc4+ e Dxc4 stallo. La torre lascia libera a2. Dopo …Ta4, Rb3 attacca la torre e minaccia matto in c1.","Queening allows …Rc4+ and Qxc4 stalemate. A rook leaves a2 free. After …Ra4, Kb3 attacks the rook and threatens mate on c1.","https://www.puzzleprime.com/puzzles/brain-teasers/chess/saavedra-position/"))
  ]},
 ];
+
+// Short demonstrations start earlier or continue through the payoff.
+// Keep the original lesson IDs for progress saved on older devices.
+const extended: Record<string,string> = {
+  "pawn": "e4 a6 e5",
+  "knight": "Nf3 d5 Ne5",
+  "bishop": "e4 e5 Bc4 Nf6 Bb3",
+  "rook": "Ra7 Kf8 Rb7 Ke8 Rb8+",
+  "queen": "Qh5 Kg7 Qg5+",
+  "king": "Kf2 Re2+ Kxe2",
+  "pawn-takes": "e4 d5 exd5 Qxd5 Nc3",
+  "block": "Be5+ Kh7 Kf2",
+  "hanging": "Rxb3 Ke5 Rb5+",
+  "centre": "d4 Nf6 c4 e6 Nc3",
+  "develop": "e4 e5 Nf3 Nc6 Bc4",
+  "castle": "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O",
+  "fianchetto": "Nf3 d5 g3 Nf6 Bg2",
+  "fork": "Nc7+ Kd7 Nxa8",
+  "mate": "Rxa1 Kg8 Ra8#",
+  "pin": "Bb5 Kf7 Bxd7",
+  "promotion": "a8=Q+ Kg7 Qe4",
+  "ep": "e4 a6 e5 d5 exd6",
+  "italian": "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O",
+  "spanish": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O",
+  "scotch": "e4 e5 Nf3 Nc6 d4 exd4 Nxd4",
+  "sicilian": "c5 Nf3 d6 d4 cxd4 Nxd4 Nf6",
+  "gambit": "d4 d5 c4 dxc4 e3 Nf6 Bxc4",
+  "caro": "c6 d4 d5 Nc3 dxe4 Nxe4 Bf5",
+  "french": "e6 d4 d5 e5 c5 c3 Nc6",
+  "opposition": "Ke4 Kd6 Kf5",
+  "evans": "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4",
+  "sicilian-open": "Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3",
+  "qgd": "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5"
+};
+
+function expand(item:Study):Study {
+  if (!extended[item.id]) return item;
+  const setup = ["caro","sicilian","french"].includes(item.id) ? "e4" :
+    item.id==="sicilian-open" ? "e4 c5" : "";
+  const fen = item.id==="mate" ? "7k/5ppp/8/8/8/8/R7/r5K1 w - - 0 1" : item.fen;
+  return {...item,setup,fen,line:extended[item.id]};
+}
+
+export const course:Band[] = syllabus.map(b=>({...b,units:b.units.map(u=>({
+  ...u, lessons:u.lessons.map(expand)
+}))}));
 
 export function steps(study:Study) {
   const board = new Chess(study.fen);
