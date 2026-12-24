@@ -83,7 +83,7 @@ export const chapters:Chapter[] = [
     { id:"promotion",title:["Promozione","Promotion"],fen:"7k/P7/8/8/8/8/8/6K1 w - - 0 1",moves:"a8=Q+",
       tip:["Sull’ultima traversa il pedone diventa donna, torre, alfiere o cavallo. In questa posizione la donna dà subito scacco.",
         "On the last rank a pawn becomes a queen, rook, bishop or knight. Here a queen gives immediate check."],
-      goal:["Promuovi in a8. Qui la donna è automatica.","Promote on a8. This exercise selects a queen."] },
+      goal:["Promuovi in a8 e scegli la donna.","Promote on a8 and choose a queen."] },
     { id:"opposition",title:["Opposizione","Opposition"],fen:"8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",moves:"Ke4",
       tip:["Con i re sulla stessa colonna e una casa tra loro, chi deve muovere il re è costretto a cedere spazio. Avanza prima col re.",
         "With the kings on one file and one square between them, the side forced to move its king gives ground. Lead with your king."],

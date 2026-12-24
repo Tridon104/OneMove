@@ -7,7 +7,7 @@ OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js.
 - **Daily Five** gives everyone the same five positions on a UTC date. Resume unfinished puzzles in the same browser. Retry as often as needed. Solve all five to build a streak and earn a chest.
 - **Pico Cup** gives everyone the same eight additional positions each UTC day. Each board accepts one legal move or a skip, then advances automatically. A player gets one ranked start per UTC day. Leaving uses the attempt. Enter a public username before the clock starts. Review missed boards after the round. The Play screen shows the current daily position.
 - **Rush** ends after three misses or 40 positions. A miss shows the solution before you continue. Unassisted solves in a row build a combo.
-- **Chapters** includes 18 interactive lessons across basics, strategy, openings, tactics and endgames. Solved lessons are saved on this browser.
+- **Chapters** includes 54 interactive lessons in six freely selectable rating bands from 0–399 to 2000+. Ratings are approximate study guides. Multi-move studies follow one curated line, with automatic replies and manual promotions. Solved lessons are saved on this browser.
 - **Training** inside Chapters offers five puzzles on an undefended piece, mate in one or a knight fork. Choose White, Black or a mix.
 
 Your pieces face you. Tap a piece and then its destination, drag it with a finger or mouse, or use the arrow keys and Enter or Space. Dots show legal moves and red rings mark captures. Outside the Cup, the first hint highlights the piece. The second draws an arrow. Hints and retries keep base XP but reset the combo and remove the first-try bonus.
