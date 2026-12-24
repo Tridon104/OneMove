@@ -62,7 +62,7 @@ export function Header({ progress, screen, navigate, settings, online }: {
           {online && <small className="online-players" title={livePresence
             ? t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")
             : t("Simulazione in base all’ora locale", "Simulation based on local time")}>
-            <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>{!livePresence && <b>demo</b>}
+            <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
           </small>}
         </div>
         <nav aria-label={t("Menu principale", "Main menu")}>
