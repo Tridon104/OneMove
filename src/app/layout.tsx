@@ -6,6 +6,9 @@ import "./play.css";
 import "./home.css";
 import "./rewards.css";
 import "./cup.css";
+import "./mobile.css";
+
+export const viewport = { viewportFit: "cover", themeColor: "#f6faff" };
 
 export const metadata: Metadata = {
   title: "OneMove · Chess in one move",

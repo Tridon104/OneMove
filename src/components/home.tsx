@@ -1,6 +1,6 @@
 import { CupArt } from "./art/cup";
 import { clock } from "@/lib/cup";
-import { CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
+import { Users, CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
 import { Medal } from "./art/medal";
 import { badgeInfo } from "@/lib/achievements";
@@ -13,7 +13,7 @@ import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
-export type Screen = "home" | "cup" | "awards" | "collection";
+export type Screen = "home" | "cup" | "friends" | "awards" | "collection";
 type Navigate = (to: Screen) => void;
 
 function LanguageFlag({ language }: { language: Language }) {
@@ -46,8 +46,8 @@ export function Header({ progress, screen, navigate, settings }: {
   const links = [
     ["home", "house", t("Gioca", "Play")],
     ["cup", "trophy", t("Coppa", "Cup")],
-    ["awards", "star", t("Traguardi", "Awards")],
-    ["collection", "bag", t("Collezione", "Collection")],
+    ["friends", "users", t("Amici", "Friends")],
+    ["awards", "star", t("Profilo", "Profile")],
   ] as const;
   return (
     <header className="top">
@@ -55,8 +55,8 @@ export function Header({ progress, screen, navigate, settings }: {
         <button className="brand" aria-label="OneMove" onClick={() => navigate("home")}><Icon name="rook" />One<span>Move</span></button>
         <nav aria-label={t("Menu principale", "Main menu")}>
           {links.map(([id, icon, title]) =>
-            <button key={id} onClick={() => navigate(id)} aria-current={screen === id ? "page" : undefined}>
-              <Icon name={icon} />{title}
+            <button key={id} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
+              {icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
             </button>)}
         </nav>
         <div className="wallet">
@@ -101,7 +101,7 @@ export function Profile({ progress, onClick }: { progress: Progress; onClick?: (
       </div>
       <div className="xp-line">
         <span>{upcoming ? localName(upcoming.title, lang) : t("Livello massimo", "Max level")}</span>
-        <b>{progress.xp}{upcoming && ` / ${upcoming.minXp}`} XP</b>
+        <b>{upcoming ? (upcoming.minXp - progress.xp) + t(" XP mancanti", " XP to go") : progress.xp + " XP"}</b>
       </div>
       <div className="track"><span style={{ width: `${pct}%` }} /></div>
     </Tag>
@@ -143,10 +143,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   progress: Progress; date: string; daily: () => void; rush: () => void;
-  training: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
+  archive: () => void; training: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
 };
 
-export function Home({ progress, date, daily, rush, training, cup, chest, profile, claim }: Props) {
+export function Home({ progress, date, daily, rush, archive, training, cup, chest, profile, claim }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const best = progress.cup[date];
@@ -166,7 +166,7 @@ export function Home({ progress, date, daily, rush, training, cup, chest, profil
               <button className="action start" onClick={ready ? chest : daily}>
                 {ready ? <Chest /> : <Play fill="currentColor" />}
                 {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
-                 steps.length ? t("Riprendi", "Resume") : t("Gioca ora", "Play now")}
+                 steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : t("Gioca ora", "Play now")}
               </button>
             </div>
           </div>
@@ -187,7 +187,6 @@ export function Home({ progress, date, daily, rush, training, cup, chest, profil
           </div>
           <ChevronRight/>
         </button>
-        <h2>{t("Altre modalità", "More ways to play")}</h2>
         <div className="modes">
           <button className="mode rush" onClick={rush}>
             <div className="mode-icon"><Icon name="bolt" /></div>
@@ -200,6 +199,7 @@ export function Home({ progress, date, daily, rush, training, cup, chest, profil
             <ChevronRight />
           </button>
         </div>
+        <button className="archive" onClick={archive}><CalendarDays size={20}/>{t("Archivio sfide", "Daily archive")}<ChevronRight size={18}/></button>
       </div>
       <aside>
         <Profile progress={progress} onClick={profile} />

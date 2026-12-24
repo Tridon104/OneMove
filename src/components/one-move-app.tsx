@@ -22,7 +22,7 @@ import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/sche
 import { countWins, startRun, type Run } from "@/lib/session";
 import { playSound } from "@/lib/sound";
 
-type Panel = "invite" | "training" | "settings" | "chest" | "result" | null;
+type Panel = "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
 
 function subscribeDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 30000);
@@ -189,6 +189,7 @@ export function OneMoveApp() {
   const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
   const toCup = () => navigate("cup");
   const titles = {
+    archive: t("Archivio sfide", "Daily archive"),
     invite: t("Una sfida per te", "You’ve been challenged"),
     settings: t("Impostazioni","Settings"),
     training: t("Allenamento","Training"),
@@ -203,8 +204,22 @@ export function OneMoveApp() {
     <main className="wrap content" key={screen}>
       {screen === "home" ?
         <Home progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
-          training={() => setPanel("training")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
-        <Cabinet progress={progress} screen={screen} save={saveSettings} />}
+          archive={() => setPanel("archive")} training={() => setPanel("training")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
+        screen === "friends" ? <section className="panel social">
+          <Pico mood="cheer"/>
+          <h1>OneMove Duel</h1>
+          <p>{t("Gioca i cinque puzzle e invia il risultato. Il tuo amico potrà sfidarti quando vuole, senza registrarsi.",
+            "Play five boards and send your score. Your friend can play the same positions anytime, no account needed.")}</p>
+          {record?.completed ? <ShareChallenge language={language} invite={dailyInvite(startRun("daily", dailyPuzzles(date), progress, date),date)}/> :
+            <button className="action" onClick={() => start("daily",dailyPuzzles(date))}>{t("Gioca per sfidare", "Play to challenge")}</button>}
+          {progress.cup[date] && <><h2>{t("Coppa Pico", "Pico Cup")}</h2><ShareChallenge language={language} invite={{kind:"cup",date,round:progress.cup[date]}}/></>}
+        </section> : <>
+          <div className="options profile-tabs">
+            <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
+            <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
+          </div>
+          <Cabinet progress={progress} screen={screen} save={saveSettings} />
+        </>}
     </main></>}
     {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
@@ -221,6 +236,16 @@ export function OneMoveApp() {
           {invite.date === date && record?.completed ? t("Confronta risultati", "Compare results") : t("Accetta la sfida", "Accept challenge")}
         </button>
         <button className="plain-btn" onClick={dismiss}>{t("Torna alla home", "Go home")}</button>
+      </>}
+      {panel === "archive" && <>
+        <p>{t("Ultimi 30 giorni · Allenati senza cambiare la serie di oggi.", "Last 30 days · Practise without changing today’s streak.")}</p>
+        {Array.from({length:30}, (_, i) => {
+          const key = new Date(Date.parse(date) - (i+1)*86400000).toISOString().slice(0,10);
+          const past = progress.daily[key];
+          return <button key={key} className="action light choice" onClick={() => start("training", dailyPuzzles(key))}>
+            {dayLabel(key,language)} {past?.completed && " · " + past.marks.filter(m => m === "first").length + "/5"}<ChevronRight/>
+          </button>;
+        })}
       </>}
       {panel === "settings" && <Settings progress={progress} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
