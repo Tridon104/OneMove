@@ -9,7 +9,7 @@ import { Landscape } from "./art/landscape";
 import { ChessPiece } from "./chess-piece";
 import { labels, localName, type Language } from "@/lib/language";
 import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
-import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
+import { seasonDays, loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { LEVEL_BOARDS, RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
@@ -210,6 +210,11 @@ export function Home({ tutorial, progress, date, daily, rush, archive, training,
       <aside>
         <Profile progress={progress} onClick={profile} />
         <Missions progress={progress} date={date} claim={claim} />
+        <button className="panel month-goal" onClick={profile}>
+          <Icon name="trophy"/><span>{t("Trofeo del mese","Monthly trophy")}
+            <small>{t("Completa 5 sfide del giorno","Complete 5 Daily Fives")}</small></span>
+          <b>{Math.min(5,seasonDays(progress,date))}/5</b>
+        </button>
       </aside>
     </div>
   );

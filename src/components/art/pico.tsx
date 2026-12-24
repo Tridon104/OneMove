@@ -5,7 +5,7 @@ type Mood = "wave" | "cheer" | "think" | "idle";
 export function Pico({ mood = "wave" }: { mood?: Mood }) {
   const cheer = mood === "cheer";
   return (
-    <svg viewBox="0 0 250 255" aria-hidden="true" className={styles.pico}>
+    <svg data-pico="" viewBox="0 0 250 255" aria-hidden="true" className={styles.pico}>
       <g className={styles[mood]}>
         {/* Feet */}
         <path fill="#dc7726" d="M56 207Q17 222 44 241Q68 252 109 237L139 237Q176 248 199 235Q211 220 181 206Z" />

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Check, LockKeyhole, Pin, PinOff } from "lucide-react";
+import { Pico } from "./art/pico";
 import { Profile } from "./home";
 import { Modal } from "./modal";
 import { ChessPiece } from "./chess-piece";
-import type { Progress } from "@/lib/progress";
+import { seasonDays, type Progress } from "@/lib/progress";
 import { labels, localName } from "@/lib/language";
 import { badgeCount, badgeInfo } from "@/lib/achievements";
 import { BADGES, LEVEL_BOARDS, RANKS, THEMES, TITLES, type BoardTheme } from "@/lib/rewards";
@@ -84,13 +85,30 @@ function Awards({ progress, save }: Omit<Props, "screen">) {
   );
 }
 
-export function Cabinet({progress, screen, save}: Props) {
+export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
   const lang = progress.language;
   const t = labels(lang);
   if (screen === "awards") return <Awards progress={progress} save={save}/>;
+  const months = new Set(Object.keys(progress.daily).map(key=>key.slice(0,7)));
+  const trophies = [...months].filter(month=>seasonDays(progress,month)>=5).sort().reverse();
+  const scarves = [
+    ["red",t("Corallo","Coral"),true],
+    ["mint",t("Menta","Mint"),progress.xp>=120],
+    ["violet",t("Viola","Violet"),progress.bestCombo>=5],
+    ["polar",t("Polare","Polar"),trophies.length>0],
+  ] as const;
   return <div className="cabinet">
     <h1>{t("La tua collezione", "Your collection")}</h1>
     <p>{t("I forzieri sbloccano nuovi colori e titoli. Tocca quelli che hai trovato per usarli.", "Chests unlock new colours and titles. Tap an unlocked item to equip it.")}</p>
+    <h2>{t("Le sciarpe di Pico","Pico’s scarves")}</h2>
+    <div className="scarves">{scarves.map(([id,name,open],i)=>
+      <button className="panel" key={id} data-scarf={id} disabled={!open} aria-pressed={(progress.scarf??"red")===id}
+        onClick={()=>save({scarf:id})}>
+        <Pico mood={open?"wave":"idle"}/>{name}
+        {!open && <small><LockKeyhole size={14}/>{["","120 XP","Rush ×5",t("Trofeo","Trophy")][i]}</small>}
+      </button>)}</div>
+    <p>{t("Trofeo mensile · Completa 5 sfide giornaliere","Monthly trophy · Finish 5 Daily Fives")} · {Math.min(seasonDays(progress,date),5)}/5</p>
+    {trophies.length>0 && <div className="prize"><Icon name="trophy"/>{trophies.join(" · ")}</div>}
     <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length + LEVEL_BOARDS.length}</small></h2>
     <div className="theme-grid">{[...THEMES, ...LEVEL_BOARDS].map(theme => {
       const locked = !progress.unlockedThemes.includes(theme.id);

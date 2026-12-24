@@ -139,9 +139,10 @@ export function OneMoveApp() {
     setPanel(null);
   }
   useEffect(() => {
+    document.documentElement.dataset.scarf = progress.scarf ?? "red";
     document.documentElement.lang = language;
     document.documentElement.dataset.still = String(progress.reducedMotion);
-  }, [language, progress.reducedMotion]);
+  }, [language, progress.reducedMotion, progress.scarf]);
   useEffect(() => {
     if (!note) return;
     const timeout = window.setTimeout(() => setNote(""), 2800);
@@ -293,7 +294,7 @@ export function OneMoveApp() {
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
           </div>
-          <Cabinet progress={progress} screen={screen} save={saveSettings} />
+          <Cabinet date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
     </main></>}
     {panel && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>

@@ -20,6 +20,7 @@ export type DailyRecord = {
 export type Progress = {
   resume?: {run:Run; target:Invite|null; review:boolean};
   duels: {date:string; mine:CupRound; friend:CupRound}[];
+  scarf?: "red" | "mint" | "violet" | "polar";
   club?: string;
   language: Language;
   languageChosen: boolean;
@@ -311,4 +312,8 @@ export function recordCup(progress: Progress, date: string, round: CupRound) {
   if (round.hits === 8 && grantBadge(progress, "cup-eight")) badges.push("cup-eight");
   if (bonus && grantBadge(progress, "cup-week")) badges.push("cup-week");
   return { xp, improved, bonus, badges };
+}
+
+export function seasonDays(progress: Progress, date: string) {
+  return Object.keys(progress.daily).filter(key => key.startsWith(date.slice(0,7)) && progress.daily[key].completed).length;
 }
