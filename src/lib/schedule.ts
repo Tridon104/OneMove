@@ -1,3 +1,4 @@
+import { advanced } from "./daily-positions";
 import { PUZZLES, type Puzzle, type PuzzleTheme } from "@/lib/puzzles";
 
 function hashString(input: string) {
@@ -42,14 +43,20 @@ function byTheme(theme: PuzzleTheme) {
   return PUZZLES.filter((puzzle) => puzzle.theme === theme);
 }
 
-export function dailyPuzzles(dateKey = todayKey()): Puzzle[] {
+export const DAILY_RATINGS = [300,500,1000,1500,2000] as const;
+
+export function dailyPuzzles(dateKey = todayKey(), legacy=false): Puzzle[] {
   const random = mulberry32(hashString(`one-move:${dateKey}`));
   const hanging = shuffle(byTheme("hanging"), random);
   const mates = shuffle(byTheme("mate"), random);
   const forks = shuffle(byTheme("fork"), random);
-  // Keep old links and in-progress games on the original course.
-  if (dateKey >= "2026-12-25") return [hanging[0], hanging[1], mates[0], mates[1], forks[0]];
-  return [hanging[0], mates[0], hanging[1], mates[1], forks[0]];
+  // Keep the five original IDs so existing Cup courses stay unchanged.
+  if (legacy) return dateKey >= "2026-12-25" ?
+    [hanging[0], hanging[1], mates[0], mates[1], forks[0]] :
+    [hanging[0], mates[0], hanging[1], mates[1], forks[0]];
+  return [hanging[0],hanging[1],mates[0],mates[1],forks[0]].map((p,i)=>({
+    ...p, rating: DAILY_RATINGS[i], fen: i===0 || i===2 ? p.fen : advanced[p.id],
+  }));
 }
 
 export function rushPuzzles(seedKey: string): Puzzle[] {

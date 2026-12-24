@@ -169,6 +169,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "wave"} /></div>
           <div className="bubble">
             <div className={`your-side ${side}`}><ChessPiece type="p" color={side} />{t("Giochi con il", "You play")} {color}</div>
+            {puzzle.rating && <span className="rating">{puzzle.rating}</span>}
             <h1>{coach.objective}</h1>
           </div>
         </div>
@@ -205,6 +206,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       </div>
       {dialog && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
+          {puzzle.rating && <p>{t("Da 300 a 2000, i valori indicano la difficoltà stimata da OneMove.", "Values from 300 to 2000 show estimated OneMove difficulty.")}</p>}
           <ol className="steps">
             <li>{t("Guarda il colore accanto a Pico. La scacchiera è già girata dal tuo lato.", "Pico shows your colour. Your side is always at the bottom.")}</li>
             <li>{t("Tocca o trascina un tuo pezzo. I punti indicano le mosse possibili, i cerchi rossi le catture.", "Tap or drag your piece. Dots show legal moves and red rings show captures.")}</li>

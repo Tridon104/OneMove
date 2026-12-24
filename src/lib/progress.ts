@@ -10,6 +10,7 @@ import { todayKey, yesterdayKey } from "@/lib/schedule";
 export type DailyMark = "first" | "retry" | "miss";
 
 export type DailyRecord = {
+  course?: 2;
   marks: DailyMark[];
   completed: boolean;
   chestOpened: boolean;
@@ -19,7 +20,7 @@ export type DailyRecord = {
 
 export type Progress = {
   resume?: {run:Run; target:Invite|null; review:boolean};
-  duels: {date:string; mine:CupRound; friend:CupRound}[];
+  duels: {course?:2; date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
   lessons?: string[];

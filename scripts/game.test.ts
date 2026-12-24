@@ -133,3 +133,17 @@ test("every lesson has a unique key and a legal demonstration",()=>{
     assert.notEqual(fen,after,l.id);
   }
 });
+
+import { advanced } from "../src/lib/daily-positions";
+test("the five steps use richer positions while retaining the legacy course IDs",()=>{
+  for(const p of PUZZLES) {
+    const variant={...p,fen:advanced[p.id]};
+    assert.ok(variant.fen && variant.fen!==p.fen);
+    assert.ok(isWinningMove(variant,solutionMove(p)).ok,p.id);
+  }
+  for(const date of ["2026-12-23","2027-01-03"]){
+    const course=dailyPuzzles(date);
+    assert.deepEqual(course.map(p=>p.rating),[300,500,1000,1500,2000]);
+    assert.deepEqual(course.map(p=>p.id).sort(),dailyPuzzles(date,true).map(p=>p.id).sort());
+  }
+});

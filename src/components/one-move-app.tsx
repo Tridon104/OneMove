@@ -101,7 +101,7 @@ function incoming() {
 
 function dailyInvite(run: Run, date: string): Invite {
   const marks = run.marks.map(mark => mark === "first");
-  return { kind: "daily", date, round: { marks, hits: marks.filter(Boolean).length, ms: run.ms } };
+  return { course:run.puzzles[0]?.rating ? 2 : undefined, kind: "daily", date, round: { marks, hits: marks.filter(Boolean).length, ms: run.ms } };
 }
 
 export function OneMoveApp() {
@@ -179,9 +179,11 @@ export function OneMoveApp() {
     setReview(isReview);
     setOpponent(target);
     const draft = loadProgress();
+    if (mode === "daily" && draft.daily[date] && !draft.daily[date].course)
+      puzzles = dailyPuzzles(date,true);
     const run = startRun(mode, puzzles, draft, date);
     if (mode === "daily" && !run.index && !draft.daily[date]) {
-      draft.daily[date] = {marks:[],completed:false,chestOpened:false,started:run.started};
+      draft.daily[date] = {course:2,marks:[],completed:false,chestOpened:false,started:run.started};
     }
     if (run.index < puzzles.length) {
       firstStart();
@@ -200,7 +202,7 @@ export function OneMoveApp() {
   function showResult(run: Run, target = opponent) {
     if (target?.kind === "daily") {
       const draft = loadProgress();
-      const duel = {date:target.date,mine:dailyInvite(run,target.date).round,friend:target.round};
+      const duel = {course:target.course,date:target.date,mine:dailyInvite(run,target.date).round,friend:target.round};
       draft.duels = [duel, ...draft.duels.filter(d=>JSON.stringify(d)!==JSON.stringify(duel))].slice(0,30);
       saveProgress(draft);
     }
@@ -274,6 +276,7 @@ export function OneMoveApp() {
   if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} />;
 
+  const sameDaily = invite?.date === date && invite.course === (record ? record.course : 2);
   const header = <Header progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
   const toCup = () => navigate("cup");
   const titles = {
@@ -299,14 +302,14 @@ export function OneMoveApp() {
           <h1>OneMove Duel</h1>
           <p>{t("Gioca i cinque puzzle e invia il risultato. Il tuo amico potrà sfidarti quando vuole, senza registrarsi.",
             "Play five boards and send your score. Your friend can play the same positions anytime, no account needed.")}</p>
-          {record?.completed ? <ShareChallenge language={language} invite={dailyInvite(startRun("daily", dailyPuzzles(date), progress, date),date)}/> :
+          {record?.completed ? <ShareChallenge language={language} invite={dailyInvite(startRun("daily", dailyPuzzles(date,!record.course), progress, date),date)}/> :
             <button className="action" onClick={() => start("daily",dailyPuzzles(date))}>{t("Gioca per sfidare", "Play to challenge")}</button>}
           {progress.cup[date] && <><h2>{t("Coppa Pico", "Pico Cup")}</h2><ShareChallenge language={language} invite={{kind:"cup",date,round:progress.cup[date]}}/></>}
           {progress.duels.length > 0 && <>
             <h2>{t("Duelli recenti","Recent duels")}</h2>
-            {progress.duels.map(({date:key,mine,friend},i)=>{
+            {progress.duels.map(({date:key,mine,friend,course},i)=>{
               const diff = duelMargin(mine,friend);
-              return <button className="duel-row" key={i} onClick={()=>start("training",dailyPuzzles(key),{kind:"daily",date:key,round:friend})}>
+              return <button className="duel-row" key={i} onClick={()=>start("training",dailyPuzzles(key,!course),{course,kind:"daily",date:key,round:friend})}>
                 <span>{dayLabel(key,language)} · {diff > 0 ? t("Vittoria","Win") : diff < 0 ? t("Sconfitta","Loss") : t("Pari","Draw")}
                   <strong>{mine.hits}/5 · {clock(mine.ms)} vs {friend.hits}/5 {friend.ms ? "· "+clock(friend.ms) : ""}</strong>
                 </span>{t("Rivincita","Rematch")}
@@ -330,12 +333,12 @@ export function OneMoveApp() {
           <div><small>{dayLabel(invite.date, language)} · {t("Sfida del giorno", "Daily Five")}</small>
             <strong>{invite.round.hits}/5 {t("al primo colpo", "on the first try")} {invite.round.ms ? "· "+clock(invite.round.ms) : ""}</strong></div>
         </div>
-        <p>{invite.date === date ? t("Giochi le stesse cinque posizioni del tuo amico. Ogni mossa senza errori o aiuti vale un punto.",
+        <p>{sameDaily ? t("Giochi le stesse cinque posizioni del tuo amico. Ogni mossa senza errori o aiuti vale un punto.",
           "Play your friend’s five boards. Score a point for every first try without a hint.") :
           t("Puoi rigiocare le cinque posizioni del tuo amico in allenamento. La sfida di oggi resta disponibile.",
             "Play your friend’s five boards in training. Today's Daily Five stays available.")}</p>
-        <button className="action" onClick={() => start(invite.date === date ? "daily" : "training", dailyPuzzles(invite.date), invite)}>
-          {invite.date === date && record?.completed ? t("Confronta risultati", "Compare results") : t("Accetta la sfida", "Accept challenge")}
+        <button className="action" onClick={() => start(sameDaily ? "daily" : "training", dailyPuzzles(invite.date,!invite.course), invite)}>
+          {sameDaily && record?.completed ? t("Confronta risultati", "Compare results") : t("Accetta la sfida", "Accept challenge")}
         </button>
         <button className="plain-btn" onClick={dismiss}>{t("Torna alla home", "Go home")}</button>
       </>}
@@ -374,7 +377,7 @@ export function OneMoveApp() {
           <button className="action cup-link" onClick={toCup}>
             <Icon name="trophy"/>{t("Coppa Pico · 8 nuovi puzzle","Pico Cup · 8 new puzzles")}
           </button>
-          {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date),opponent)}>{t("Rivincita","Rematch")}</button>}
+          {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date,!opponent.course),opponent)}>{t("Rivincita","Rematch")}</button>}
           <ShareChallenge invite={dailyScore} language={language}/>
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}

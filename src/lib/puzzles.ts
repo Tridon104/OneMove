@@ -8,6 +8,7 @@ export type Puzzle = {
   prompt: string;
   explain: string;
   difficulty: 1 | 2 | 3;
+  rating?: number;
 };
 
 export const PUZZLES: Puzzle[] = [

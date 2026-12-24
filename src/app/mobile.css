@@ -104,3 +104,10 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .exercise p { line-height:1.35; }
 .modal:has(.exercise,.book) { padding:20px; gap:12px; }
 .mode-icon .book-icon { color:#7754ce; height:auto; fill:#ded2ff; }
+.journey:has(.stage small) { padding-bottom:28px; }
+.stage { position:relative; }
+.stage small { position:absolute; top:calc(100% + 6px); width:44px; text-align:center; font-size:12px; font-weight:900; color:#486480; }
+.stage.current small { color:#00745a; }
+.rating { display:inline-block; background:#eee9ff; color:#5336a4; font-weight:950; border-radius:15px; padding:3px 9px; font-size:14px; margin-left:6px; }
+@media(max-width:1100px) { .stage small { width:38px; } }
+@media(max-width:580px) { .stage small { width:clamp(26px,7.6vw,36px); font-size:11px; } }
