@@ -23,6 +23,7 @@ import { smartCourse, accuracy } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, startRun, type Run } from "@/lib/session";
+import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
 type Panel = "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
@@ -95,6 +96,7 @@ function dailyInvite(run: Run, date: string): Invite {
 }
 
 export function OneMoveApp() {
+  useEffect(() => { void prepareOffline().catch(() => undefined); }, []);
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = parseProgress(raw);

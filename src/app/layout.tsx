@@ -11,6 +11,7 @@ import "./mobile.css";
 export const viewport = { viewportFit: "cover", themeColor: "#f6faff" };
 
 export const metadata: Metadata = {
+  icons: {apple:"/rook-192.png"},
   title: "OneMove · Chess in one move",
   description: "Five chess puzzles a day. Train with Pico, beat your records and challenge friends.",
 };
