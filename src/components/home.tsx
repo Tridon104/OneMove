@@ -86,9 +86,14 @@ export function Profile({ progress, compact = false }: { progress: Progress; com
 
   return (
     <>
-    <button className={"panel profile" + (compact ? "" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
+    <button className={"panel profile" + (compact ? " ascent" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
       {!compact && <div className="pass-top"><span>ONEMOVE ✦ {t("RANGO","RANK")}</span><b>{progress.username ?? t("Giocatore","Player")}</b></div>}
-      <div className="level">
+      {compact ? <div className="route">
+        <Crest level={level}/>
+        <div><small>{t("Livello","Level")} {level}</small><h2>{localName(rank.title,lang)}</h2></div>
+        {upcoming && <><ChevronRight size={19}/><div><small>{t("Prossimo","Next")} · {level+1}</small><h2>{localName(upcoming.title,lang)}</h2></div>
+          <Crest level={level+1}/></>}
+      </div> : <div className="level">
         <Crest level={level}/>
         <div>
           <small>{t("Livello", "Level")} {level}</small>
@@ -97,13 +102,17 @@ export function Profile({ progress, compact = false }: { progress: Progress; com
           {progress.featured && <p className="pinned-name"><Medal id={progress.featured}/>{badgeInfo(progress.featured,lang).name}</p>}
         </div>
         <ChevronRight className="profile-link" />
+      </div>}
+      <div className="track" role="progressbar" aria-label={t("Progresso livello","Level progress")} aria-valuenow={Math.floor(pct)}>
+        <span style={{ width: `${pct}%` }} />
       </div>
       <div className="xp-line">
-        <span>{upcoming ? localName(upcoming.title, lang) : t("Livello massimo", "Max level")}</span>
-        <b>{upcoming ? (upcoming.minXp - progress.xp) + t(" XP mancanti", " XP to go") : progress.xp + " XP"}</b>
+        <b>{upcoming ? (upcoming.minXp - progress.xp) + t(" XP mancanti", " XP to go") : t("Livello massimo", "Max level")}</b>
+        {!compact && upcoming && <strong>→ {localName(upcoming.title,lang)}</strong>}
+        {compact && reward && <span className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
+          {localName(reward.name,lang)}</span>}
       </div>
-      <div className="track"><span style={{ width: `${pct}%` }} /></div>
-      {reward && <div className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
+      {!compact && reward && <div className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
         {t("Scacchiera", "Board")} · {localName(reward.name,lang)}</div>}
       {!compact && <div className="pass-foot"><b>{progress.xp.toLocaleString(lang)} XP</b>{t("Tutti i livelli","All levels")} →</div>}
     </button>

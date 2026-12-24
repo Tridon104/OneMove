@@ -178,3 +178,33 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .ratings progress::-webkit-progress-bar { background:transparent; }
 .ratings progress::-webkit-progress-value { background:var(--accent); }
 .ratings progress::-moz-progress-bar { background:var(--accent); }
+
+.dashboard .profile.ascent { display:grid; grid-template-columns:1fr; gap:7px; padding:11px 14px; background:linear-gradient(115deg,#fff 46%,#fff8df); border-color:#e4eaf2; }
+.route { display:grid; grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto; align-items:center; gap:5px; }
+.route .crest { width:clamp(38px,11vw,49px); }
+.route .crest:last-child { filter:drop-shadow(0 2px 6px #fabe3866); }
+.route small { display:block; font-size:11px; text-transform:uppercase; font-weight:950; color:#1975b5; }
+.route h2 { margin:0; font:640 clamp(16px,4.4vw,20px)/1.08 var(--display); overflow-wrap:anywhere; }
+.route > svg { color:#b18835; stroke-width:3px; }
+.route div:nth-child(4) { text-align:right; }
+.route div:nth-child(4) small { color:#966117; }
+.dashboard .ascent .track { height:11px; box-shadow:inset 0 2px 3px #15325319; }
+.ascent .track span { background:linear-gradient(90deg,#297cec,#3ac8ff); }
+.profile .xp-line { margin:8px 0 0; gap:4px; font-weight:850; }
+.dashboard .ascent .xp-line { margin:0; font-size:13px; }
+.ascent .preview-board { margin:0; font-size:12px; }
+.ascent .preview-board i { width:15px; }
+.cabinet .stats { gap:12px; padding:0; }
+.stats [data-stat] { --tone:#bd461a; --wash:#ffe7cf; background:linear-gradient(140deg,white,var(--wash)); border:2px solid var(--wash); border-radius:21px; box-shadow:0 4px color-mix(in srgb,var(--wash),#203454 9%); grid-template:auto auto / 1fr auto; gap:2px; padding:13px 15px; position:relative; overflow:hidden; }
+.stats [data-stat=star] { --tone:#1569a9; --wash:#d8f1ff; }
+.stats [data-stat=bolt] { --tone:#925507; --wash:#ffefb6; }
+.stats [data-stat=target] { --tone:#6f42b4; --wash:#eae0ff; }
+.stats [data-stat] svg { width:38px; height:38px; grid-area:1/2; transform:rotate(7deg); filter:drop-shadow(0 3px 1px #232b5b13); }
+.stats [data-stat] strong { color:var(--tone); align-self:center; font-size:clamp(26px,7vw,34px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.stats [data-stat] small { grid-column:1/-1; font-size:14px; color:#344963; font-weight:900; }
+@media(max-width:365px) {
+  .dashboard .profile.ascent { padding:9px; }
+  .route { gap:3px; }
+  .route small { font-size:10px; }
+  .stats [data-stat] { padding:10px; }
+}

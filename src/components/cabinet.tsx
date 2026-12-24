@@ -44,8 +44,8 @@ function Awards({ progress, save }: Omit<Props, "screen">) {
       <h1>{t("I tuoi traguardi", "Your achievements")}</h1>
       <div className="player-row">
         <Profile progress={progress}/>
-        <div className="stats panel">
-          {stats.map(([icon,name,value]) => <div key={icon}><Icon name={icon}/><strong>{value}</strong><small>{name}</small></div>)}
+        <div className="stats">
+          {stats.map(([icon,name,value]) => <div key={icon} data-stat={icon}><Icon name={icon}/><strong>{value.toLocaleString(lang)}</strong><small>{name}</small></div>)}
         </div>
       </div>
       <h2>{t("Medaglie", "Badges")} <small>{progress.badges.length} / {BADGES.length}</small></h2>
