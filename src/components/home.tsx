@@ -8,7 +8,7 @@ import { Medal } from "./art/medal";
 import { badgeInfo } from "@/lib/achievements";
 import { Chest } from "./art/chest";
 import { Landscape } from "./art/landscape";
-import { ChessPiece } from "./chess-piece";
+import { Crest, RushArt, BookArt } from "./art/modes";
 import { labels, localName, type Language } from "@/lib/language";
 import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
 import { seasonDays, loadProgress, saveProgress, type Progress } from "@/lib/progress";
@@ -82,27 +82,19 @@ export function Profile({ progress, compact = false }: { progress: Progress; com
   const upcoming = nextRank(progress.xp);
   const pct = upcoming ? (progress.xp - rank.minXp) * 100 / (upcoming.minXp - rank.minXp) : 100;
   const reward = LEVEL_BOARDS[level-1];
-  const pieces = ["p", "n", "b", "r", "q", "k", "k"] as const;
+
 
   return (
     <>
     <button className={"panel profile" + (compact ? "" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
       {!compact && <div className="pass-top"><span>ONEMOVE ✦ {t("RANGO","RANK")}</span><b>{progress.username ?? t("Giocatore","Player")}</b></div>}
       <div className="level">
-        {progress.featured ? <Medal id={progress.featured} /> : <div className="shield">
-          <svg viewBox="0 0 84 90" aria-hidden="true">
-            <path d="M42 3L79 16V47Q78 69 42 86Q6 69 5 47V16Z" stroke="#2375be" strokeWidth="6" strokeLinejoin="round" fill="#309cef"/>
-            <path d="M42 4L79 16V41Q78 64 42 79Q6 64 5 41V16Z" fill="#92dfff" stroke="#92dfff" strokeWidth="6" strokeLinejoin="round"/>
-            <path d="M42 10L73 21V42Q72 60 42 73Q12 60 11 42V21Z" fill="#368df1"/>
-            <path d="M42 10L11 21V42Q12 60 42 73Z" fill="#45b5ff"/>
-          </svg>
-          <ChessPiece type={pieces[Math.min(level - 1,6)]} color="w" />
-        </div>}
+        <Crest level={level}/>
         <div>
           <small>{t("Livello", "Level")} {level}</small>
           <h2>{localName(rank.title, lang)}</h2>
           <p>{localName(progress.activeTitle, lang)}</p>
-          {progress.featured && <p className="pinned-name">{badgeInfo(progress.featured,lang).name}</p>}
+          {progress.featured && <p className="pinned-name"><Medal id={progress.featured}/>{badgeInfo(progress.featured,lang).name}</p>}
         </div>
         <ChevronRight className="profile-link" />
       </div>
@@ -221,12 +213,12 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
         </button>
         <div className="modes">
           <button className="mode rush" onClick={rush}>
-            <div className="mode-icon"><Icon name="bolt" /></div>
+            <div className="mode-icon"><RushArt/></div>
             <div><h3>Rush</h3><span>{t("3 vite, un record", "3 lives, one record")}</span></div>
             <ChevronRight />
           </button>
           <button className="mode train" onClick={chapters}>
-            <div className="mode-icon"><BookOpen className="book-icon"/></div>
+            <div className="mode-icon"><BookArt/></div>
             <div><h3>{t("Capitoli", "Chapters")}</h3><span>{t("Teoria e pratica", "Learn & practise")}</span></div>
             <ChevronRight />
           </button>

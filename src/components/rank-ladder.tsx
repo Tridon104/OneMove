@@ -2,6 +2,7 @@ import { Check, Crown, LockKeyhole, Star } from "lucide-react";
 import { labels, localName } from "@/lib/language";
 import { RANKS, rankForXp } from "@/lib/rewards";
 import type { Progress } from "@/lib/progress";
+import { Crest } from "./art/modes";
 import { Modal } from "./modal";
 
 export function RankLadder({progress,close}:{progress:Progress;close:()=>void}) {
@@ -15,7 +16,7 @@ export function RankLadder({progress,close}:{progress:Progress;close:()=>void}) 
         const tier = Math.floor(i/4);
         const active = rank === current;
         return <li key={rank.id} data-tier={tier} aria-current={active?"step":undefined}>
-          <div className="rank-seal">{i+1}</div>
+          <Crest level={i+1}/>
           <div><strong>{localName(rank.title,language)}</strong>
             <small>{rank.minXp.toLocaleString(language)} XP {active && " · "+t("Tu","You")}</small>
           </div>
