@@ -32,6 +32,16 @@ try {
     try {await page.getByRole("heading",{name:"Sfida del giorno"}).waitFor({timeout:10000});}
     catch(e){console.error("Initial failure",await page.evaluate(()=>({language:navigator.language,lang:document.documentElement.lang,text:document.body.innerText.slice(0,2000),headings:[...document.querySelectorAll("h1,h2")].map(x=>x.textContent)})));await shot(page,"initial-failure-"+width);throw e;}
     await assertNoOverflow(page,"home "+width);
+    const headerFits=await page.locator(".top").evaluate(top=>{
+      const header=top.getBoundingClientRect();
+      const controls=[...top.querySelectorAll(".wallet button")];
+      return controls.length===4 && controls.every(button=>{
+        const rect=button.getBoundingClientRect();
+        return rect.top>=header.top && rect.bottom<=header.bottom &&
+          rect.left>=header.left && rect.right<=header.right && rect.height>=44 && rect.width>=44;
+      });
+    });
+    assert.ok(headerFits,"Header controls out of bounds at "+width);
     await shot(page,"home-"+width);
     await page.getByRole("button",{name:"Impostazioni",exact:true}).click();
     const en=page.locator(".language-options button").filter({hasText:"English"});

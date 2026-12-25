@@ -1,6 +1,6 @@
 .wrap { width: min(1072px,92vw); margin-inline:auto; }
 .top { background:white; border-bottom:2px solid #e8eef3; }
-.top .wrap { height: 82px; display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+.top .wrap { min-height:82px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: 12px; }
 .brand { display:flex; align-items:center; font: 660 33px/1 var(--display); letter-spacing:-.03em; }
 .brand span { color: #00ae8a; }
 .art-icon { display:block; width: 30px; height: auto; overflow: visible; }
@@ -10,7 +10,9 @@
 .top nav button { font: 560 18px var(--display); gap:9px; color:var(--secondary-ink); padding:11px 16px; border-radius:17px; }
 .top nav button[aria-current] { color:#008672; background:#daf8ef; box-shadow:inset 0 0 0 2px #a0eed9; }
 .wallet { gap:20px; font-size:17px; font-weight:960; }
-.wallet button { gap:6px; min-height:44px; }
+.wallet button { gap:6px; min-height:44px; border-radius:14px; white-space:nowrap; }
+.wallet .language-flag span { font-size:13px; font-weight:950; color:#345773; border:2px solid #dfeaf1; background:#f6faff; padding:4px 7px; border-radius:10px; }
+@media (hover:hover) { .wallet button:hover { background:#edf6fb; } }
 .wallet button:first-child { color:#e46213; }
 .wallet button:nth-child(2) { color:#147cc8; }
 .wallet .art-icon { width:26px; }
@@ -89,7 +91,7 @@
 .profile .track span { background:#3cafff; }
 .xp-line { display:flex; justify-content:space-between; align-items:center; color:var(--secondary-ink); margin-bottom:9px; font-size:15px; }
 .xp-line b { color:#1879c4; font-weight:900; }
-.missions { flex:1; display:flex; flex-direction:column; }
+.missions { display:flex; flex-direction:column; }
 .missions h2 { font-size:24px; margin-bottom:6px; }
 .quest { flex:1; display:flex; gap:14px; align-items:center; min-height:88px; padding:15px 0; border-bottom:2px solid #f1f4f7; }
 .quest:last-child { padding-bottom:0; border:0; }
@@ -116,7 +118,7 @@
 }
 @media(max-width: 940px) {
   .wrap { width:min(676px,92vw); }
-  .top .wrap { height:70px; }
+  .top .wrap { min-height:70px; }
   .brand { font-size:29px; }
   .brand svg { width:34px; margin-right:7px; }
   .dashboard { display:block; }
@@ -133,13 +135,13 @@
   .dashboard .profile { display:none; }
 }
 @media(max-width:580px) {
-  .top .wrap { height:64px; }
+  .top .wrap { min-height:64px; }
   .brand { font-size:25px; }
   .brand svg { width:30px; }
-  .wallet { gap:12px; font-size:15px; }
+  .wallet { gap:clamp(4px,2vw,12px); font-size:15px; }
   .wallet button { gap:3px; }
   .wallet .art-icon { width:22px; }
-  .wallet .icon-btn { width:34px; }
+
   .wallet .icon-btn svg { width:22px; }
   .content { padding-top:16px; }
   .content h2 { font-size:22px; }
@@ -187,7 +189,7 @@
   .bonus,.claim { font-size:12px; padding-inline:6px; }
 }
 @media(min-width:540px) and (max-width:940px) and (max-height:500px) and (orientation:landscape) {
-  .top .wrap { height:54px; }
+  .top .wrap { min-height:54px; }
   .top nav { padding-block:4px max(4px,env(safe-area-inset-bottom)); }
   .top nav button { flex-direction:row; min-height:40px; gap:7px; }
   .top nav button svg { width:23px; }
@@ -225,17 +227,11 @@
 .prize { padding:10px 16px; border-radius:18px; background:#dcf7ee; color:#00745a; animation:rise .3s ease-out both; }
 .notice { position:fixed; z-index:12; left:50%; bottom:102px; translate:-50%; border-radius:20px; color:white; background:var(--ink); padding:13px 22px; animation:rise .26s; font-weight:900; pointer-events:none; text-align:center; }
 .copy-note { text-align:center; white-space:pre-line; }
-.wallet .language-flag { width:42px; border-radius:14px; }
-.language-flag svg { width:30px; border-radius:5px; box-shadow:0 2px 0 #2038542b,0 0 0 1px #20385416; transition:transform .16s; }
-.language-flag:active svg { transform:translateY(2px); }
-@media(hover:hover) { .language-flag:hover svg { transform:rotate(-5deg) scale(1.09); } }
 @media(max-width:1140px) { .wallet { gap:8px; } }
 @media(max-width:580px) {
   .wallet { gap:5px; }
-  .wallet .language-flag { width:37px; }
-  .language-flag svg { width:26px; }
 }
-@media(max-width:420px) {
+@media(max-width:500px) {
   .wallet button:nth-child(2) span { display:none; }
   .wallet button { font-size:14px; }
   .top .wrap { gap:4px; }
@@ -243,8 +239,6 @@
 @media(max-width:365px) {
   .wallet { gap:3px; }
   .wallet button { font-size:12px; }
-  .wallet .language-flag { width:33px; }
-  .language-flag svg { width:23px; }
   .brand { font-size:20px; }
 }
 .challenge-share { display:grid; grid-template-columns: minmax(0, 1fr) 52px; gap:9px; }
@@ -261,9 +255,6 @@
 
 .section-label { font-size:19px !important; color:#38536a; margin:18px 0 8px; }
 .dashboard aside .section-label { margin:0; }
-.journey-legend { padding:0 12px 10px; text-align:center; font-size:12px; color:#38536a; }
-.wallet .language-flag span { font-size:12px; font-weight:900; }
-.wallet .language-flag svg { display:none; }
 .archive-detail { padding:14px; }
 .streak-calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
 .streak-calendar span { background:#edf2f6; padding:8px 2px; text-align:center; border-radius:8px; font-size:13px; }
@@ -276,7 +267,6 @@
 @media (hover:hover) { .mode,.cup-entry,.profile,.archive,.month-goal,.learn { transition:transform .18s ease,box-shadow .18s ease; } .mode:hover,.cup-entry:hover,.profile:hover,.archive:hover,.month-goal:hover,.learn:hover { transform:translateY(-3px); box-shadow:0 7px 15px #20385420; } .mode > svg,.cup-entry > svg:last-child,.archive > svg:last-child,.learn > svg:last-child { transition:transform .18s ease; } .mode:hover > svg,.cup-entry:hover > svg:last-child,.archive:hover > svg:last-child,.learn:hover > svg:last-child { transform:translateX(3px); } }
 @media(max-width:940px) { .top .desktop-navigation { display:none; } .bottom-navigation { display:flex; position:fixed; z-index:10; bottom:0; left:0; right:0; background:#fff; border-top:2px solid var(--line); padding:7px 4vw max(7px,env(safe-area-inset-bottom)); gap:3px; justify-content:space-around; } .bottom-navigation button { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; min-height:44px; padding:6px; gap:3px; font:560 14px var(--display); color:#38536a; border-radius:17px; max-width:126px; } .bottom-navigation button svg { width:27px; height:27px; } .bottom-navigation button[aria-current] { color:#006b55; background:#daf8ef; box-shadow:inset 0 0 0 2px #a0eed9; } }
 @media(max-width:580px) { .long-cta { display:none; } .short-cta { display:inline; } .wallet .language-flag,.wallet .icon-btn { width:44px; min-width:44px; } }
-@media(max-width:365px) { .top .wallet { gap:3px; } .top .wallet button:nth-child(-n+2) { min-width:44px; } }
 @media(min-width:540px) and (max-width:940px) and (max-height:500px) and (orientation:landscape) { .bottom-navigation button { flex-direction:row; } .bottom-navigation { padding-block:4px max(4px,env(safe-area-inset-bottom)); } }
 
 .language-setting { display:grid;grid-template-columns: minmax(0,1fr) max-content;gap:12px; }
@@ -286,9 +276,7 @@
 .language-options button { display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;min-width:64px;padding:6px;white-space:nowrap;overflow-wrap:normal;word-break:normal;border-radius:11px;color:#405b74;font-size:15px;font-weight:900; }
 .language-options small { font-size:12px;line-height:1.2;font-weight:700; }
 .language-options [aria-pressed=true] { color:#00634e;background:#fff;box-shadow:inset 0 0 0 2px #00745e; }
-.wallet .language-flag { font-size:14px;font-weight:900;white-space:nowrap;min-width:44px; }
 @media(max-width:400px) { .language-setting {grid-template-columns:1fr;} .language-options {width:100%;} }
-@media(max-width:500px) { .top .wrap { height:auto;min-height:66px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:7px 0; } .top .identity {display:flex;align-items:center;justify-content:space-between;gap:6px;} .top .wallet {justify-content:space-between;gap:6px;} .top .wallet button {min-width:44px;} }
 @media(hover:hover) { .mode:hover,.cup-entry:hover,.profile:hover,.archive:hover,.month-goal:hover,.learn:hover { transform:translateY(-4px);box-shadow:0 10px 24px #20385432;outline:2px solid #87c6b8;outline-offset:1px; } }
 
 .app-footer { display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;font-size:14px;color:#405b74;padding:0 0 28px; }
@@ -326,7 +314,5 @@
 .tutorial-controls .action {padding-inline:8px;min-height:44px;}
 .tutorial-note {font-size:14px;}
 
-.top .identity .brand {min-height:44px;}
 .start {max-width:100%;text-wrap:balance;}
-.journey-legend {color:#304c62;}
-@media (max-width:365px) { .journey-legend {line-height:1.35;} .archive-row {grid-template-columns:minmax(0,1fr) 78px 14px;padding:8px;gap:4px;} .archive-row small,.archive-status {font-size:13px;} }
+@media (max-width:365px) { .archive-row {grid-template-columns:minmax(0,1fr) 78px 14px;padding:8px;gap:4px;} .archive-row small,.archive-status {font-size:13px;} }

@@ -3,7 +3,6 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .options button,.save-match,.plain-btn,.claim,.daily-chest,.top button { min-height:44px; min-width:44px; }
 .profile-tabs { max-width:440px; margin:0 auto 20px; background:#e4edf5; }
 .modes { margin-top:22px; }
-.archive { display:flex; align-items:center; justify-content:center; gap:8px; margin:9px auto 0; color:var(--teal); font-weight:900; min-height:44px; }
 .modal .choice { flex-shrink:0; }
 @media(max-width:940px) {
   .dashboard { display:flex; flex-direction:column; gap:14px; }
@@ -30,11 +29,6 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .content { padding-top:12px; }
 }
 @media(max-width:580px) {
-  .top .wrap { height:56px; }
-  .top .wallet { gap:clamp(7px, 3vw, 16px); }
-  .top .wallet button:nth-child(-n+2) { min-width:0; padding-inline:2px; }
-  .top .wallet .language-flag { min-width:36px; }
-  .top .wallet .icon-btn { min-width:36px; }
   .mode { flex-direction:row; min-height:74px; gap:6px; align-items:center; padding:9px; }
   .mode > svg { display:none; }
   .mode-icon { width:26%; }
@@ -46,7 +40,6 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 }
 @media(max-width:375px) {
   .brand svg { display:none; }
-  .top .wallet { gap:clamp(5px, 10vw - 27px, 10px); }
   .brand { font-size:20px; }
   .mode { padding-inline:5px; gap:4px; }
 }
@@ -65,9 +58,6 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .standings .division { color:#5541bf; font-weight:900; }
 .duel-row { border-radius:16px; background:#eeedff; color:#5141ae; padding:12px; font-size:14px; font-weight:900; display:flex; text-align:left; align-items:center; gap:8px; justify-content:space-between; }
 .duel-row strong { display:block; font-size:13px; color:var(--ink); }
-.learn { margin:14px auto 0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:7px; color:#17678a; font-weight:900; }
-.learn .art-icon { width:23px; }
-@media(max-width:940px) { .learn { margin:-6px 0; font-size:14px; } }
 .game-bar .icon-btn { width:44px; }
 .month-goal { order:5; display:flex; text-align:left; align-items:center; gap:12px; padding:14px; font-weight:900; }
 .month-goal small { display:block; color:var(--secondary-ink); }
@@ -109,6 +99,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 @media(max-width:1100px) { .stage small { left:19px; } }
 @media(max-width:580px) { .stage small { left:clamp(13px,3.8vw,18px); font-size:clamp(9px,2.7vw,11px); max-width:54px; } }
 .stage.deferred span { background:#eeeaff; color:#6140af; box-shadow:0 3px #cfc4f2; }
+.stage.deferred small { color:#6140af; }
 .stage.deferred svg { width:60%; }
 .daily-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; align-items:center; }
 .daily-actions .action { font-size:16px; padding-inline:6px; gap:4px; }
@@ -279,8 +270,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .recap .action { margin:0; }
 .modal:has(.ratings) p { font-size:16px; line-height:1.4; }
 
-.identity { display:grid; justify-items:center; }
-.top .identity .brand { min-height:0; }
+.identity { display:grid; justify-items:center; align-content:center; gap:2px; }
 .online-players { display:flex; align-items:center; gap:4px; color:#08735e; font-size:12px; font-weight:900; white-space:nowrap; }
 .online-players::before { content:""; width:7px; height:7px; border-radius:50%; background:#00b783; box-shadow:0 0 0 3px #def9ef; margin-right:3px; }
 .online-players em { display:none; font-style:normal; }
@@ -291,7 +281,9 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 }
 .help-action { display:grid; gap:9px; }
 
-@media(max-width:420px) {
+@media(max-width:500px) {
+  .top .wrap { padding-block:6px; }
+  .top .brand { font-size:clamp(18px,5.6vw,25px); }
   .top .brand svg { display:none; }
   .top .wallet { font-variant-numeric:tabular-nums; }
   .online-players { gap:3px; }
@@ -330,7 +322,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .recommended-level { color:#006b50; font-weight:900; }
 .setting .options button { min-width:44px; white-space:nowrap; word-break:normal; }
 
-@media(max-width:580px) { .top .wallet .language-flag,.top .wallet .icon-btn { min-width:44px; } .setting .options { flex-shrink:0; } .setting .options button { padding-inline:8px; } }
+@media(max-width:580px) { .setting .options { flex-shrink:0; } .setting .options button { padding-inline:8px; } }
 .dashboard .mode span,.dashboard .quest-info strong,.dashboard .month-goal small { font-size:14px; color:#344e67; }
 .dashboard .section-label { font-weight:650; }
 .claimed { animation:claim-pop .28s ease-out; }
@@ -339,8 +331,20 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .chapter-body { display:grid; grid-template-rows:0fr; transition:grid-template-rows .2s ease; }
 .chapter-body[data-open="true"] { grid-template-rows:1fr; }
 .chapter-body > div { min-height:0; overflow:hidden; }
-@media(max-width:580px) { .top .wallet button:nth-child(-n+2) { min-width:44px; } }
 
 .modal:has(.study) > h2 {padding-inline:50px;}
 .study-board > div {max-width:none;}
-@media(max-width:500px) { .top .identity .brand {min-height:44px;} .top .wallet {padding-bottom:2px;} .game .rating {max-width:100%;white-space:normal;} .journey-legend {font-size:13px;} }
+@media(max-width:500px) { .game .rating {max-width:100%;white-space:normal;} }
+
+.dashboard :is(.learn,.archive) {
+  display:flex; align-items:center; gap:10px; width:100%; min-height:50px;
+  padding:9px 15px; margin-top:16px; border:2px solid #dce8f1; border-radius:17px;
+  background:#fff; color:#275675; font-weight:900; text-align:left;
+}
+.dashboard .learn { background:#fffaf0; border-color:#f5e6bf; color:#79521d; }
+.learn .art-icon { width:24px; }
+.dashboard :is(.learn,.archive) > svg:last-child { margin-left:auto; stroke-width:3px; }
+.dashboard .archive > svg:first-child { color:#117db1; }
+@media(max-width:940px) {
+  .dashboard :is(.learn,.archive) { margin-top:0; font-size:15px; }
+}

@@ -59,14 +59,14 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
   return (
     <header className="top">
       <div className="wrap">
-        <div className="identity">
-          <button className="brand" aria-label="OneMove" onClick={() => navigate("home")}><Icon name="rook" />One<span>Move</span></button>
+        <button className="identity" aria-label="OneMove" onClick={() => navigate("home")}>
+          <span className="brand"><Icon name="rook" />One<span>Move</span></span>
           {online && <small className="online-players" title={livePresence
             ? t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")
             : t("Simulazione in base all’ora locale", "Simulation based on local time")}>
             <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
           </small>}
-        </div>
+        </button>
         <Navigation progress={progress} screen={screen} navigate={navigate}/>
         <div className="wallet">
           <button onClick={streak} title={t("La tua serie","Your streak")} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
@@ -199,20 +199,19 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
               <div className="meta"><Puzzle />{t("5 puzzle", "5 puzzles")} <i /><Clock3 />2 min</div>
               <button className="action start" onClick={ready ? chest : daily}>
                 {ready ? <Chest /> : <Play fill="currentColor" />}
-                {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
-                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi puzzle", "Resume puzzle") + " " + (steps.length+1) + "/5" : <><span className="long-cta">{t("Gioca la sfida di oggi", "Play today’s challenge")}</span><span className="short-cta">{t("Gioca oggi","Play today")}</span></>}
+                {ready ? t("Apri forziere", "Open chest") : done ? t("Risultati", "Results") :
+                 steps.length===5 ? t("Ripassa","Review") : steps.length ? t("Riprendi", "Resume") + " " + (steps.length+1) + "/5" : <><span className="long-cta">{t("Gioca la sfida di oggi", "Play today’s challenge")}</span><span className="short-cta">{t("Gioca oggi","Play today")}</span></>}
               </button>
             </div>
           </div>
           <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
             {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n]==="study" ? "deferred" : steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
-              <span aria-label={t("Puzzle","Puzzle")+" "+(n+1)+" · "+(steps[n]==="study"?t("Da ripassare","Review"):steps[n]?t("Risolto","Solved"):n===steps.length?t("Corrente","Current"):t("Da fare","To do"))}>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
-              <small>{dailyDifficulty(n, progress.language)}</small>
+              <span role="img" aria-label={t("Puzzle","Puzzle")+" "+(n+1)+" · "+(steps[n]==="study"?t("Da ripassare","Review"):steps[n]?t("Risolto","Solved"):n===steps.length?t("Corrente","Current"):t("Da fare","To do"))}>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
+              <small>{steps[n] === "study" ? t("Ripasso","Review") : dailyDifficulty(n, progress.language)}</small>
             </div>)}
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
-          {steps.length>0 && <p className="journey-legend"><strong>{steps.filter(x=>x==="first"||x==="retry").length}/5 {t("risolti","solved")} · {steps.filter(x=>x==="study").length} {t("da ripassare","to review")}</strong><br/>✓ {t("Risolto","Solved")} · {t("Libro: da ripassare","Book: review")} · {t("Cerchio verde: corrente","Green ring: current")}</p>}
         </section>
         <button className="learn" onClick={tutorial}>
           <Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/>
