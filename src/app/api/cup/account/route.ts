@@ -55,7 +55,7 @@ export async function POST(req:NextRequest){
       const session=await login(db,body.key,challenge,guest);
       if(!session)return fail(401);
       if(session.created&&guest&&typeof body.club==="string"&&/^[a-f0-9]{32}$/.test(body.club))
-        await db.execute({sql:"UPDATE account SET code=? WHERE player=? AND EXISTS (SELECT 1 FROM cup_group WHERE player=? AND club=?)",args:[body.club,guest,guest,playerId(body.club)]});
+        await db.execute({sql:"UPDATE account SET code=? WHERE player=? AND EXISTS (SELECT 1 FROM cup_group WHERE player=? AND club=?)",args:[body.club,session.player,session.player,playerId(body.club)]});
       const r=answer({created:session.created,id:session.player});
       r.cookies.set(authCookie,"",{...cookieFlags,maxAge:0});
       r.cookies.set(sessionCookie,session.session,{...cookieFlags,maxAge:lifetime});
@@ -81,7 +81,7 @@ export async function POST(req:NextRequest){
     }
     if(action==="reminder"){
       const hour=body.hour;
-      if(hour!==null&&(!ready()||!process.env.CRON_SECRET||![8,20].includes(hour)||typeof body.zone!=="string"||body.zone.length>60))return fail();
+      if(hour!==null&&(!ready()||(process.env.CRON_SECRET?.length??0)<32||![8,20].includes(hour)||typeof body.zone!=="string"||body.zone.length>60))return fail();
       if(hour!==null)new Intl.DateTimeFormat("en",{timeZone:body.zone});
       await db.execute({sql:"UPDATE account SET reminder=?,zone=?,language=?,unsub=?,opted=? WHERE player=?",
         args:[hour,hour===null?null:body.zone,body.language==="it"?"it":"en",hour===null?null:secret(),hour===null?null:now,player]});

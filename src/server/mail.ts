@@ -3,7 +3,7 @@ import nodemailer from "nodemailer";
 export function mailReady(){
   const env=process.env;
   return !!(env.TURSO_DATABASE_URL&&env.SMTP_HOST&&env.SMTP_USER&&env.SMTP_PASS&&
-    env.MAIL_FROM?.endsWith("@chessfive.com")&&env.APP_ORIGIN==="https://chessfive.com");
+    env.MAIL_FROM?.endsWith("@chessfive.com")&&["https://chessfive.com","https://staging.chessfive.com"].includes(env.APP_ORIGIN??""));
 }
 
 export async function send(to:string,subject:string,text:string){

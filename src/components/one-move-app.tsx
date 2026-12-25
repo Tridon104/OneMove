@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import {Information} from "./information";
 import {Consent} from "./consent";
 import { ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
-import {Account,Transfer,PublicScores,useCloud,type CloudState} from "./cloud";
+import {Account,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
@@ -114,6 +114,7 @@ function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progres
         if(!response.ok)throw Error();
       }
       consent(false);
+      clearLocalSync();
       saveProgress({...defaultProgress(),language:progress.language,languageChosen:progress.languageChosen,...(reset==="local"?{username:progress.username,club:progress.club,clubName:progress.clubName}:{})});
       setStatus(t("Progressi azzerati.","Progress reset."));setReset(null);
     } catch {setStatus(t("Non è stato possibile cancellare i dati sul server. Nessun progresso locale è stato modificato. Riprova.","Could not delete server data. Your local progress was not changed. Try again."));}

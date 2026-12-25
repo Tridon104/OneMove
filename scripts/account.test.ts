@@ -39,17 +39,28 @@ test("email sign-in, session isolation, conflicts, reminders and erasure with a 
   const challenge="cf_challenge="+request.cookies.get("cf_challenge")!.value;
   const verify={action:"verify",key:text.split("#login=")[1]};
   assert.equal((await post(verify)).status,400);
-  const first=await post(verify,challenge);
+  const guest="87b16943-73f2-4c8f-b350-53e338c962f4";
+  const store=await cupStore();
+  await store.db.execute({sql:"INSERT INTO cup_hidden VALUES (?)",args:[playerId(guest)]});
+  const first=await post(verify,challenge+"; one-move-player="+guest);
   assert.equal(first.status,200);
   assert.equal((await post(verify,challenge)).status,401);
   const cookie="cf_session="+first.cookies.get("cf_session")!.value;
   const {id}=await get(cookie);
   assert.ok(id);
+  assert.notEqual(id,playerId(guest));
+  assert.equal((await store.db.execute("SELECT player FROM cup_hidden")).rows[0].player,id);
   assert.equal((await get("")).email,undefined);
   const sync={id,action:"sync",revision:0,progress:{...defaultProgress(),xp:300}};
   assert.equal((await post(sync,cookie)).status,200);
   assert.equal((await post(sync,cookie)).status,409);
   assert.equal((await get(cookie)).progress.xp,300);
+  const second=await post({action:"request",email:"guest@example.org"});
+  const device=await post({action:"verify",key:text.split("#login=")[1]},"cf_challenge="+second.cookies.get("cf_challenge")!.value);
+  const mobile="cf_session="+device.cookies.get("cf_session")!.value;
+  assert.equal((await get(mobile)).progress.xp,300);
+  assert.equal((await post({action:"sync",revision:1,id,progress:{...defaultProgress(),xp:501}},mobile)).status,200);
+  assert.equal((await get(cookie)).progress.xp,501);
   const db=(await cupStore()).db;
   assert.equal((await post({id,action:"reminder",hour:8,zone:"Europe/Rome"},cookie)).status,200);
   const hour=new Date().getUTCHours();
@@ -65,6 +76,7 @@ test("email sign-in, session isolation, conflicts, reminders and erasure with a 
   assert.equal((await (await post({action:"export"},cookie)).json()).cup.cup_profile[0].name,"User1");
   assert.equal((await post({action:"delete",id},cookie)).status,200);
   assert.equal((await get(cookie)).email,undefined);
+  assert.equal((await get(mobile)).email,undefined);
   for(const name of ["cup_group","cup_profile","session","account"])assert.equal((await db.execute("SELECT * FROM "+name)).rows.length,0);
 });
 

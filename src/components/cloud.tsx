@@ -7,6 +7,9 @@ import {measure} from "@/lib/metrics";
 type Identity={enabled:boolean;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
 const ownerKey="cf_owner";
+export function clearLocalSync(){
+  for(const key of [ownerKey,"cf_revision","cf_synced"])try{localStorage.removeItem(key);}catch{/* restricted storage */}
+}
 let active=false;
 const call=async(body?:object)=>{
   const response=await fetch(endpoint,{cache:"no-store",signal:AbortSignal.timeout(20000),...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
@@ -17,6 +20,7 @@ const call=async(body?:object)=>{
 export function useCloud(){
   const [user,set]=useState<Identity>();
   const [offline,setOffline]=useState(false);
+  const [mismatch,setMismatch]=useState(false);
   useEffect(()=>{
     let stop=false,timer=0;
     async function refresh(){
@@ -31,12 +35,16 @@ export function useCloud(){
           const {portable,mergeProgress}=await import("@/lib/sync");
           const owner=localStorage.getItem(ownerKey);
           if(stop)return;
-          if(owner&&owner!==data.id)throw Error("different account");
+          setMismatch(!!owner&&owner!==data.id);
+          if(owner&&owner!==data.id)return;
           localStorage.setItem(ownerKey,data.id);
           const local=loadProgress();
           const remote=data.progress?portable(data.progress):undefined;
           const previous=localStorage.getItem("cf_revision");
-          const merged=!remote||previous===String(data.revision)?local:mergeProgress(local,remote);
+          const clean=JSON.stringify(portable(local))===localStorage.getItem("cf_synced");
+          const merged=!remote||previous===String(data.revision)?local:clean?{...local,...remote}:mergeProgress(local,remote);
+          const run=merged.resume?.run;
+          if(run?.mode==="daily"&&merged.daily[run.date]?.marks.length>run.index)delete merged.resume;
           if(data.code!=null&&data.code!==merged.club){merged.club=data.code;merged.clubName=undefined;}
           const serialized=JSON.stringify(portable(merged));
           if(serialized!==JSON.stringify(portable(loadProgress()))||merged.club!==loadProgress().club)saveProgress(merged);
@@ -44,9 +52,10 @@ export function useCloud(){
             const updated=await call({action:"sync",id:data.id,revision:data.revision,progress:JSON.parse(serialized)});
             if(localStorage.getItem(ownerKey)===data.id)localStorage.setItem("cf_revision",String(updated.revision));
           }else localStorage.setItem("cf_revision",String(data.revision));
+          if(localStorage.getItem(ownerKey)===data.id)localStorage.setItem("cf_synced",serialized);
         }
-        setOffline(false);
-      }catch{if(!stop)setOffline(true);}
+        setOffline(!data.id&&hasOwner());
+      }catch(error){if(!stop){setOffline(true);if(String(error).includes("409"))schedule();}}
       finally{active=false;}
     }
     const schedule=()=>{clearTimeout(timer);timer=window.setTimeout(()=>void refresh(),900);};
@@ -58,7 +67,7 @@ export function useCloud(){
     void refresh();
     return ()=>{stop=true;clearTimeout(timer);clearInterval(interval);unsubscribe();window.removeEventListener("focus",schedule);window.removeEventListener("online",schedule);window.removeEventListener("cf-refresh",schedule);};
   },[]);
-  return {user,offline};
+  return {user,offline,mismatch};
 }
 
 export type CloudState=ReturnType<typeof useCloud>;
@@ -73,6 +82,10 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
   async function submit(action:string,hour?:number|null){
     setBusy(true);setMessage("");
     try{
+      if(action==="disconnect"){
+        await call({action:"logout",id:user?.id});
+        location.replace("/?view=settings");return;
+      }
       if(action==="logout"){
         const {portable}=await import("@/lib/sync");
         const remote=await call();
@@ -89,7 +102,7 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
         setMessage(action==="verify"?t("Accesso riuscito.","Signed in."):t("Promemoria disattivati.","Reminders off."));
       }
       if(action==="logout"||action==="delete"){
-        localStorage.removeItem(ownerKey);localStorage.removeItem("cf_revision");
+        clearLocalSync();
         saveProgress({...defaultProgress(),language:progress.language,languageChosen:true,analytics:progress.analytics});
         location.replace("/");return;
       }
@@ -103,6 +116,10 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
         action==="verify"?t("Link scaduto o browser diverso. Richiedi un nuovo link.","Link expired or different browser. Request another link."):t("Operazione non riuscita. Riprova.","Could not complete the request. Try again."));
     }finally{setBusy(false);}
   }
+  if(cloud.mismatch&&user?.id)return <section className="cf-account">
+    <p>{t("Questo dispositivo contiene progressi di un altro account. Per proteggerli la sincronizzazione è sospesa. Esci e accedi con l’email originale.","This device holds progress from another account. Sync is paused to protect it. Sign out and use the original email.")}</p>
+    <button className="action" disabled={busy} onClick={()=>submit("disconnect")}>{t("Esci senza unire","Sign out without merging")}</button>
+  </section>;
   if(!link&&!user?.enabled&&!user?.id&&!offline)return null;
   if(compact&&(!user?.enabled||user?.reminder||user?.id&&!user.reminders))return null;
   return <section className="cf-account">

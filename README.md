@@ -63,10 +63,11 @@ Ranked play sets an HTTP-only browser cookie to recognise returning players. The
 
 ## Checks
 
-The release marker `Beta 1.3.0` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
+The release marker `Beta 1.3.1` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
 
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
+- With python-chess installed, `python3 scripts/verify-tactics.py` independently validates the rated Daily and Cup banks, including the legal replies to alternative moves and promotion suffixes.
 - `npm run lint` checks the source files.
 - `node scripts/ux-smoke.mjs` runs Chromium against a running **test** server after installing Playwright and its Chromium browser; it checks 320, 360, 390 and 500 px plus desktop. It creates and leaves a temporary group on the test database. Set `TEST_BASE_URL` to a test host only, never production.
 

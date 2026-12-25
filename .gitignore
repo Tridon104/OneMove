@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Local OneMove leaderboard database
 /onemove-cup.db*
+/chessfive-*.db*
+/ux-test.db*
+/ux-screenshots/

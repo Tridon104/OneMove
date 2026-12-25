@@ -1,0 +1,21 @@
+name: ChessFive availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+permissions: {}
+jobs:
+  public-check:
+    if: github.event_name == 'workflow_dispatch' || vars.CHESSFIVE_MONITOR == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production, public pages and database
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in gioca play manifest.webmanifest social.png; do
+            curl --fail --silent --show-error --retry 2 --max-time 10 --output /dev/null "https://chessfive.com/$path"
+          done
+          curl --fail --silent --show-error --retry 2 --max-time 10 https://chessfive.com/api/status | jq -e '.healthy == true'
+          curl --fail --silent --show-error --retry 2 --max-time 10 https://chessfive.com/api/version | jq -e '.application == "ChessFive"'

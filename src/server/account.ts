@@ -30,10 +30,17 @@ export async function login(db:Client,token:string,challenge:string,guest:string
   if(!found)return null;
   const email=String(found.email);
   const session=secret();
+  // Rotate the guest identity at registration. A previously issued guest
+  // cookie must never operate on an account after sign-in.
+  const player=secret();
   const [created,,result]=await db.batch([
-    {sql:"INSERT INTO account(player,email) VALUES (?,?) ON CONFLICT(email) DO NOTHING",args:[guest||secret(),email]},
+    {sql:"INSERT INTO account(player,email) VALUES (?,?) ON CONFLICT(email) DO NOTHING",args:[player,email]},
     {sql:"INSERT INTO session SELECT ?,player,? FROM account WHERE email=?",args:[playerId(session),now+lifetime*1000,email]},
     {sql:"SELECT player FROM account WHERE email=?",args:[email]},
+    ...(guest?["cup_group","cup_best","cup_points","cup_attempt","cup_hidden","cup_profile"].map(table=>({
+      sql:"UPDATE "+table+" SET player=? WHERE player=? AND EXISTS (SELECT 1 FROM account WHERE email=? AND player=?)",
+      args:[player,guest,email,player],
+    })):[]),
   ],"write");
   return {session,created:!!created.rowsAffected,player:String(result.rows[0].player)};
 }
