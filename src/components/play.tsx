@@ -206,13 +206,13 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             aria-label={progress.muted ? t("Attiva suoni", "Unmute") : t("Disattiva suoni", "Mute")}>
             {progress.muted ? <VolumeX /> : <Volume2 />}
           </button>
-          <button className="icon-btn" onClick={() => setDialog("guide")} aria-label={t("Come si gioca", "How to play")}><CircleHelp /></button>
+          <button className="icon-btn" onClick={() => setDialog("guide")} title={t("Come si gioca","How to play")} aria-label={t("Come si gioca", "How to play")}><CircleHelp /></button>
         </header>
         <div className="coach" key={index} aria-live="polite">
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "idle"} /></div>
           <div className="bubble">
             <div className={`your-side ${side}`}><ChessPiece type="p" color={side} /><span>{t("Giochi con il", "You play")}</span> {color}</div>
-            {mode === "daily" || archiveDate ? <span className="rating">{dailyDifficulty(index, lang)}</span> : puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
+            {mode === "daily" || archiveDate ? <span className="rating">{dailyDifficulty(index, lang)}</span> : puzzle.rating && <span className="rating" title={t("Rating: difficoltà del puzzle, non il tuo punteggio personale","Rating: puzzle difficulty, not your personal score")}>{t("Difficoltà","Difficulty")} {puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
             <h1>{coach.objective}</h1>
             {wrong && <div className="inline-error" role="status"><p><b>{t("Mossa da rivedere","Review this move")}</b> {info}{lost && t(" · −1 vita"," · −1 life")}</p><button className="plain-btn" onClick={retry}><RotateCcw size={16}/>{t("Riprova","Try again")}</button></div>}
           </div>

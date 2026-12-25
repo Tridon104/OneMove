@@ -69,7 +69,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
         catch { setCopy("manual"); }
       }}>{copy==="done"?<Check/>:<Copy size={19}/>}
         {copy==="done"?t("Codice copiato","Code copied"):t("Copia codice gruppo","Copy group code")}</button>
-      <input readOnly aria-label={t("Codice gruppo","Group code")} value={current} onFocus={e=>e.target.select()}/>
+      <label className="group-code-label">{t("Codice del tuo gruppo","Your group code")}<input readOnly aria-label={t("Codice gruppo","Group code")} value={current} onFocus={e=>e.target.select()}/></label>
       {copy==="manual" && <p role="status">{t("Seleziona e copia il codice qui sopra.","Select and copy the code above.")}</p>}
       <button className="group-scores" disabled={busy} aria-expanded={!!table} onClick={rankings}>
         {busy?<LoaderCircle className="loading-spin" size={18}/>:<Trophy size={18}/>} {t("Classifica settimanale","Weekly rankings")}
@@ -89,9 +89,10 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
       <details>
         <summary>{t("Entra con un codice","Join with a code")}</summary>
         <form onSubmit={e=>{e.preventDefault();setSubmitted(true);if(valid && !busy) void change(code)}}>
-          <input placeholder="a1b2c3d4e5f678901234567890abcdef" maxLength={32} autoCapitalize="none" spellCheck={false} aria-label={t("Codice gruppo","Group code")} value={code}
-            onChange={e=>{setCode(e.target.value.trim().toLowerCase());setSubmitted(false);setError("");}}/>
-          {submitted && !valid && <small>{t("Controlla il codice di 32 caratteri.","Check the 32-character code.")}</small>}
+          <input placeholder="0123456789abcdef0123456789abcdef" maxLength={80} autoCapitalize="none" spellCheck={false} aria-label={t("Codice gruppo","Group code")} value={code}
+            onChange={e=>{setCode(e.target.value.replace(/[\\s-]/g,"").toLowerCase());setSubmitted(false);setError("");}}/>
+          <p className="group-format">{t("Codice di 32 caratteri esadecimali (0–9, a–f).","32 hexadecimal characters (0–9, a–f).")}</p>
+          {submitted && !valid && <small role="alert">{t("Controlla il codice di 32 caratteri.","Check the 32-character code.")}</small>}
           <button className="action light" disabled={busy || !code}>{t("Entra nel gruppo","Join group")}</button>
         </form>
       </details>
@@ -99,7 +100,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
     {error && !dialog && <p role="alert">{error}</p>}
     {notice && <div className="notice" role="status">{notice}</div>}
     {dialog && <Modal title={dialog==="create"?t("Crea un gruppo","Create a group"):t("Lasciare il gruppo?","Leave the group?")} closeLabel={t("Annulla","Cancel")} onClose={()=>{if(!busy)setDialog(null);}}>
-      {dialog==="create" ? <form onSubmit={e=>{e.preventDefault();if(!busy && name.trim().length>=2)void change(crypto.randomUUID().replaceAll("-",""),name.trim());}}>
+      {dialog==="create" ? <form className="create-group-form" onSubmit={e=>{e.preventDefault();if(!busy && name.trim().length>=2)void change(crypto.randomUUID().replaceAll("-",""),name.trim());}}>
         <label>{t("Nome del gruppo","Group name")}<input value={name} onChange={e=>setName(e.target.value)} maxLength={40} placeholder={t("Amici di Pico","Pico’s friends")}/></label>
         <p>{t("Chi ha il codice può entrare. I membri vedono i nomi pubblici e i risultati settimanali della Coppa.","Anyone with the code can join. Members see public names and weekly Cup results.")}</p>
         <button className="action" disabled={busy||name.trim().length<2}>{busy?t("Creazione…","Creating…"):t("Crea gruppo","Create group")}</button>

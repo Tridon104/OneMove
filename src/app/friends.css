@@ -61,3 +61,9 @@
 .club input[readonly] { user-select:all; font-size:clamp(11px,3vw,15px); }
 .friends summary::after,.group-scores::after { transition:transform .18s ease; }
 .private-scores,.friends details[open] > :not(summary) { animation:rise .18s ease-out; }
+
+.create-group-form {display:grid;gap:12px;}
+.create-group-form label,.group-code-label {display:grid;gap:6px;font-weight:850;}
+.create-group-form input {width:100%;min-height:44px;border:1px solid #afc0d0;border-radius:10px;padding:10px;font-size:16px;}
+.group-format {font-size:14px;}
+.club input[readonly] {font-size:14px;text-align:left;padding-inline:8px;}

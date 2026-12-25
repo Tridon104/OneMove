@@ -200,7 +200,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
               <button className="action start" onClick={ready ? chest : daily}>
                 {ready ? <Chest /> : <Play fill="currentColor" />}
                 {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
-                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : <><span className="long-cta">{t("Gioca la sfida di oggi", "Play today’s challenge")}</span><span className="short-cta">{t("Gioca oggi","Play today")}</span></>}
+                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi puzzle", "Resume puzzle") + " " + (steps.length+1) + "/5" : <><span className="long-cta">{t("Gioca la sfida di oggi", "Play today’s challenge")}</span><span className="short-cta">{t("Gioca oggi","Play today")}</span></>}
               </button>
             </div>
           </div>
@@ -212,7 +212,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
-          {steps.length>0 && <p className="journey-legend">✓ {t("Risolto","Solved")} · {t("Libro: da ripassare","Book: review")} · {t("Cerchio verde: corrente","Green ring: current")}</p>}
+          {steps.length>0 && <p className="journey-legend"><strong>{steps.filter(x=>x==="first"||x==="retry").length}/5 {t("risolti","solved")} · {steps.filter(x=>x==="study").length} {t("da ripassare","to review")}</strong><br/>✓ {t("Risolto","Solved")} · {t("Libro: da ripassare","Book: review")} · {t("Cerchio verde: corrente","Green ring: current")}</p>}
         </section>
         <button className="learn" onClick={tutorial}>
           <Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/>

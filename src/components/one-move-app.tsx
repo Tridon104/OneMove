@@ -26,14 +26,15 @@ import { smartCourse, accuracy, ratedPractice } from "@/lib/training";
 import { nextRank, rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, recoverDaily, startRun, type Run } from "@/lib/session";
-import { PUZZLES } from "@/lib/puzzles";
+import { Basics } from "./basics";
+import { Archive } from "./archive";
 import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
-type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | null;
+type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | "basics" | "play" | null;
 
-const publicPanels = ["chapters","archive","training","settings","xp","streak","trophy","info","privacy","terms","contact"] as const;
+const publicPanels = ["chapters","archive","training","settings","xp","streak","trophy","info","privacy","terms","contact","basics","play","chest"] as const;
 function readView() {
   const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   const view = params.get("view");
@@ -134,6 +135,7 @@ function Settings({ progress, info, basics }: { progress: Progress; info:()=>voi
     <p>{t("I progressi restano in questo browser e non si sincronizzano su altri dispositivi. Prossimo reset di sfide e missioni alle ","Progress stays in this browser and does not sync to other devices. Next puzzle and quest reset at ")}{resetTime} {t("(ora locale).","(local time).")}</p>
     <button className="plain-btn" onClick={basics}>{t("Impara le basi con Pico","Learn the basics with Pico")}</button>
     <button className="plain-btn" onClick={info}>{t("Privacy, regole e contatti","Privacy, rules & contact")}</button>
+    <button className="plain-btn" onClick={()=>{const file=new Blob([JSON.stringify({format:"OneMove-progress-v1",exportedAt:new Date().toISOString(),progress:loadProgress()},null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="onemove-progress.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus(t("Esportazione avviata. Il file può contenere codici di invito: conservalo in privato.","Export started. The file may contain invitation codes: keep it private."));}}>{t("Esporta progressi (JSON)","Export progress (JSON)")}</button>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Cancella anche dati della Coppa","Also delete Cup data")}</button>
     {reset && <section className="reset-confirm">
@@ -189,7 +191,7 @@ export function OneMoveApp() {
   const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
   const [archiveDate,setArchiveDate] = useState(()=>saved?.archiveDay ?? readView().day);
   const [archiveGame,setArchiveGame] = useState(!!saved?.archiveDay);
-  const [archiveFilter,setArchiveFilter] = useState<"all"|"done"|"todo">("all");
+  const [requestedMode,setRequestedMode] = useState(()=>typeof window!=="undefined"&&new URLSearchParams(location.search).get("mode")==="rush"?"rush":"daily");
   const routeReady = useRef(false);
   const restoring = useRef(false);
   const currentUrl = useRef("");
@@ -213,6 +215,7 @@ export function OneMoveApp() {
   }, [game]);
 
   function dismiss() {
+    if(panel==="archive"){setArchiveDate("");setArchiveGame(false);}
     if (invite) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     setInvite(null);
     setPanel(null);
@@ -239,6 +242,7 @@ export function OneMoveApp() {
   }
 
   function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null, isReview = false, archiveDay = "") {
+    setRequestedMode(mode==="rush"?"rush":"daily");
     setReview(isReview);
     setOpponent(target);
     const draft = loadProgress();
@@ -336,14 +340,15 @@ export function OneMoveApp() {
     if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
     if (view === "archive" && archiveDate) params.set("day",archiveDate); else params.delete("day");
     if (archiveGame && game) params.set("playing","1"); else params.delete("playing");
+    if(view==="play") params.set("mode",game?.mode??requestedMode); else params.delete("mode");
     const query = params.toString();
     const href = location.pathname + (query ? "?" + query : "") + location.hash;
     if (restoring.current) { restoring.current = false; currentUrl.current = href; }
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
-    const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),play:t("Sfida","Play")};
+    const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "OneMove · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
-  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t]);
+  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode]);
   useEffect(()=>{
     function back() {
       if (incoming()) return;
@@ -353,6 +358,7 @@ export function OneMoveApp() {
         return;
       }
       const next = readView();
+      setRequestedMode(new URLSearchParams(location.search).get("mode")==="rush"?"rush":"daily");
       restoring.current=true;
       setGame(null); setInvite(null); setArchiveGame(false); setArchiveDate(next.day);
       setScreen(next.screen); setPanel(next.panel);
@@ -367,10 +373,10 @@ export function OneMoveApp() {
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
-  const basics = () => start("training",[PUZZLES.find(p=>p.id === "h002")!]);
+  const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
   const titles = {
-    xp:"XP", streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
+    basics:t("Impara le basi con Pico","Learn the basics with Pico"),play:t("Gioca","Play"),xp:"XP", streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
     lessons: t("Le tue lezioni","Your lessons"),
     chapters: t("Capitoli","Chapters"),
     archive: t("Archivio sfide", "Daily archive"),
@@ -399,7 +405,7 @@ export function OneMoveApp() {
           </div>
           <Cabinet date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
-    </main>{bottomNav}</>}
+    </main><footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>OneMove</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>{bottomNav}</>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
     {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
@@ -418,28 +424,9 @@ export function OneMoveApp() {
         </button>
         <button className="plain-btn" onClick={dismiss}>{t("Torna alla home", "Go home")}</button>
       </>}
-      {panel === "archive" && <>
-        <p>{t("Ultimi 30 giorni · Allenati senza cambiare la serie di oggi.","Last 30 days · Practise without changing today’s streak.")}</p>
-        <label>{t("Vai a una data","Jump to a date")} <input type="date" value={archiveDate} max={date}
-          min={new Date(Date.parse(date)-30*86400000).toISOString().slice(0,10)} onChange={e=>setArchiveDate(e.target.value)}/></label>
-        <div className="options">{(["all","done","todo"] as const).map((filter,i)=><button key={filter} aria-pressed={archiveFilter===filter} onClick={()=>setArchiveFilter(filter)}>{[t("Tutti","All"),t("Fatti","Done"),t("Da fare","To do")][i]}</button>)}</div>
-        {archiveDate && <div className="panel archive-detail">
-          <h3>{new Date(archiveDate+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</h3>
-          <p>{t("5 puzzle · difficoltà crescente · tattica mista","5 puzzles · increasing difficulty · mixed tactics")}</p>
-          <button className="action" onClick={()=>archiveDate===date?start("daily",dailyPuzzles(date)):start("training",dailyPuzzles(archiveDate,progress.daily[archiveDate] ? progress.daily[archiveDate].course??1 : 3),null,false,archiveDate)}>{t("Gioca","Play")}</button>
-          <button className="plain-btn" onClick={()=>setArchiveDate("")}>{t("Tutte le date","All dates")}</button>
-        </div>}
-        {Array.from({length:31}, (_, i) => {
-          const key = new Date(Date.parse(date) - i*86400000).toISOString().slice(0,10);
-          const past = progress.daily[key];
-          const practiced=!!progress.archiveDone?.[key];
-          const completed=!!past?.completed||practiced;
-          if (archiveFilter==="done"&&!completed || archiveFilter==="todo"&&completed || archiveDate && key!==archiveDate) return null;
-          return <button key={key} className="action light choice" onClick={()=>setArchiveDate(key)}>
-            <span>{i===0?t("Oggi","Today")+" · ":""}{new Date(key+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}<small> · {past?.completed?t("Completata","Done"):practiced?t("Allenata","Practised"):past?.marks.length?t("In corso","In progress"):t("Da fare","To do")}</small></span><ChevronRight/>
-          </button>;
-        })}
-      </>}
+      {panel === "archive" && <Archive progress={progress} date={date} day={archiveDate} select={setArchiveDate} play={(key,puzzles)=>key===date?start("daily",puzzles):start("training",puzzles,null,false,key)}/>}
+      {panel === "basics" && <Basics progress={progress} finish={()=>setPanel(null)} chapters={()=>setPanel("chapters")}/>}
+      {panel === "play" && <><p>{requestedMode==="rush"?t("Tre vite, tanti puzzle. Inizia una nuova partita Rush.","Three lives, many puzzles. Start a new Rush run."):t("La sfida del giorno contiene cinque puzzle. Inizia o riprendi dal prossimo quesito.","Daily Five has five puzzles. Start or resume from your next puzzle.")}</p><button className="action" onClick={requestedMode==="rush"?rush:()=>start("daily",dailyPuzzles(date))}>{requestedMode==="rush"?t("Gioca Rush","Play Rush"):t("Gioca la sfida di oggi","Play today's challenge")}</button></>}
       {panel==="xp" && <>
         <p>{t("Gli XP sono punti esperienza: risolvendo puzzle e completando missioni o aprendo forzieri sali di livello. Gli aiuti riducono soltanto i bonus, non sottraggono XP già ottenuti.","XP are experience points: solve puzzles, complete quests and open chests to level up. Hints only reduce bonuses, never earned XP.")}</p>
         <h3>{progress.xp} XP · {localName(rankForXp(progress.xp).title,language)}</h3>
@@ -521,7 +508,7 @@ export function OneMoveApp() {
         </>}
         <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>
       </>}
-      {panel === "chest" && <Treasure progress={progress} date={chestDate}
+      {panel === "chest" && <Treasure progress={progress} date={chestDate || date}
         cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
