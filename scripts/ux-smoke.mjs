@@ -59,6 +59,8 @@ try {
     await shot(page,"incorrect-"+width);
     await context.close();
   }
+  const response=await fetch(base+"/api/version");
+  assert.equal((await response.json()).release,"UX 2026.12.25-r2");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>errors.push(String(error)));
@@ -74,6 +76,7 @@ try {
   await page.getByText("Consigliato per te",{exact:true}).waitFor();
   await page.locator(".ratings button").first().click();
   await page.locator(".book button[data-study]").first().click();
+  await page.waitForURL(/lesson=/);
   const lessonUrl=page.url();
   assert.ok(lessonUrl.includes("lesson="),"Lesson URL missing context");
   await page.reload();await ready(page);
@@ -85,6 +88,7 @@ try {
   assert.equal(await page.locator(".archive-row").count(),1);
   await page.locator(".archive-row").click();
   await page.locator(".archive-selected").waitFor();
+  await page.waitForURL(/day=/);
   await page.reload();await ready(page);
   await page.locator(".archive-selected").waitFor();
   await open(page,"?view=collection");

@@ -68,6 +68,7 @@ export function ChessBoard({
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
+  const [focusIndex,setFocusIndex]=useState(0);
   const [drop, setDrop] = useState<{ x: number; y: number; from:Square; to:Square } | null>(null);
   const t = labels(language);
   const chess = useMemo(() => new Chess(fen), [fen]);
@@ -188,7 +189,7 @@ export function ChessBoard({
   return (
     <div className={styles.frame}>
     <div className={styles.rankRail} aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>{flipped?i+1:8-i}</span>)}</div>
-    <div role="group" aria-label={t(`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}`, `Board, you play ${flipped ? "Black" : "White"}`)}
+    <div role="group" aria-label={t(`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}. Usa le frecce per spostarti e Invio per selezionare.`, `Board, you play ${flipped ? "Black" : "White"}. Use arrows to navigate and Enter to select.`)}
       className={[styles.board, shake && styles.shake, flash && styles.win].filter(Boolean).join(" ")}
       style={{ "--light": theme.light, "--dark": theme.dark, "--rim": theme.rim } as CSSProperties}>
       {Array.from({ length: 64 }, (_, i) => {
@@ -212,7 +213,7 @@ export function ChessBoard({
         const label = piece ? `, ${pieceLabel(piece.type, piece.color, language)}` : "";
         return (
           <button type="button" key={square} data-square={square}
-            disabled={locked} data-legal={target || undefined}
+            disabled={locked} tabIndex={locked?-1:i===focusIndex?0:-1} onFocus={()=>setFocusIndex(i)} data-legal={target || undefined}
             data-reference={referenced ? focusedReference===square ? "focus" : "true" : undefined}
             onContextMenu={event => event.preventDefault()}
             onPointerDown={event => startDrag(event, square)}

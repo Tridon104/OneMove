@@ -237,7 +237,7 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
   const list = band?.units.flatMap(u=>u.lessons)??[];
   const target = lesson ? list[list.indexOf(lesson)+1] : undefined;
   const [review,setReview] = useState(false);
-  const recommended = Math.max(0,course.findIndex(b=>b.units.some(u=>u.lessons.some(l=>!done.includes(l.id)))));
+  const recommended = course.findIndex(b=>b.units.some(u=>u.lessons.some(l=>!done.includes(l.id))));
   const levels = t("Principiante|Base|Intermedio|Intermedio avanzato|Avanzato|Esperto","Beginner|Basic|Intermediate|Upper intermediate|Advanced|Expert").split("|");
   function complete(remembered:boolean) {
     const draft = loadProgress();

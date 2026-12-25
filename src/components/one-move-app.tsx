@@ -31,6 +31,7 @@ import { Archive } from "./archive";
 import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
+import { RELEASE } from "@/lib/release";
 
 type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | "basics" | "play" | null;
 
@@ -275,20 +276,20 @@ export function OneMoveApp() {
     if (archiveDay) { setArchiveDate(archiveDay); setArchiveGame(true); }
     setNote("");
     if (run.index >= puzzles.length) {
-      showResult(run,target);
+      showResult(run,target,archiveDay);
       if (run.marks.includes("study")) setPanel("lessons");
     }
     else setGame(run);
   }
 
-  function showResult(run: Run, target = opponent) {
+  function showResult(run: Run, target = opponent, archiveOrigin = archiveGame ? archiveDate : "") {
     if (target?.kind === "daily") {
       const draft = loadProgress();
       const duel = {course:target.course,date:target.date,mine:dailyInvite(run,target.date).round,friend:target.round};
       draft.duels = [duel, ...draft.duels.filter(d=>JSON.stringify(d)!==JSON.stringify(duel))].slice(0,30);
       saveProgress(draft);
     }
-    const past = archiveGame ? archiveDate : "";
+    const past = archiveOrigin;
     if (past && countWins(run) === run.puzzles.length) {
       const draft = loadProgress();
       draft.archiveDone = {...draft.archiveDone,[past]:true};
@@ -447,7 +448,7 @@ export function OneMoveApp() {
         </button>
         <button className="plain-btn" onClick={dismiss}>{t("Torna alla home", "Go home")}</button>
       </>}
-      {panel === "archive" && <Archive progress={progress} date={date} day={archiveDate} select={setArchiveDate} play={(key,puzzles)=>key===date?start("daily",puzzles):start("training",puzzles,null,false,key)}/>}
+      {panel === "archive" && <Archive progress={progress} date={date} day={archiveDate} select={setArchiveDate} play={(key,puzzles)=>key===date?start("daily",puzzles,null,false,key):start("training",puzzles,null,false,key)}/>}
       {panel === "basics" && <Basics progress={progress} finish={()=>setPanel(null)} chapters={()=>setPanel("chapters")}/>}
       {panel === "play" && <><p>{requestedMode==="training"?t("Scegli un allenamento. Il link non contiene i dati privati della partita originale.","Choose a training session. The link does not include private data from the original run."):requestedMode==="rush"?t("Tre vite, tanti puzzle. Inizia una nuova partita Rush.","Three lives, many puzzles. Start a new Rush run."):t("La sfida del giorno contiene cinque puzzle. Inizia o riprendi dal prossimo quesito.","Daily Five has five puzzles. Start or resume from your next puzzle.")}</p><button className="action" onClick={requestedMode==="training"?()=>setPanel("training"):requestedMode==="rush"?rush:()=>start("daily",dailyPuzzles(date))}>{requestedMode==="training"?t("Scegli allenamento","Choose training"):requestedMode==="rush"?t("Gioca Rush","Play Rush"):t("Gioca la sfida di oggi","Play today's challenge")}</button></>}
       {panel==="xp" && <>
@@ -466,7 +467,7 @@ export function OneMoveApp() {
         <p>{t("Scadenza","Deadline")}: {new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</p>
       </>}
       {panel==="info" && <>
-        <p className="release-marker">OneMove · UX 2026.12.25-r2</p>
+        <p className="release-marker">OneMove · {RELEASE}</p>
         <p>{t("OneMove · cinque puzzle di scacchi al giorno, senza account.","OneMove · five chess puzzles a day, no account.")}</p>
         <button className="action light" onClick={()=>setPanel("privacy")}>{t("Privacy e dati","Privacy & data")}<ChevronRight/></button>
         <button className="action light" onClick={()=>setPanel("terms")}>{t("Regole e condizioni","Rules & terms")}<ChevronRight/></button>
@@ -478,7 +479,7 @@ export function OneMoveApp() {
         <h3>{t("Come funziona il salvataggio","How data is saved")}</h3>
         <p>{t("XP, progressi, preferenze, premi, duelli e lezioni sono conservati nel browser. Non c’è un account e non esiste sincronizzazione tra dispositivi. Eliminare i dati del browser può far perdere i progressi.","XP, progress, preferences, rewards, duels and lessons are stored in the browser. There is no account or cross-device sync. Clearing browser data can remove your progress.")}</p>
         <p>{t("La Coppa usa un cookie casuale, con durata fino a 180 giorni, per associare nome pubblico, tentativi e risultati. Il server controlla le mosse ricevute e conserva il punteggio e il tempo. I risultati più vecchi di 31 giorni vengono rimossi quando si avviano nuove partite ufficiali. Il profilo e il gruppo restano finché non vengono cancellati.","The Cup uses a random cookie lasting up to 180 days to associate a public nickname, attempts and scores. The server validates submitted moves and stores the score and time. Scores older than 31 days are removed when new ranked rounds start. Profiles and memberships remain until deleted.")}</p>
-        <p>{t("I gruppi condividono nomi e risultati della Coppa con chi possiede il codice. Le statistiche facoltative inviano conteggi aggregati; puoi disattivarle dalle impostazioni. Il servizio può usare cookie tecnici e registri di rete del fornitore di hosting.","Groups share Cup names and scores with members who have the code. Optional analytics send aggregate counts; you can turn them off in settings. The service may use technical cookies and hosting network logs.")}</p>
+        <p>{t("I gruppi condividono nomi e risultati della Coppa con chi possiede il codice. Il nome del gruppo può restare anche se tutti i membri escono. Le statistiche facoltative inviano conteggi aggregati; puoi disattivarle dalle impostazioni. Il servizio può usare cookie tecnici e registri di rete del fornitore di hosting.","Groups share Cup names and scores with members who have the code. Group names can remain after all members leave. Optional analytics send aggregate counts; you can turn them off in settings. The service may use technical cookies and hosting network logs.")}</p>
         <p>{t("Puoi azzerare i progressi e cancellare il profilo Coppa associato a questo browser dalle impostazioni. Questa descrizione tecnica non sostituisce un’informativa legale completa; i riferimenti del titolare devono ancora essere pubblicati.","You can reset progress and delete the Cup profile linked to this browser in settings. This technical description is not a full legal privacy notice; controller details still need to be published.")}</p>
         <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
       </>}
@@ -526,10 +527,10 @@ export function OneMoveApp() {
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&
             <button className="action" onClick={()=>start("daily",dailyPuzzles(date))}>{t("Vai alla sfida","Play Daily Five")}</button>}
-          {archiveGame ? <button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button> : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
+          {archiveGame ? null : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
-        <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>
+        {archiveGame ? <button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button> : <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>}
       </>}
       {panel === "chest" && <Treasure progress={progress} date={chestDate || date}
         cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}

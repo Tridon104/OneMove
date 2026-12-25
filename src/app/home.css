@@ -325,3 +325,8 @@
 .tutorial-controls {display:grid;grid-template-columns:52px 1fr;gap:8px;}
 .tutorial-controls .action {padding-inline:8px;min-height:44px;}
 .tutorial-note {font-size:14px;}
+
+.top .identity .brand {min-height:44px;}
+.start {max-width:100%;text-wrap:balance;}
+.journey-legend {color:#304c62;}
+@media (max-width:365px) { .journey-legend {line-height:1.35;} .archive-row {grid-template-columns:minmax(0,1fr) 78px 14px;padding:8px;gap:4px;} .archive-row small,.archive-status {font-size:13px;} }
