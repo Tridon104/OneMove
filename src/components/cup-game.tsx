@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Square } from "chess.js";
-import { Check, Flag, SkipForward, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, Check, Flag, SkipForward, Timer, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
@@ -43,7 +43,7 @@ export function Pace({ marks, label, active = -1 }: { marks: boolean[]; label?: 
 }
 
 type Attempt = { move: string; hit: boolean };
-type Feedback = { hit: boolean; fen?: string; move?: MoveAttempt; time?: number };
+type Feedback = { hit: boolean; attempt?: MoveAttempt; fen?: string; move?: MoveAttempt; time?: number };
 
 export function CupGame({ start, progress, leave, finish }: {
   start: CupStart; progress: Progress; leave: () => void;
@@ -83,7 +83,7 @@ export function CupGame({ start, progress, leave, finish }: {
     }
     const hit = !!verdict?.ok;
     const next = [...moves, { move: move ? move.from + move.to : "-", hit }];
-    const response: Feedback = { hit };
+    const response: Feedback = { hit, attempt:hit ? undefined : move };
     if (hit && move) {
       if (progress.haptics) navigator.vibrate?.(12);
       const after = loadPuzzle(puzzle);
@@ -112,11 +112,11 @@ export function CupGame({ start, progress, leave, finish }: {
       playSound("select", progress.muted);
     } else if (from) {
       submit({ from, to: square, promotion: "q" });
-    } else setInvalid(true);
+    } else if (chess.get(square as Square)) setInvalid(true);
   }
 
-  return <main className="arena cup-arena">
-    <div className="game">
+  return <main className="play-session cup-arena">
+    <div className="play-grid">
       <header className="game-bar">
         <button className="icon-btn" disabled={!!feedback} onClick={() => setConfirm(true)} aria-label={t("Esci", "Exit")}><X/></button>
         <div className="game-progress">
@@ -129,36 +129,39 @@ export function CupGame({ start, progress, leave, finish }: {
           {progress.muted ? <VolumeX /> : <Volume2 />}
         </button>
       </header>
-      <div className="coach" key={index} aria-live="polite">
-        <div className="coach-bird"><Pico mood={feedback?.hit ? "cheer" : "think"} /></div>
-        <div className="bubble">
-          <div className={`your-side ${side}`}><ChessPiece type="p" color={side} />
-            {side === "w" ? t("Giochi con il Bianco", "You play White") : t("Giochi con il Nero", "You play Black")}
-          </div>
-          {puzzle.tactic && <span className="rating">{puzzle.rating} · {CUP_POINTS[index]} {t("pt","pts")}</span>}
-          <h1>{coach.objective}</h1>
+      <div className="turn-strip">
+        <div className={`your-side ${side}`}><ChessPiece type="p" color={side}/>
+          {side === "w" ? t("Bianco","White") : t("Nero","Black")}
         </div>
+        {puzzle.tactic && <span className="difficulty">
+          <ChartNoAxesColumnIncreasing size={17} strokeWidth={3}/>{puzzle.rating} · {CUP_POINTS[index]} {t("pt","pts")}
+        </span>}
+        <div className="run-stats"><span>
+          <Trophy size={17}/>{puzzle.tactic ? cupPoints(marks)+" "+t("pt","pts") : marks.filter(Boolean).length+"/8"}
+        </span></div>
       </div>
       <div className="play-board">
         <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
           selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)}
-          themeId={progress.activeTheme} shake={feedback?.hit === false} flash={feedback?.hit}
+          themeId={progress.activeTheme} failedMove={feedback?.attempt} flash={feedback?.hit}
           locked={!!feedback} onSquare={onSquare}/>
       </div>
-      <div className="moves">
+      <div className={`response cup-feedback ${feedback ? feedback.hit ? "correct" : "miss" : invalid ? "invalid" : ""}`}>
+        <div className="coach-bird"><Pico mood={feedback?.hit ? "cheer" : "think"}/></div>
+        <div className="cup-call" role="status">
+          <h1>{feedback ? last ? t("Arrivo!", "Finish!") :
+            feedback.hit ? t("Ottima mossa!", "Great move!") : t("Rivedila a fine gara", "Review after the round") :
+            invalid ? t("Scegli una mossa legale.", "Choose a legal move.") : coach.objective}</h1>
+          {start.target && <small><Flag size={14}/>
+            {puzzle.tactic ? cupPoints(start.target.marks)+" "+t("pt","pts") : start.target.hits+"/8"} · {clock(start.target.ms)}
+          </small>}
+        </div>
         <div className="cup-tracks">
           <Pace marks={marks} label={t("Tu", "You")} active={index}/>
           {start.target && <Pace marks={start.target.marks} label={start.friend ? t("Amico","Friend") : t("Record","Best")}/>}
         </div>
-        <div className={"cup-call " + (feedback ? feedback.hit ? "right" : "wrong" : "")} role="status">
-          {feedback ? last ? t("Arrivo!", "Finish!") :
-            feedback.hit ? t("Ottima mossa!", "Great move!") : t("Rivedila alla fine", "Review it at the end") :
-            invalid ? t("Scegli una mossa legale.", "Choose a legal move.") :
-            puzzle.tactic ? <>{cupPoints(marks)} {t("punti", "points")}
-              {start.target && <> · <Flag size={17}/>{cupPoints(start.target.marks)} · {clock(start.target.ms)}</>}</> :
-            start.target ? <><Flag size={17}/>{start.target.hits}/8 · {clock(start.target.ms)}</> :
-            t("Una mossa per posizione. Senza aiuti.", "One move per board. No hints.")}
-        </div>
+      </div>
+      <div className="move-actions">
         <button className="action light" onClick={() => submit()} disabled={!!feedback}>
           {t("Salta", "Skip")} <SkipForward size={18}/>
         </button>

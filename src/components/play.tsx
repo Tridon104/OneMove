@@ -209,8 +209,8 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             <div><b>{title}</b><span>{index + 1} / {puzzles.length}</span></div>
             <div className="track"><span style={{ width: `${100 * run.marks.length / puzzles.length}%` }} /></div>
           </div>
-          {rush && <div className="lives" aria-label={`${run.lives} ${t("vite", "lives")}`}>
-            <span className="life-count" aria-hidden="true">{run.lives}/3</span>{[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" style={{ color: n <= run.lives ? "#ff596d" : "#dce6ed" }} />)}
+          {rush && <div className="lives" role="img" aria-label={`${run.lives} ${t("vite", "lives")}`}>
+            <span className="life-count" aria-hidden="true"><Heart size={15} fill="currentColor"/>{run.lives}</span>{[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" style={{ color: n <= run.lives ? "#ff596d" : "#dce6ed" }} />)}
           </div>}
           <button className="icon-btn" onClick={() => { saveProgress({ ...loadProgress(), muted: !progress.muted }); playSound("select", !progress.muted); }}
             aria-label={progress.muted ? t("Attiva suoni", "Unmute") : t("Disattiva suoni", "Mute")}>
@@ -246,7 +246,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "idle"}/></div>
           <div className="move-message" role="status" aria-atomic="true">
             <h1>{heading}</h1>
-            <p>{info}</p>
+            <p>{info.replace(/([a-h][1-8]) → ([a-h][1-8])/g, "$1\u00a0→\u00a0$2")}</p>
           </div>
           {won && feedback.gain !== undefined &&
             <button className="move-gain" onClick={()=>setDialog("reward")}
@@ -263,7 +263,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             </button>}
             <button className="action advance" onClick={nextBoard}>{nextLabel}<ArrowRight size={20}/></button>
           </> : <>
-            {canRetry && <button className="action retry-action" onClick={retry}>
+            {canRetry && <button className={practice ? "action light retry-action" : "action retry-action"} onClick={retry}>
               <RotateCcw size={18}/>{t("Riprova","Try again")}
             </button>}
             {(!canRetry || hint<2) && <button className={`action light hint-action ${canRetry?"compact":""}`}
@@ -278,6 +278,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
         </div>
       </div>
       {dialog==="reward" && feedback && <Modal title={t("XP guadagnati","XP earned")} closeLabel={closeLabel} onClose={()=>setDialog(null)}>
+        {feedback.move && <strong>{feedback.move.from} → {feedback.move.to} · {heading}</strong>}
         <div className="reward-detail">
           <div><Zap size={21}/>{t("Punti base","Base points")}<strong>+{baseXp(puzzle)} XP</strong></div>
           {!!feedback.bonus && <div><Flame size={21}/>{t("Bonus","Bonus")}<strong>+{feedback.bonus} XP</strong></div>}
@@ -289,16 +290,13 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       </Modal>}
       {dialog && dialog!=="reward" && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : dialog === "skip" ? t("Ripassa a fine sfida","Review at the end") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
-          {mode === "daily" ? <p>{t("I cinque puzzle diventano progressivamente più impegnativi. Gioca la prima mossa e, quando disponibile, esplora la variante.", "The five puzzles get progressively more challenging. Play the first move and explore the line when available.")}</p> : puzzle.tactic ? <p>{t("Il numero indica la difficoltà del puzzle su Lichess. Gli XP base aumentano con la difficoltà. Gioca solo la prima mossa, poi usa le frecce per esplorare la variante.",
-            "The number is the Lichess puzzle rating. Harder puzzles earn more base XP. Play the first move, then use the arrows to explore the line.")}</p> :
-          puzzle.rating && <p>{t("Da 300 a 2000, i valori indicano la difficoltà stimata da OneMove.", "Values from 300 to 2000 show estimated OneMove difficulty.")}</p>}
           <ol className="steps">
-            <li>{t("Il pedone accanto alla difficoltà indica il tuo colore. Giochi dal basso.", "The pawn shows your colour. Your side is always at the bottom.")}</li>
-            <li>{t("Tocca o trascina un tuo pezzo. I punti indicano le mosse possibili, i cerchi rossi le catture.", "Tap or drag your piece. Dots show legal moves and red rings show captures.")}</li>
-            <li>{t("Tocca la destinazione. Ogni puzzle si risolve in una sola mossa.", "Tap a destination. Each puzzle takes just one move.")}</li>
+            <li>{t("Il pedone sopra la scacchiera indica il tuo colore. Giochi dal basso.", "The pawn shows your colour. You play from the bottom.")}</li>
+            <li>{t("Tocca o trascina un pezzo. I punti indicano le mosse, i cerchi le catture.", "Tap or drag a piece. Dots show moves, rings show captures.")}</li>
+            <li>{t("Trova la prima mossa. Se ci sono altre mosse, tocca Variante per rivederle.", "Find the first move. Tap Replay to explore any follow-up moves.")}</li>
           </ol>
-          <p>{rush ? t("Hai 3 vite. Il primo errore su ogni scacchiera costa una vita. Puoi riprovare senza punti extra.", "You have 3 lives. The first miss on each board costs one life. Retry for practice only.") :
-            t("Puoi riprovare quante volte vuoi.", "Retry as often as you like.")} {t("Con un aiuto guadagni XP base, senza bonus o combo.", "Hints give base XP but reset your combo and first-try bonus.")}</p>
+          {rush && <p>{t("Hai 3 vite. Solo il primo errore su ogni scacchiera costa una vita. Puoi riprovare per allenarti.", "You have 3 lives. Only the first mistake on each board costs a life. Retry to practise.")}</p>}
+          <p className="stat-tip">{t("Più il puzzle è difficile, più XP vale. Dopo un aiuto o un errore ricevi solo gli XP base.", "Harder puzzles earn more XP. After a hint or mistake, you earn base XP only.")}</p>
         </> : dialog === "skip" ? <><p>{t("Ritroverai questo puzzle nel ripasso di fine sfida. Guadagnerai gli XP quando lo risolverai.","Review this puzzle at the end of the challenge. You earn XP when you solve it.")}</p><button className="action light" onClick={studyLater}>{t("Salta il puzzle","Skip puzzle")}</button></> : <>
           <p>{mode === "daily" ? t("I progressi di oggi sono salvati. Puoi riprendere dalla prima posizione da risolvere.", "Your daily progress is saved. Resume at the next unsolved puzzle.") :
             t("La partita finirà qui. Gli XP guadagnati restano tuoi.", "This run will end. You keep your XP.")}</p>

@@ -1,5 +1,5 @@
 // Only public shell resources are eligible. Never cache Cup requests or RSC data.
-const CACHE = "one-move-shell-2026-12-25-r3";
+const CACHE = "one-move-shell-2026-12-25-r4";
 function asset(url) {
   return url.origin === self.location.origin && url.pathname.startsWith("/_next/static/");
 }

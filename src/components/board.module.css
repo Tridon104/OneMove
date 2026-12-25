@@ -69,13 +69,11 @@
 .dot, .capture { pointer-events:none; animation:appear 90ms ease-out; transition:transform 90ms,background-color 90ms; }
 .guide { z-index: 3; animation: appear .24s ease-out; }
 .travel { animation:move var(--duration) cubic-bezier(.2,.62,.27,1) both; z-index: 5; }
-.shake { animation: shake .32s ease; }
 .win { animation: win .5s .2s ease-out; }
 @keyframes move {
   from { transform:translate3d(var(--dx),var(--dy),0) scale(1.065); }
   to { transform:translate3d(0,0,0) scale(1); }
 }
-@keyframes shake { 25%,75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
 @keyframes win { 45% { box-shadow: 0 5px var(--rim), 0 0 0 6px #47d9a389; } }
 @keyframes beckon { 50% { border-color: #ffec6e; box-shadow: 0 0 0 .5cqw #b56b09; } }
 @keyframes appear { from { opacity: 0; transform: scale(.7); } }

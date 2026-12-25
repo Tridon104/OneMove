@@ -36,7 +36,6 @@ type ChessBoardProps = {
   lessonArrows?: Move[];
   references?: string[];
   focusedReference?: string | null;
-  shake?: boolean;
   failedMove?: Move;
   flash?: boolean;
   locked?: boolean;
@@ -64,7 +63,7 @@ function Guide({ from, to, side, kind }: Move & { side: Color; kind?:"move"|"eff
 }
 
 export function ChessBoard({
-  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, shake, failedMove, flash, locked, onSquare,
+  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, failedMove, flash, locked, onSquare,
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
@@ -190,7 +189,7 @@ export function ChessBoard({
     <div className={styles.frame}>
     <div className={styles.rankRail} aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>{flipped?i+1:8-i}</span>)}</div>
     <div role="group" aria-label={t(`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}. Usa le frecce per spostarti e Invio per selezionare.`, `Board, you play ${flipped ? "Black" : "White"}. Use arrows to navigate and Enter to select.`)}
-      className={[styles.board, shake && styles.shake, flash && styles.win].filter(Boolean).join(" ")}
+      className={[styles.board, flash && styles.win].filter(Boolean).join(" ")}
       style={{ "--light": theme.light, "--dark": theme.dark, "--rim": theme.rim } as CSSProperties}>
       {Array.from({ length: 64 }, (_, i) => {
         const col = i % 8, row = Math.floor(i / 8);

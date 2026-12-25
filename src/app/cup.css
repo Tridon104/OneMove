@@ -80,9 +80,6 @@
 .cup-pace .hit { background:#03b68c; box-shadow:0 3px #00856c; animation:reveal-pop .19s; }
 .cup-pace .missed { background:#f56677; box-shadow:0 3px #ca4250; animation:reveal-pop .19s; }
 .cup-pace strong { font:610 20px/1 var(--display); text-align:right; }
-.cup-call { display:flex; gap:6px; justify-content:center; align-items:center; text-align:center; padding:5px; color:var(--secondary-ink); min-height:40px; font-size:15px; font-weight:860; border-radius:14px; }
-.cup-call.right { background:#d8f8e9; color:#096548; }
-.cup-call.wrong { background:#ffebeb; color:#a03c4b; }
 .cup-result .cup-ticket { padding-block:26px; }
 .cup-result .cup-art { width:36%; top:26px; transform:none; }
 .cup-result .cup-ticket h1 { font-size:clamp(28px,3vw,38px); }
@@ -154,16 +151,10 @@
   .cup-controls,.cup-recap,.weekly-goal,.standings { padding:14px; }
 }
 @media(max-height:740px) and (orientation:portrait), (max-height:500px) and (orientation:landscape) {
-  .cup-arena .moves .action { order:0; min-height:42px; padding-block:7px; }
-  .cup-call { padding:2px; min-height:23px; font-size:14px; }
   .cup-tracks { gap:6px; }
   .cup-arena .cup-pace span { height:18px; }
   .cup-pace svg { width:13px; height:13px; }
   .cup-clock { min-width:78px; font-size:14px; padding:5px; }
-}
-@media(max-height:610px) and (orientation:portrait), (max-height:365px) and (orientation:landscape) {
-  .cup-arena .moves { gap:6px; }
-  .cup-arena .cup-call { display:none; }
 }
 
 .standings { scroll-margin-block:20px; }
@@ -197,3 +188,25 @@
 .cup-rules span b { font:600 20px var(--display); }
 .cup-rules span small { width:100%; text-align:center; font-size:13px; }
 .cup-rules p { font-size:15px; font-weight:740; color:var(--secondary-ink); }
+
+.cup-clock { font-variant-numeric:tabular-nums; }
+.cup-arena .run-stats { color:#5843ac; }
+.cup-feedback .cup-call { grid-column:2/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.cup-feedback .cup-call h1 { font-size:18px; }
+.cup-call small { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:850; }
+.cup-feedback .cup-tracks { grid-column:2/-1; margin-top:5px; gap:6px; }
+.cup-feedback .cup-pace { grid-template-columns:45px 1fr 15px; gap:5px; font-size:13px; }
+.cup-feedback .cup-pace > div { gap:3px; }
+.cup-feedback .cup-pace span { height:18px; }
+.cup-feedback .cup-pace strong { font-size:16px; }
+@media(max-width:560px), (max-height:630px) {
+  .cup-feedback .cup-call h1 { font-size:16px; }
+  .cup-feedback .cup-pace svg { width:13px; height:13px; }
+  .cup-feedback:has(.cup-call small) { padding-block:6px; gap:2px 6px; }
+  .cup-feedback:has(.cup-call small) .cup-tracks { grid-column:1/-1; }
+  .cup-feedback:has(.cup-call small) .coach-bird { grid-row:1; width:38px; }
+}
+@media(max-width:365px), (max-width:680px) and (orientation:landscape) {
+  .cup-clock { min-width:64px; padding:6px; font-size:13px; }
+  .cup-clock svg { display:none; }
+}
