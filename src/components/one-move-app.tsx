@@ -110,10 +110,10 @@ function Settings({ progress, info, basics }: { progress: Progress; info:()=>voi
     finally {setBusy(false);}
   }
   return <>
-    <div className="setting"><Languages/>{t("Lingua", "Language")}
-      <div className="options">{(["it","en"] as const).map(lang =>
+    <div className="setting language-setting"><div className="setting-label"><Languages/>{t("Lingua", "Language")}</div>
+      <div className="language-options" role="group" aria-label={t("Lingua","Language")}>{(["it","en"] as const).map(lang =>
         <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({ language: lang, languageChosen: true })}>
-          {lang.toUpperCase()}
+          <span>{lang.toUpperCase()}</span><small>{lang==="it"?"Italiano":"English"}</small>
         </button>)}</div>
     </div>
     {(["muted","reducedMotion","haptics"] as const).map(pref => {
@@ -361,7 +361,7 @@ export function OneMoveApp() {
     return ()=>window.removeEventListener("popstate",back);
   },[game]);
 
-  if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
+  if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand">One<span>Move</span></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
@@ -456,6 +456,7 @@ export function OneMoveApp() {
         <p>{t("Scadenza","Deadline")}: {new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</p>
       </>}
       {panel==="info" && <>
+        <p className="release-marker">OneMove · UX 2026.12.25-r2</p>
         <p>{t("OneMove · cinque puzzle di scacchi al giorno, senza account.","OneMove · five chess puzzles a day, no account.")}</p>
         <button className="action light" onClick={()=>setPanel("privacy")}>{t("Privacy e dati","Privacy & data")}<ChevronRight/></button>
         <button className="action light" onClick={()=>setPanel("terms")}>{t("Regole e condizioni","Rules & terms")}<ChevronRight/></button>

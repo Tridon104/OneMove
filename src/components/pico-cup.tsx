@@ -144,7 +144,7 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, practice
   const [finish, setFinish] = useState<Finish | null>(null);
   const [table, setTable] = useState<CupTable | undefined | null>();
   const [refresh, setRefresh] = useState(0);
-  const [pending,setPending] = useState(false);
+  const [pending,setPending] = useState(true);
   const [updatedAt,setUpdatedAt] = useState<number>();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -274,8 +274,9 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, practice
               {error && <p role="alert">{error}</p>}
               {!archive && !table?.played && table !== null && <>
                 <button className="action ranked" disabled={starting || !table} onClick={() => {setError(""); setNaming(true);}}>
-                  <Trophy size={20}/>{starting ? t("Preparati…","Get ready…") : t("Gioca in classifica","Play ranked")}
+                  {!table ? <span className="loading-wheel" aria-hidden="true"/> : <Trophy size={20}/>} {starting ? t("Preparati…","Get ready…") : !table ? t("Connessione alla classifica…","Connecting to rankings…") : t("Gioca in classifica","Play ranked")}
                 </button>
+                {!table && <small role="status">{t("Verifica del tentativo disponibile in corso.","Checking whether a ranked attempt is available.")}</small>}
                 <small>{t("Un solo tentativo ufficiale al giorno, anche se esci. Il risultato è pubblico con uno pseudonimo.", "One ranked start per day, even if you leave. Scores are public under a nickname.")}</small>
               </>}
               {table?.played && !archive && <small>{t("Hai giocato la Coppa di oggi. Torna domani!", "Today’s Cup is over. Come back tomorrow!")}</small>}

@@ -24,21 +24,9 @@ function LanguageFlag({ language }: { language: Language }) {
   const italian = language === "en";
   const label = italian ? "Passa all’italiano" : "Switch to English";
   return (
-    <button className="language-flag" aria-label={label} title={label} lang={italian ? "it" : "en"}
+    <button className="language-flag" aria-label={`${language.toUpperCase()} · ${label}`} title={label} lang={language}
       onClick={() => saveProgress({ ...loadProgress(), language: italian ? "it" : "en", languageChosen: true })}>
-      <span aria-hidden="true">{language.toUpperCase()}</span><svg viewBox="0 0 36 24" aria-hidden="true">
-        {italian ? <>
-          <path fill="#fff" d="M0 0h36v24H0z"/>
-          <path fill="#00966b" d="M0 0h12v24H0z"/>
-          <path fill="#ef4355" d="M24 0h12v24H24z"/>
-        </> : <>
-          <path fill="#24498a" d="M0 0h36v24H0z"/>
-          <path stroke="white" strokeWidth="5" d="m0 0 36 24M36 0 0 24"/>
-          <path stroke="#e23f55" strokeWidth="2" d="m0 0 36 24M36 0 0 24"/>
-          <path stroke="white" strokeWidth="8" d="M18 0v24M0 12h36"/>
-          <path stroke="#e23f55" strokeWidth="5" d="M18 0v24M0 12h36"/>
-        </>}
-      </svg>
+      <span>{language.toUpperCase()}</span>
     </button>
   );
 }
@@ -81,10 +69,10 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
         </div>
         <Navigation progress={progress} screen={screen} navigate={navigate}/>
         <div className="wallet">
-          <button onClick={streak} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
-          <button onClick={xp} aria-label={`${progress.xp} XP · ${t("Dettaglio XP","XP details")}`}><Icon name="gem" /><AnimatedNumber value={progress.xp} still={progress.reducedMotion} compact language={progress.language}/><span>XP</span></button>
+          <button onClick={streak} title={t("La tua serie","Your streak")} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
+          <button onClick={xp} title={t("Dettaglio XP","XP details")} aria-label={`${progress.xp} XP · ${t("Dettaglio XP","XP details")}`}><Icon name="gem" /><AnimatedNumber value={progress.xp} still={progress.reducedMotion} compact language={progress.language}/><span>XP</span></button>
           <LanguageFlag language={progress.language} />
-          <button className="icon-btn" onClick={settings} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
+          <button className="icon-btn" onClick={settings} title={t("Impostazioni","Settings")} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
         </div>
       </div>
     </header>

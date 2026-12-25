@@ -1,12 +1,12 @@
 // Only public shell resources are eligible. Never cache Cup requests or RSC data.
-const CACHE = "one-move-shell-1";
+const CACHE = "one-move-shell-2026-12-25-r2";
 function asset(url) {
   return url.origin === self.location.origin && url.pathname.startsWith("/_next/static/");
 }
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache =>
-    cache.addAll(["/","/manifest.webmanifest","/rook-192.png","/rook-512.png"])));
+    cache.addAll(["/","/manifest.webmanifest","/rook-192.png","/rook-512.png"])).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
@@ -40,7 +40,7 @@ self.addEventListener("fetch", event => {
       try {
         const response = await fetch(request);
         if (response.ok && !response.redirected) await cache.put("/",response.clone());
-        if (response.status < 500) return response;
+        return response; // Never hide a failed deployment behind an older cached application.
       } catch { /* Offline */ }
       return await cache.match("/") || Response.error();
     })());

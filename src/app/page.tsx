@@ -5,9 +5,7 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <main className="arena">
-          <p className="brand">One<span>Move</span></p>
-        </main>
+        <main className="loading-shell" aria-busy="true"><div className="loading-brand">One<span>Move</span></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>
       }
     >
       <OneMoveApp />

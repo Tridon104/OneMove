@@ -195,7 +195,7 @@ button svg { flex: none; }
 }
 .action {
   min-height: 52px; border-radius: 17px; font-size: 18px; letter-spacing: .01em;
-  padding: 11px 22px; background: #00ad84; color: #fff;
+  padding: 11px 22px; background: #007f65; color: #fff;
   --lip: #008269; box-shadow: 0 5px var(--lip); margin-bottom: 5px;
 }
 .action.light { border: 2px solid #dfe9ed; color: var(--ink); background: white; --lip: #dce5eb; }
@@ -211,14 +211,14 @@ button svg { flex: none; }
 .track span { display:block; border-radius: inherit; background: #00c59b; position: relative; transition: width .45s ease-out; }
 .track span::before { content:""; position:absolute; inset: 18% 5px 52%; background:#ffffff56; border-radius: inherit; }
 .shade, .modal { position: fixed; z-index: 20; }
-.shade { inset: 0; background: #17314b66; backdrop-filter: blur(4px); animation: fade .2s; }
+.shade { inset: 0; background: #17314b66; backdrop-filter: none; animation: fade .15s; }
 .modal {
   top: 50%; left: 50%; translate: -50% -50%; width: min(420px, 94vw); max-height: 92dvh;
   overflow: hidden auto; overscroll-behavior: contain; grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: max-content; overflow-wrap: anywhere;
   display: grid; gap: 18px; padding: 28px 24px; color: var(--ink); background: #fff; outline: 0;
   box-shadow: 0 6px #dae4ed, 0 28px 80px #14334b48; border-radius: 28px;
-  animation: rise .3s cubic-bezier(.15,.72,.25,1.14);
+  animation: dialog-enter .18s ease-out;
 }
 .modal h2 { font: 620 27px/1.1 var(--display); padding-right: 32px; }
 .modal p { color: var(--secondary-ink); }
@@ -245,3 +245,12 @@ html[data-still="true"] *,html[data-still="true"] *::after,html[data-still="true
 .sliding-tabs:has(>button:nth-child(4)[aria-pressed=true]) { --tab-index:3; }
 .sliding-tabs::before { content:""; position:absolute; inset:4px auto 4px 4px; width:calc((100% - 8px)/var(--tabs)); transform:translateX(calc(var(--tab-index)*100%)); background:white; border-radius:11px; box-shadow:0 2px 6px #263a5420; transition:transform .2s ease; z-index:-1; }
 .sliding-tabs > button { position:relative; min-width:0; background:transparent!important; box-shadow:none!important; padding-inline:4px; }
+
+@keyframes dialog-enter { from { transform:translateY(7px); } to { transform:translateY(0); } }
+.loading-shell { width:min(940px,92vw); margin:0 auto; padding:24px 0; }
+.loading-brand { font:650 30px/1 var(--display); padding:14px 0; }
+.loading-brand span { color:var(--teal); }
+.loading-placeholder { min-height:200px; border-radius:24px; background:#e6edf2; margin:16px 0; }
+.loading-shell p,.release-marker { font-size:14px;color:var(--secondary-ink); }
+.loading-wheel { width:20px;height:20px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:refresh-spin .8s linear infinite; }
+.modal:has(.modal-back) > h2 { padding-left:45px;padding-right:0; }
