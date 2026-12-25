@@ -66,8 +66,9 @@ export async function POST(request: NextRequest) {
       let name: string | undefined;
       if (input.code && input.name !== undefined) {
         if (typeof input.name !== "string" || input.name.trim().length<2 || input.name.trim().length>40 || /[\u0000-\u001f]/.test(input.name)) return reply({error:"name"},400);
-        name=input.name.trim();
-        await store.createClub(playerId(owner),input.code,todayKey(),name);
+        const validatedName: string = input.name.trim();
+        name=validatedName;
+        await store.createClub(playerId(owner),input.code,todayKey(),validatedName);
       } else {
         if (input.code) {
           const info=await store.clubInfo(input.code);
