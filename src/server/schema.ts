@@ -1,0 +1,7 @@
+export const schema=[
+  "CREATE TABLE IF NOT EXISTS account (player TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, data TEXT, revision INTEGER DEFAULT 0, reminder INTEGER, zone TEXT, language TEXT, unsub TEXT UNIQUE, sent TEXT, opted INTEGER, code TEXT)",
+  "CREATE TABLE IF NOT EXISTS session (token TEXT PRIMARY KEY, player TEXT NOT NULL, expires INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS session_player ON session(player)",
+  "CREATE TABLE IF NOT EXISTS magic (token TEXT PRIMARY KEY, email TEXT NOT NULL, expires INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS request_limit (bucket TEXT PRIMARY KEY, uses INTEGER, expires INTEGER)",
+];

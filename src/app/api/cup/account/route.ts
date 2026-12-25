@@ -1,0 +1,101 @@
+import {NextRequest, NextResponse} from "next/server";
+import {z} from "zod";
+import {cupStore, playerId} from "@/server/cup-store";
+import {current,limit,secret,sessionCookie,authCookie,cookieFlags,lifetime,login,exported} from "@/server/account";
+import {jsonBody} from "@/server/http";
+import {mailReady,send} from "@/server/mail";
+import {portable} from "@/lib/sync";
+
+const answer=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+const fail=(status=400)=>answer({ok:false},status);
+const ready=()=>mailReady()&&process.env.ACCOUNTS_ENABLED==="true";
+const token=/^[a-f0-9]{64}$/;
+export async function GET(req:NextRequest){
+  try{
+    const user=await current(req);
+    return answer({enabled:ready(),reminders:ready()&&!!process.env.CRON_SECRET&&process.env.CRON_SECRET.length>=32,
+      ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
+      code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
+  }catch{return fail(503);}
+}
+
+export async function POST(req:NextRequest){
+  const body=await jsonBody(req,512000).catch(()=>null);
+  if(!body||typeof body.action!=="string")return fail();
+  try{
+    const store=await cupStore(),db=store.db;
+    const user=await current(req);
+    const cookie=req.cookies.get("one-move-player")?.value||"";
+    const guest=/^[0-9a-f-]{36}$/.test(cookie)?playerId(cookie):"";
+    const now=Date.now();
+    const action=body.action;
+    if(action==="request"||action==="verify"){
+      if(!ready()||user||req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
+      if(action==="request"){
+        const parsed=z.email().max(254).safeParse(body.email);
+        if(!parsed.success)return fail();
+        const email=parsed.data.toLowerCase();
+        if(!await limit(db,"mail:"+email,3,900)||!await limit(db,"all-mail",100,900))return fail(429);
+        const key=secret(),challenge=secret();
+        await db.batch([
+          {sql:"DELETE FROM magic WHERE expires<?",args:[now]},
+          {sql:"DELETE FROM session WHERE expires<?",args:[now]},
+          {sql:"INSERT INTO magic VALUES (?,?,?)",args:[playerId(key+challenge),email,now+900000]},
+        ],"write");
+        const link=process.env.APP_ORIGIN+"/?view=settings#login="+key;
+        const it=body.language==="it";
+        await send(email,it?"Accedi a ChessFive":"Sign in to ChessFive",
+          (it?"Apri questo link nello stesso browser entro 15 minuti. Se non hai richiesto l’accesso, ignora il messaggio.":"Open this link in the same browser within 15 minutes. If you did not request it, ignore this message.")+"\n\n"+link);
+        const r=answer({ok:true});
+        r.cookies.set(authCookie,challenge,{...cookieFlags,maxAge:900});
+        return r;
+      }
+      const challenge=req.cookies.get(authCookie)?.value;
+      if(!challenge||typeof body.key!=="string"||!token.test(body.key))return fail();
+      const session=await login(db,body.key,challenge,guest);
+      if(!session)return fail(401);
+      if(session.created&&guest&&typeof body.club==="string"&&/^[a-f0-9]{32}$/.test(body.club))
+        await db.execute({sql:"UPDATE account SET code=? WHERE player=? AND EXISTS (SELECT 1 FROM cup_group WHERE player=? AND club=?)",args:[body.club,guest,guest,playerId(body.club)]});
+      const r=answer({created:session.created,id:session.player});
+      r.cookies.set(authCookie,"",{...cookieFlags,maxAge:0});
+      r.cookies.set(sessionCookie,session.session,{...cookieFlags,maxAge:lifetime});
+      if(session.created)r.cookies.set("one-move-player","",{...cookieFlags,maxAge:0});
+      return r;
+    }
+    if(action==="unsubscribe"&&typeof body.key==="string"&&token.test(body.key)){
+      await db.execute({sql:"UPDATE account SET reminder=NULL,unsub=NULL,zone=NULL, opted=NULL WHERE unsub=?",args:[body.key]});
+      return answer({ok:true});
+    }
+    if(action==="export"){
+      const player=user?String(user.player):guest;
+      return answer({account:user?{email:user.email,reminder:user.reminder,zone:user.zone,opted:user.opted,progress:JSON.parse(String(user.data))}:null,
+        cup:player?await exported(db,player):{}});
+    }
+    if(!user||body.id!==user.player)return fail(401);
+    const player=String(user.player);
+    if(action==="sync"){
+      if(!Number.isSafeInteger(body.revision))return fail();
+      const progress=portable(body.progress);
+      const update=await db.execute({sql:"UPDATE account SET data=?,revision=revision+1 WHERE player=? AND revision=?",args:[JSON.stringify(progress),player,body.revision]});
+      return update.rowsAffected?answer({revision:body.revision+1}):fail(409);
+    }
+    if(action==="reminder"){
+      const hour=body.hour;
+      if(hour!==null&&(!ready()||!process.env.CRON_SECRET||![8,20].includes(hour)||typeof body.zone!=="string"||body.zone.length>60))return fail();
+      if(hour!==null)new Intl.DateTimeFormat("en",{timeZone:body.zone});
+      await db.execute({sql:"UPDATE account SET reminder=?,zone=?,language=?,unsub=?,opted=? WHERE player=?",
+        args:[hour,hour===null?null:body.zone,body.language==="it"?"it":"en",hour===null?null:secret(),hour===null?null:now,player]});
+      return answer({ok:true});
+    }
+    if(action==="delete"||action==="logout"){
+      if(action==="delete"){
+        await db.execute({sql:"DELETE FROM magic WHERE email=?",args:[String(user.email)]});
+        await store.deletePlayer(player,true);
+      }else await db.execute({sql:"DELETE FROM session WHERE token=?",args:[playerId(req.cookies.get(sessionCookie)!.value)]});
+      const r=answer({ok:true});
+      r.cookies.set(sessionCookie,"",{...cookieFlags,maxAge:0});
+      return r;
+    }
+    return fail();
+  }catch(e){return fail(e instanceof z.ZodError||e instanceof RangeError?400:503);}
+}

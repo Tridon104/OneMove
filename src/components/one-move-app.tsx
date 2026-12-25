@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { ChartColumn, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import {Account,Transfer,PublicScores,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
@@ -95,7 +96,7 @@ function saveSettings(changes: Partial<Progress>) {
   saveProgress({ ...loadProgress(), ...changes });
 }
 
-function Settings({ progress, info, basics }: { progress: Progress; info:()=>void; basics:()=>void }) {
+function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progress: Progress; info:()=>void; basics:()=>void }) {
   const t = labels(progress.language);
   const [reset,setReset] = useState<"local"|"all"|null>(null);
   const [busy,setBusy] = useState(false);
@@ -141,12 +142,16 @@ function Settings({ progress, info, basics }: { progress: Progress; info:()=>voi
     <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/></button>
     <div className="settings-storage">
       <h3>{t("Salvataggio locale","Local storage")}</h3>
-      <p>{t("I progressi restano in questo browser. Non si sincronizzano tra dispositivi.","Progress stays in this browser and does not sync across devices.")}</p>
+      <p>{t("Come ospite puoi trasferire i progressi esportando e importando un file.","Guests can move progress using a backup file.")}</p>
       <p>{t("Nuove sfide e missioni alle ","New puzzles and quests at ")}<b>{resetTime}</b> {t("(ora locale).","(local time).")}</p>
     </div>
-    <button className="plain-btn" onClick={()=>{const file=new Blob([JSON.stringify({format:"OneMove-progress-v1",exportedAt:new Date().toISOString(),progress:loadProgress()},null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="onemove-progress.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus(t("Esportazione avviata. Il file può contenere codici di invito: conservalo in privato.","Export started. The file may contain invitation codes: keep it private."));}}>{t("Esporta progressi (JSON)","Export progress (JSON)")}</button>
+    <Account cloud={cloud} progress={progress}/>
+    <PublicScores key={cloud.user?.id} progress={progress}/>
+    <Transfer progress={progress}/>
+    {!cloud.user?.id&&<>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Elimina progressi e dati della Coppa","Delete progress and Cup data")}</button>
+    </>}
     {reset && <section className="reset-confirm">
       <h3>{t("Confermi la cancellazione?","Confirm deletion?")}</h3>
       <p>{reset==="all"?t("Elimina definitivamente i progressi locali, il profilo e i risultati della Coppa associati al cookie di questo browser. Il gruppo verrà lasciato.","Permanently delete local progress, the Cup profile and scores linked to this browser cookie. You will leave your group."):t("Elimina XP, lezioni, premi e record locali. I risultati pubblici e l’identità della Coppa sul server restano invariati.","Delete local XP, lessons, rewards and records. Public Cup scores and server identity remain unchanged.")}</p>
@@ -178,6 +183,7 @@ export function OneMoveApp() {
       window.removeEventListener("focus",visit);
     };
   }, []);
+  const cloud=useCloud();
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
@@ -514,7 +520,7 @@ export function OneMoveApp() {
       </>}
       {panel==="privacy" && <>
         <h3>{t("Come funziona il salvataggio","How data is saved")}</h3>
-        <p>{t("XP, progressi, preferenze, premi, duelli e lezioni sono conservati nel browser. Non c’è un account e non esiste sincronizzazione tra dispositivi. Eliminare i dati del browser può far perdere i progressi.","XP, progress, preferences, rewards, duels and lessons are stored in the browser. There is no account or cross-device sync. Clearing browser data can remove your progress.")}</p>
+        <p>{t("XP, progressi, preferenze, premi, duelli e lezioni sono conservati nel browser. Se attivi la sincronizzazione, conserviamo anche email e progressi sul server. Eliminare i dati del browser può far perdere i progressi.","XP, progress, preferences, rewards, duels and lessons are stored in the browser. If you enable sync we also store email and progress on the server. Clearing browser data can remove your progress.")}</p>
         <p>{t("La Coppa usa un cookie casuale, con durata fino a 180 giorni, per associare nome pubblico, tentativi e risultati. Il server controlla le mosse ricevute e conserva il punteggio e il tempo. I risultati più vecchi di 31 giorni vengono rimossi quando si avviano nuove partite ufficiali. Il profilo e il gruppo restano finché non vengono cancellati.","The Cup uses a random cookie lasting up to 180 days to associate a public nickname, attempts and scores. The server validates submitted moves and stores the score and time. Scores older than 31 days are removed when new ranked rounds start. Profiles and memberships remain until deleted.")}</p>
         <p>{t("I gruppi condividono nomi e risultati della Coppa con chi possiede il codice. Il nome del gruppo può restare anche se tutti i membri escono. Le statistiche facoltative inviano conteggi aggregati; puoi disattivarle dalle impostazioni. Il servizio può usare cookie tecnici e registri di rete del fornitore di hosting.","Groups share Cup names and scores with members who have the code. Group names can remain after all members leave. Optional analytics send aggregate counts; you can turn them off in settings. The service may use technical cookies and hosting network logs.")}</p>
         <p>{t("Puoi azzerare i progressi e cancellare il profilo Coppa associato a questo browser dalle impostazioni. Questa descrizione tecnica non sostituisce un’informativa legale completa; i riferimenti del titolare devono ancora essere pubblicati.","You can reset progress and delete the Cup profile linked to this browser in settings. This technical description is not a full legal privacy notice; controller details still need to be published.")}</p>
@@ -531,7 +537,7 @@ export function OneMoveApp() {
         <a className="action light" href="https://github.com/Tridon104/OneMove" target="_blank" rel="noreferrer">GitHub · ChessFive</a>
         <p>{t("Un recapito privato del gestore non è ancora stato indicato.","A private operator contact has not yet been provided.")}</p>
       </>}
-      {panel === "settings" && <Settings progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
+      {panel === "settings" && <Settings cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
         <div className="finish-bird">
@@ -562,6 +568,7 @@ export function OneMoveApp() {
           </button>
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
           <ShareChallenge invite={dailyScore} language={language}/>
+          {result.mode==="daily"&&record?.completed&&<Account compact cloud={cloud} progress={progress}/>}
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&

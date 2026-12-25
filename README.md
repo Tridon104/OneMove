@@ -38,7 +38,7 @@ Three daily quests grant XP when claimed. The daily chest gives 50 XP and a new 
 
 Smart Training picks ten positions using first-try accuracy, due reviews and colour preferences. Reviews include earlier Daily Five and Pico Cup positions. Today’s rated boards stay out of Smart Training and Rush. Mistakes become due the next day. Clean solves double the review interval up to 28 days. Daily, Rush, training and Duel checkpoints resume on the same UTC day. The last solved puzzle is already counted. Level boards unlock automatically, including on old saves. Complete five Daily Fives in a month to unlock a trophy and a scarf.
 
-Progress, language, sound and motion preferences stay in local storage under `one-move-progress-v1`. There is no account or purchase flow. Settings supports JSON export and local reset, and can delete the Cup identity associated with the current browser cookie. The Basics tutorial teaches movement and capture without XP. The game also respects the operating system's reduced-motion preference.
+Progress, language, sound and motion preferences stay in local storage under `one-move-progress-v1`. Email sign-in and reminders are optional. See LAUNCH.md for server prerequisites. Settings supports JSON export and local reset, and can delete the Cup identity associated with the current browser cookie. The Basics tutorial teaches movement and capture without XP. The game also respects the operating system's reduced-motion preference.
 
 ## Development
 

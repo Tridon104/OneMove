@@ -1,3 +1,4 @@
+import {current} from "@/server/account";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { validUsername } from "@/lib/cup";
@@ -18,7 +19,11 @@ function player(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const owner = player(request);
   try {
-    return reply(await (await cupStore()).table(owner ? playerId(owner) : "", todayKey()));
+    const user=await current(request);
+    const id=user?String(user.player):owner?playerId(owner):"";
+    const store=await cupStore();
+    const hidden=!!(await store.db.execute({sql:"SELECT 1 FROM cup_hidden WHERE player=?",args:[id]})).rows.length;
+    return reply({...await store.table(id,todayKey()),hidden});
   } catch {
     return reply({ error: "unavailable" }, 503);
   }
@@ -53,7 +58,18 @@ export async function POST(request: NextRequest) {
   const input = await readBody(request).catch(() => null);
   const token = player(request);
   try {
+    const user=await current(request);
+    const owner=token||randomUUID();
+    const id=user?String(user.player):playerId(owner);
+    if(input?.action==="visibility"&&typeof input.hidden==="boolean"){
+      const db=(await cupStore()).db;
+      await db.execute({sql:input.hidden?"INSERT OR IGNORE INTO cup_hidden VALUES (?)":"DELETE FROM cup_hidden WHERE player=?",args:[id]});
+      const response=reply({ok:true});
+      if(!user) response.cookies.set(COOKIE,owner,{httpOnly:true,secure:request.nextUrl.protocol==="https:",sameSite:"lax",path:"/api/cup",maxAge:180*86400});
+      return response;
+    }
     if (input?.action === "delete-data") {
+      if(user)return reply({error:"account"},409);
       if(token) await (await cupStore()).deletePlayer(playerId(token));
       const response=reply({ok:true});
       response.cookies.set(COOKIE,"",{httpOnly:true,secure:request.nextUrl.protocol==="https:",sameSite:"lax",path:"/api/cup",maxAge:0});
@@ -61,46 +77,47 @@ export async function POST(request: NextRequest) {
     }
     if (input?.action === "group" && typeof input.code === "string" &&
         (input.code === "" || /^[a-f0-9]{32}$/.test(input.code))) {
-      const owner = token || randomUUID();
+
       const store = await cupStore();
       let name: string | undefined;
       if (input.code && input.name !== undefined) {
         if (typeof input.name !== "string" || input.name.trim().length<2 || input.name.trim().length>40 || /[\u0000-\u001f]/.test(input.name)) return reply({error:"name"},400);
         const validatedName: string = input.name.trim();
         name=validatedName;
-        await store.createClub(playerId(owner),input.code,todayKey(),validatedName);
+        await store.createClub(id,input.code,todayKey(),validatedName);
       } else {
         if (input.code) {
           const info=await store.clubInfo(input.code);
           if (!info.exists) return reply({error:"group-not-found"},404);
           name=info.name;
         }
-        await store.join(playerId(owner),input.code,todayKey());
+        await store.join(id,input.code,todayKey());
       }
+      if(user)await store.db.execute({sql:"UPDATE account SET code=? WHERE player=?",args:[input.code,id]});
       const response = reply({ok:true,name});
-      response.cookies.set(COOKIE,owner,{httpOnly:true,secure:request.nextUrl.protocol === "https:",
+      if(!user) response.cookies.set(COOKIE,owner,{httpOnly:true,secure:request.nextUrl.protocol === "https:",
         sameSite:"lax",path:"/api/cup",maxAge:180*86400});
       return response;
     }
     if (input?.action === "start") {
       if (input.date !== todayKey(new Date(now))) return reply({ error: "date" }, 409);
-      const owner = token || randomUUID();
+
       if (!validUsername(input.name)) return reply({error:"name"},400);
-      const session = await (await cupStore()).start(playerId(owner), now, input.name).catch(error=>{
+      const session = await (await cupStore()).start(id, now, input.name).catch(error=>{
         if (String(error).includes("cup_profile.name")) return "taken";
         throw error;
       });
       if (session === "taken") return reply({error:"taken"},409);
       if (!session) return reply({ error: "wait" }, 429);
       const response = reply(session);
-      response.cookies.set(COOKIE, owner, {
+      if(!user) response.cookies.set(COOKIE, owner, {
         httpOnly: true, secure: request.nextUrl.protocol === "https:", sameSite: "lax",
         path: "/api/cup", maxAge: 180 * 86400,
       });
       return response;
     }
-    if (input?.action === "finish" && token && typeof input.id === "string" && input.id.length === 36) {
-      const result = await (await cupStore()).finish(playerId(token), input.id, input.moves, now);
+    if (input?.action === "finish" && (token||user) && typeof input.id === "string" && input.id.length === 36) {
+      const result = await (await cupStore()).finish(id, input.id, input.moves, now);
       if (result) return reply(result);
     }
     return reply({ error: "invalid" }, 400);

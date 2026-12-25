@@ -353,3 +353,9 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .modal .route:not(:has(> svg)) { grid-template-columns:1fr; }
 .modal .route h2 { font-size:17px; }
 .modal:has(.ratings,.book,.exercise,.practice-menu):not(:has(.study)) { padding-top:0; }
+
+.cf-account {display:grid;gap:12px;padding:14px;border:1px solid #d5e4ed;border-radius:20px;background:#f6fbff;text-align:left;overflow-wrap:anywhere;min-width:0}
+.cf-account form,.cf-account label {display:grid;gap:8px;min-width:0;font-weight:800}
+.cf-account input,.cf-account select,.cf-account textarea {background:white;color:#183252;border:2px solid #bfd4e4;min-height:46px;font-size:16px;border-radius:12px;padding:10px;width:100%;min-width:0}
+.cf-account p {font-size:16px;line-height:1.4;margin:0}
+.cf-account button {min-height:44px;height:auto;white-space:normal}

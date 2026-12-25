@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { defaultProgress, type Progress } from "./progress";
+import { LEVEL_BOARDS, THEMES } from "./rewards";
+
+const n=z.int().nonnegative();
+const id=z.string().max(100);
+const date=z.iso.date();
+const course=z.union([z.literal(2),z.literal(3)]).optional();
+const round=z.object({hits:n,ms:n,points:n.optional(),marks:z.array(z.boolean()).max(8)});
+const review=z.object({due:n, interval:n});
+const theme=z.enum([...THEMES,...LEVEL_BOARDS].map(t=>t.id));
+const day=z.object({
+  course, marks:z.array(z.enum(["first","retry","miss","study"])).max(5),completed:z.boolean(),chestOpened:z.boolean(),
+  assisted:z.boolean().optional(),xp:n.optional(),started:n.optional(),ms:n.optional()
+}).refine(row=>!row.completed||row.marks.length===5);
+
+// Device permissions, consent, live runs and authentication are never imported.
+const schema=z.object({
+  xp:n,streak:n,bestStreak:n,lastDailyDate:date.nullable(),freezeAvailable:z.boolean(),
+  daily:z.record(date,day),archiveDone:z.record(date,z.boolean()).optional(),cup:z.record(date,round),
+  bestCombo:n,cleanSolves:n,bestCupWeek:n,bestCup:n,bestRush:n,chestsOpened:n,solves:n,mates:n,forks:n,
+  hanging:n,perfectDailies:n,rushesPlayed:n,seenTutorial:z.boolean(),
+  lessons:z.array(id).optional(),lessonReviews:z.record(id,review).optional(),
+  badges:z.array(id),unlockedThemes:z.array(theme),unlockedTitles:z.array(id),
+  activeTheme:theme,activeTitle:id,featured:id.nullable(),scarf:z.enum(["red","mint","violet","polar"]).optional(),
+  skills:z.record(id,review.extend({attempts:n,clean:n})),
+  duels:z.array(z.object({course,date,mine:round,friend:round})).max(30),
+  journal:z.object({date,claimed:z.array(z.enum(["mates","clean","solved"])),solved:n,mates:n,clean:n}).nullable(),
+});
+
+export function portable(input:unknown) {
+  return schema.parse(input);
+}
+
+export function readBackup(raw:string){
+  const file=JSON.parse(raw);
+  if(!["OneMove-progress-v1","ChessFive-progress-v1"].includes(file.format)) throw Error("format");
+  return portable({...defaultProgress(),...file.progress,xp:file.progress.xp});
+}
+
+type Save=ReturnType<typeof portable>;
+const union=<T,>(a:T[]=[],b:T[]=[])=>Array.from(new Set([...a,...b]));
+function dailyXP(s:Save){return Object.values(s.daily).reduce((sum,d)=>sum+(d.xp??0),0);}
+
+// Concurrent edits reconcile by day. Older clients lack a full XP ledger,
+// so preserve the larger non-daily balance instead of counting it twice.
+export function mergeProgress(local:Progress, other:Save):Progress {
+  const own=portable(local);
+  const merged:Progress={...local,...(local.xp===0?other:{}),daily:{...other.daily,...own.daily},
+    cup:{...other.cup,...own.cup},archiveDone:{...other.archiveDone,...own.archiveDone},
+    badges:union(own.badges,other.badges),unlockedThemes:union(own.unlockedThemes,other.unlockedThemes),
+    unlockedTitles:union(own.unlockedTitles,other.unlockedTitles),lessons:union(own.lessons,other.lessons),
+    lessonReviews:{...other.lessonReviews,...own.lessonReviews},skills:{...other.skills,...own.skills},
+    duels:union(own.duels.map(d=>JSON.stringify(d)),other.duels.map(d=>JSON.stringify(d))).slice(0,30).map(s=>JSON.parse(s)),
+    seenTutorial:own.seenTutorial||other.seenTutorial};
+  for(const key of ["bestCupWeek","bestCup","bestRush","bestCombo","bestStreak","cleanSolves","solves","mates","forks","hanging","perfectDailies","rushesPlayed","chestsOpened"] as const)
+    merged[key]=Math.max(own[key],other[key]);
+  for(const [key,d] of Object.entries(other.daily)){
+    const a=own.daily[key];
+    if(!a)continue;
+    const strength=(v:typeof d)=>Number(v.completed)*100+v.marks.length*10+v.marks.filter(m=>m==="first"||m==="retry").length;
+    merged.daily[key]={...(strength(d)>strength(a)?d:a),chestOpened:a.chestOpened||d.chestOpened,xp:Math.max(a.xp??0,d.xp??0)};
+  }
+  for(const [key,d] of Object.entries(other.skills))if(d.attempts>(own.skills[key]?.attempts??0))merged.skills[key]=d;
+  for(const [key,d] of Object.entries(other.lessonReviews??{}))if(d.due>(own.lessonReviews?.[key]?.due??0))merged.lessonReviews![key]=d;
+  if((other.lastDailyDate??"")>(own.lastDailyDate??"")||(other.lastDailyDate===own.lastDailyDate&&other.streak>own.streak)){
+    merged.streak=other.streak;merged.lastDailyDate=other.lastDailyDate;merged.freezeAvailable=other.freezeAvailable;
+  }
+  const a=own.journal,b=other.journal;
+  if(b&&(!a||b.date>a.date))merged.journal=b;
+  else if(a&&b&&a.date===b.date)merged.journal={...a,claimed:union(a.claimed,b.claimed),clean:Math.max(a.clean,b.clean),solved:Math.max(a.solved,b.solved),mates:Math.max(a.mates,b.mates)};
+  merged.xp=Math.max(own.xp-dailyXP(own),other.xp-dailyXP(other),0)+dailyXP(merged);
+  if(merged.resume?.run.mode==="daily"&&merged.daily[merged.resume.run.date]?.marks.length>merged.resume.run.index)delete merged.resume;
+  return merged;
+}

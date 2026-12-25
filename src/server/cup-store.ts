@@ -1,3 +1,4 @@
+import { schema } from "./schema";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient, type Client } from "@libsql/client";
 import { CUP_ADVANCE_MS, CUP_MAX_MS, LEGACY_WEIGHT, scoreMoves, weekDates, type CupTable, type Standings } from "@/lib/cup";
@@ -16,14 +17,16 @@ function nickname(player: string) {
 }
 
 export class CupStore {
-  constructor(private readonly db: Client) {}
+  constructor(readonly db: Client) {}
 
   async initialize() {
     await this.db.batch([
+      ...schema,
       `CREATE TABLE IF NOT EXISTS cup_attempt (
         player TEXT PRIMARY KEY, ticket TEXT NOT NULL, day TEXT NOT NULL, started INTEGER NOT NULL
       )`,
       "CREATE TABLE IF NOT EXISTS cup_profile (player TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS cup_hidden (player TEXT PRIMARY KEY)",
       "CREATE TABLE IF NOT EXISTS presence (visitor TEXT PRIMARY KEY, seen INTEGER NOT NULL)",
       "CREATE INDEX IF NOT EXISTS presence_expiry ON presence(seen)",
       "CREATE TABLE IF NOT EXISTS daily_metric (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day,event))",
@@ -107,8 +110,10 @@ export class CupStore {
     } : {sql:"DELETE FROM cup_group WHERE player=?",args:[player]});
   }
 
-  async deletePlayer(player:string) {
+  async deletePlayer(player:string, account=false) {
     await this.db.batch([
+      ...(account?["session","account"].map(table=>({sql:"DELETE FROM "+table+" WHERE player=?",args:[player]})):[]),
+      {sql:"DELETE FROM cup_hidden WHERE player=?",args:[player]},
       {sql:"DELETE FROM cup_attempt WHERE player=?",args:[player]},
       {sql:"DELETE FROM cup_points WHERE player=?",args:[player]},
       {sql:"DELETE FROM cup_best WHERE player=?",args:[player]},
@@ -137,14 +142,14 @@ export class CupStore {
           SELECT player, SUM(hits) AS hits, SUM(ms) AS ms, COUNT(*) AS days,
             SUM(COALESCE(points, hits * ${LEGACY_WEIGHT})) AS points
           FROM cup_best LEFT JOIN cup_points USING (day, player) WHERE day BETWEEN ? AND ? AND hits>0
-            AND (?='' OR player IN (SELECT player FROM cup_group WHERE club=?)) GROUP BY player
+            AND (?<>'' OR player NOT IN (SELECT player FROM cup_hidden)) AND (?='' OR player IN (SELECT player FROM cup_group WHERE club=?)) GROUP BY player
         ), ranked AS (
           SELECT *, RANK() OVER (ORDER BY points DESC, ms ASC) AS place,
             ROW_NUMBER() OVER (ORDER BY points DESC, ms ASC, player) AS pos, COUNT(*) OVER () AS total
           FROM totals
         )
         SELECT *, (SELECT name FROM cup_profile WHERE player=ranked.player) AS username FROM ranked WHERE pos<=10 OR ABS(pos-(SELECT pos FROM ranked WHERE player=?))<=1 ORDER BY pos`,
-      args: [from, to, club, club, player],
+      args: [from, to, club, club, club, player],
     });
     return { total: Number(data.rows[0]?.total ?? 0), rows: data.rows.map(row => ({
       name: String(row.username ?? nickname(String(row.player))), mine: row.player === player, rank: Number(row.place),
