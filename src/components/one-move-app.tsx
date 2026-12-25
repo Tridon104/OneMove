@@ -535,8 +535,10 @@ export function OneMoveApp() {
         </div>
         {dailyScore ? <>
           {result.mode==="daily" && result.marks.some(mark=>mark!=="first") &&
-            <button className="action" onClick={()=>setPanel("lessons")}>{t("Vai alle lezioni","View lessons")} · {result.marks.filter(mark=>mark!=="first").length}</button>}
-          {!!dailyScore.round.ms && <strong className="center">OneMove Duel · {clock(dailyScore.round.ms)}</strong>}
+            <button className="action" onClick={()=>setPanel("lessons")}>
+              {result.marks.includes("study") ? t("Completa la sfida","Finish the challenge") : t("Ripassa le mosse","Review moves")}
+            </button>}
+          {!!dailyScore.round.ms && <strong className="center result-time">{t("Tempo","Time")} · {clock(dailyScore.round.ms)}</strong>}
           {opponent && <div className="challenge-ribbon">
             <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>
             <strong>{t("Tu", "You")} {dailyScore.round.hits} · {t("Amico", "Friend")} {opponent.round.hits} {opponent.round.ms ? "· "+clock(opponent.round.ms) : ""}</strong>
@@ -545,7 +547,7 @@ export function OneMoveApp() {
           </div>}
           {result.mode === "daily" && record?.completed && !record.chestOpened && <button className="action" onClick={chest}>{t("Apri il forziere", "Open chest")}</button>}
           <button className="action cup-link" onClick={toCup}>
-            <Icon name="trophy"/>{t("Coppa Pico · 8 nuovi puzzle","Pico Cup · 8 new puzzles")}
+            <Icon name="trophy"/>{t("Vai alla Coppa Pico","Go to Pico Cup")}
           </button>
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
           <ShareChallenge invite={dailyScore} language={language}/>

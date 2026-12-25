@@ -1,5 +1,5 @@
 import { SolutionLine } from "./solution-line";
-import { BookOpen, ChevronRight, Lightbulb } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import type { Square } from "chess.js";
 import type { Puzzle } from "@/lib/puzzles";
@@ -16,26 +16,27 @@ export function DailyReview({run,progress,close,solve}:{
 }) {
   const [index,select] = useState<number>();
   const t = labels(progress.language);
-  const title = {
-    tactic:t("Combinazione","Combination"),
-    mate:t("Scacco matto","Checkmate"),
-    hanging:t("Pezzo indifeso","Loose piece"),
-    fork:t("Doppio di cavallo","Knight fork"),
-  };
-  if (index === undefined) return <Modal title={t("Le tue lezioni","Your lessons")} closeLabel={t("Chiudi","Close")} onClose={close}>
-    <p>{t("Riparti dalle posizioni più difficili. Risolvi quelle saltate per completare la sfida. Il punteggio al primo tentativo resta invariato.",
-      "Revisit tricky positions. Solve the skipped ones to complete your daily set. Your first-try score stays the same.")}</p>
-    {run.puzzles.map((p,i)=>run.marks[i]!=="first" && <button className="duel-row" key={p.id} onClick={()=>select(i)}>
-      <BookOpen/><span>{i+1} · {title[p.theme]} · {dailyDifficulty(i, progress.language)}
-        <strong>{run.marks[i]==="study"?t("Da risolvere","Unsolved"):t("Ripasso","Review")}</strong></span>
-      <ChevronRight/>
-    </button>)}
+  const review = t("Ripasso della sfida","Daily review");
+  const pending = run.marks.includes("study");
+  const puzzleTitle = (i:number) => `Puzzle ${i+1} · ${dailyDifficulty(i,progress.language)}`;
+  if (index === undefined) return <Modal title={review} closeLabel={t("Chiudi","Close")} onClose={close}>
+    <p>{pending
+      ? t("Risolvi i puzzle saltati per completare la sfida.","Solve the skipped puzzles to finish your daily challenge.")
+      : t("Sfida completata! Puoi riprovare questi puzzle senza cambiare il punteggio.","Challenge complete! Practise these puzzles without changing your score.")}</p>
+    <div className="daily-review-list">
+      {run.puzzles.map((p,i)=>run.marks[i]!=="first" && <button className="duel-row" key={p.id} data-solved={run.marks[i]==="retry"} onClick={()=>select(i)}>
+        {run.marks[i]==="retry"?<Check/>:<BookOpen/>}
+        <span>{puzzleTitle(i)}
+          <strong>{run.marks[i]==="study"?t("Da risolvere","Unsolved"):t("Risolto","Solved")}</strong>
+        </span>
+        <ChevronRight/>
+      </button>)}
+    </div>
     <button className="plain-btn" onClick={close}>{t("Torna ai risultati","Back to results")}</button>
   </Modal>;
   const puzzle = run.puzzles[index];
-  return <Modal title={title[puzzle.theme]} closeLabel={t("Chiudi","Close")} onClose={()=>select(undefined)}>
+  return <Modal title={puzzleTitle(index)} back closeLabel={t("Torna al ripasso","Back to review")} onClose={()=>select(undefined)}>
     <Exercise puzzle={puzzle} progress={progress} complete={()=>solve(index)} next={()=>select(undefined)}/>
-    <button className="plain-btn" onClick={()=>select(undefined)}>{t("Indietro","Back")}</button>
   </Modal>;
 }
 
@@ -78,7 +79,7 @@ function Exercise({ puzzle, progress, complete, next }: {
       selected={selected} lastMove={solved?.move ?? null} hint={hint === 2 && !solved ? coach.answer : null}
       themeId={progress.activeTheme} locked={!!solved} flash={!!solved} onSquare={move}/>}
     <p role="status">{solved ? coach.why : error || (hint === 1 ? coach.first : hint === 2 ? coach.second : "")}</p>
-    {solved ? <button className="action" onClick={next}>{t("Le tue lezioni","Your lessons")}<ChevronRight/></button> :
+    {solved ? <button className="action" onClick={next}>{t("Torna al ripasso","Back to review")}<ChevronRight/></button> :
       <>
         {error && <button className="action" onClick={()=>{ setError(""); select(null); show(0); }}>{t("Riprova","Try again")}</button>}
         <button className="action light" onClick={()=>{ setError(""); show((hint + 1) % 3); }}>

@@ -75,15 +75,40 @@ try {
     }
     await assertNoOverflow(page,"incorrect move "+width);
     await shot(page,"incorrect-"+width);
+    await error.getByRole("button",{name:"Riprova"}).or(page.locator(".retry-action:visible")).click();
+    await error.waitFor({state:"hidden"});
+
+    await page.evaluate(()=>{
+      const k="one-move-progress-v1", p=JSON.parse(localStorage.getItem(k)||"{}");
+      delete p.resume;
+      p.xp=95420;
+      p.streak=365;
+      p.daily={[new Date().toISOString().slice(0,10)]:{course:3,marks:["first","study","retry","first","first"],completed:false}};
+      localStorage.setItem(k,JSON.stringify(p));
+    });
+    await open(page,"?view=home");
+    await page.locator(".stage.deferred").waitFor();
+    assert.equal(await page.locator(".journey-legend").count(),0);
+    await assertNoOverflow(page,"review pending "+width);
+    await page.locator(".start").click();
+    await page.locator(".daily-review-list").waitFor();
+    await page.locator(".duel-row").first().click();
+    await page.locator(".exercise").waitFor();
+    await page.getByRole("button",{name:"Torna al ripasso",exact:true}).click();
+    await page.getByRole("button",{name:"Torna ai risultati"}).click();
+    await page.locator(".summary").waitFor();
+    await page.getByRole("button",{name:"Completa la sfida",exact:true}).waitFor();
+    await assertNoOverflow(page,"results "+width);
+    await shot(page,"results-"+width);
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"UX 2026.12.25-r2");
+  assert.equal((await response.json()).release,"UX 2026.12.25-r3");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("OneMove · UX 2026.12.25-r2",{exact:true}).waitFor();
+  await page.getByText("OneMove · UX 2026.12.25-r3",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
