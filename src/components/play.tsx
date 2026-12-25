@@ -84,8 +84,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
     playSound("hint", progress.muted);
   }
 
-  function onSquare(square: string, from = selected) {
+  function onSquare(square: string | null, from = selected) {
     if (won) return;
+    if (square === null) { setSelected(null); setFeedback(null); return; }
     const piece = chess.get(square as Square);
     if (piece?.color === side) {
       setFeedback(null);

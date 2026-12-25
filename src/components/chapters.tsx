@@ -60,9 +60,10 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     setPlayed(true);
     if (!reply) complete(recall && clean);
   }
-  function move(square:string,from=selected) {
+  function move(square:string | null,from=selected) {
     if (played || promoting || theory) return;
     setMessage("");
+    if (square === null) { select(null); return; }
     if (chess.get(square as Square)?.color === orientation) {
       select(square === selected ? null : square);
       return;

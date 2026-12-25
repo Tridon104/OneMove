@@ -52,8 +52,9 @@ function Exercise({ puzzle, progress, complete, next }: {
   const coach = coaching(puzzle, chess, lang);
   const orientation = chess.turn();
 
-  function move(to: string, from = selected) {
+  function move(to: string | null, from = selected) {
     if (solved) return;
+    if (to === null) { select(null); setError(""); return; }
     if (chess.get(to as Square)?.color === orientation) {
       select(to === selected ? null : to);
       setError("");

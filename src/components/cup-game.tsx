@@ -103,8 +103,9 @@ export function CupGame({ start, progress, leave, finish }: {
     playSound(hit ? "good" : "bad", progress.muted);
   }
 
-  function onSquare(square: string, from = selected) {
+  function onSquare(square: string | null, from = selected) {
     if (feedback || confirm) return;
+    if (square === null) { setSelected(null); setInvalid(false); return; }
     if (chess.get(square as Square)?.color === side) {
       setSelected(selected === square ? null : square);
       setInvalid(false);

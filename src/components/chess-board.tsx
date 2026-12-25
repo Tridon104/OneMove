@@ -37,7 +37,7 @@ type ChessBoardProps = {
   shake?: boolean;
   flash?: boolean;
   locked?: boolean;
-  onSquare: (square: string, from?: string) => void;
+  onSquare: (square: string | null, from?: string) => void;
 };
 
 function point(square: string, side: Color) {
@@ -81,6 +81,21 @@ export function ChessBoard({
   const castle = lessonArrows && lastMove && chess.get(lastMove.to as Square)?.type==="k" &&
     Math.abs(files.indexOf(lastMove.from[0])-files.indexOf(lastMove.to[0]))===2;
   const rookFile = castle && lastMove.to[0]==="g" ? "f" : "d";
+
+  // Empty squares outside the highlighted moves cancel selection, even on a drop.
+  function chooseSquare(square: Square, from?: Square) {
+    const source = from ?? selected;
+    if (source && !chess.get(square)) {
+      const legal = source === selected ? targets?.has(square) :
+        chess.moves({ square: source as Square, verbose: true }).some(move => move.to === square);
+      if (!legal) {
+        setDrop(null);
+        onSquare(null);
+        return;
+      }
+    }
+    onSquare(square, from);
+  }
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, square: Square) {
     if (!event.isPrimary || event.button !== 0 || locked || drag.current) return;
@@ -154,7 +169,7 @@ export function ChessBoard({
     const to = cellAt(current, event)?.dataset.square as Square | undefined;
     if (!to || to === current.from || chess.get(to)?.color === orientation) return;
     setDrop({...offset(current, event, to),from:current.from,to});
-    onSquare(to, current.from);
+    chooseSquare(to, current.from);
   }
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -197,7 +212,7 @@ export function ChessBoard({
             onClick={event => {
               if (ignoreClick.current && event.detail > 0) return;
               setDrop(null);
-              onSquare(square);
+              chooseSquare(square);
             }}
             aria-label={square + label + (target ? t(", destinazione possibile", ", legal target") : "")}
             aria-pressed={active}
