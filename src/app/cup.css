@@ -189,3 +189,11 @@
 .ranking-updated { font-size:13px; color:#38536a; min-height:18px; }
 
 .cup-examples {background:#fff3ce;color:#67460a;border:1px solid #d6aa49;border-radius:12px;padding:10px;font-size:14px;font-weight:900;text-align:center;}
+.cup-rules > div { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px; }
+.cup-rules span {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center; column-gap:6px;
+  padding:8px 4px; background:#f0edff; color:#5240a8; border-radius:14px; font-weight:850; font-size:13px;
+}
+.cup-rules span b { font:600 20px var(--display); }
+.cup-rules span small { width:100%; text-align:center; font-size:13px; }
+.cup-rules p { font-size:15px; font-weight:740; color:var(--secondary-ink); }

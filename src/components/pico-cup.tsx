@@ -272,17 +272,21 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, footer, 
                 <b>{t("Il tuo record di oggi","Your best today")}</b>
                 <span>{rated ? cupPoints(best.marks) + t(" pt"," pts") : best.hits + "/8"} · {clock(best.ms)}</span>
               </div>}
-              <p>{rated ? t("Dal primo all’ultimo puzzle, ogni soluzione vale da 8 a 22 punti. Vince chi fa più punti su 120. A parità vince il più veloce. Puoi rivedere le varianti a fine gara.",
-                "Each solve earns 8 to 22 points as difficulty rises. Most points out of 120 wins. Time breaks ties. Review the lines after the round.") :
-                t("Niente aiuti. Dopo ogni mossa passi subito alla prossima posizione. Vince chi risolve più puzzle, poi conta il tempo.",
-                "No hints. Each move takes you straight to the next board. Most solves wins, then fastest time.")}</p>
+              {rated ? <div className="cup-rules">
+                <div>
+                  <span><Target size={19}/><b>{CUP_POINTS[0]}–{CUP_POINTS.at(-1)}</b><small>{t("punti per puzzle","points per puzzle")}</small></span>
+                  <span><Trophy size={19}/><b>{CUP_TOTAL}</b><small>{t("punti massimi","max points")}</small></span>
+                </div>
+                <p>{t("Più è difficile il puzzle, più punti vale. A parità di punti vince il più veloce.","Harder puzzles earn more points. The fastest time breaks ties.")}</p>
+              </div> : <p>{t("Niente aiuti. Dopo ogni mossa passi subito alla prossima posizione. Vince chi risolve più puzzle, poi conta il tempo.",
+                "No hints. Each move takes you straight to the next board. Most solves wins, then fastest time.")}</p>}
               {error && <p role="alert">{error}</p>}
               {!archive && !table?.played && table !== null && <>
                 <button className="action ranked" disabled={starting || !table} onClick={() => {setError(""); setNaming(true);}}>
                   {!table ? <span className="loading-wheel" aria-hidden="true"/> : <Trophy size={20}/>} {starting ? t("Preparati…","Get ready…") : !table ? t("Connessione alla classifica…","Connecting to rankings…") : t("Gioca in classifica","Play ranked")}
                 </button>
                 {!table && <small role="status">{t("Verifica del tentativo disponibile in corso.","Checking whether a ranked attempt is available.")}</small>}
-                <small>{t("Un solo tentativo ufficiale al giorno, anche se esci. Il risultato è pubblico con uno pseudonimo.", "One ranked start per day, even if you leave. Scores are public under a nickname.")}</small>
+                <small>{t("Un tentativo al giorno, anche se esci. Il punteggio è pubblico con il tuo nickname.", "One ranked start per day, even if you leave. Scores are public under a nickname.")}</small>
               </>}
               {table?.played && !archive && <small>{t("Hai giocato la Coppa di oggi. Torna domani!", "Today’s Cup is over. Come back tomorrow!")}</small>}
               {table === null && <button className="action" onClick={()=>setRefresh(n=>n+1)}>{t("Riconnetti","Reconnect")}</button>}

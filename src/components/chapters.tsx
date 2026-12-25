@@ -270,14 +270,14 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
         </section>)}
       </div>
     </> : <>
-      <p>{t("Scegli il tuo livello. Il rating è un riferimento alla difficoltà, non una valutazione del tuo gioco. Parti dal livello consigliato.","Choose a level. Ratings indicate difficulty, not a judgment of your skill. Start with the recommended level.")}</p>
+      <p>{t("Scegli da dove iniziare. Il rating indica la difficoltà delle lezioni.","Pick a starting point. Ratings show lesson difficulty.")}</p>
       <div className="ratings">
         {course.map((b,i)=>{
           const items=b.units.flatMap(u=>u.lessons);
           const solved=count(items);
           return <button key={b.rating} onClick={()=>setBand(b)}>
             <span><ChessPiece type={(["p","n","b","r","q","k"] as const)[i]} color="w"/></span>
-            <div><b>{levels[i]}</b><small>{t(...b.title)} · {b.rating}</small>{i===recommended&&<small className="recommended-level">{t("Consigliato per te","Recommended for you")}</small>}
+            <div><b>{levels[i]}</b><small>{t(...b.title)} <em>{b.rating}</em></small>{i===recommended&&<small className="recommended-level">{t("Consigliato per te","Recommended for you")}</small>}
               <progress max={items.length} value={solved} aria-label={t(...b.title)}/>
             </div>
             <strong>{solved}/{items.length}</strong><ChevronRight size={18}/>
