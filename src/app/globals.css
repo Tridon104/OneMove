@@ -253,7 +253,15 @@ html[data-still="true"] *,html[data-still="true"] *::after,html[data-still="true
 .loading-placeholder { min-height:200px; border-radius:24px; background:#e6edf2; margin:16px 0; }
 .loading-shell p,.release-marker { font-size:14px;color:var(--secondary-ink); }
 .loading-wheel { width:20px;height:20px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:refresh-spin .8s linear infinite; }
-.modal:has(.modal-back) > h2 { padding-left:45px;padding-right:0; }
+.modal-heading { display:contents; }
+.modal:not(:has(.study)) { padding-top:0; scroll-padding-block-start:74px; }
+.modal:not(:has(.study)) .modal-heading {
+  position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:8px;
+  padding:10px 0 6px; margin-bottom:-10px; background:white;
+}
+.modal:not(:has(.study)) .modal-heading h2 { flex:1; padding:0; }
+.modal:not(:has(.study)) .modal-x { position:static; background:#f0f5f9; }
+.modal-heading .modal-back { order:-1; }
 
 .modal p a {color:#00634e;text-decoration:underline;text-underline-offset:3px;}
 @media (max-width:500px) { .modal {padding:20px 16px;gap:14px;} .modal h2 {font-size:23px;} .modal .modal-back {top:11px;} }

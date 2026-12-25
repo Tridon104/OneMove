@@ -102,6 +102,16 @@ try {
   await page.getByRole("button",{name:"Torna alle lezioni",exact:true}).click();
   await page.locator(".book").waitFor();
   await open(page,"?view=archive");
+  const days=page.locator(".archive-row");
+  await days.first().waitFor();
+  assert.equal(await days.count(),31);
+  await days.last().click();
+  await page.locator(".archive-selected").waitFor();
+  assert.equal(await page.locator(".archive-levels b").count(),5);
+  assert.equal(await page.locator(".archive-themes[open]").count(),0);
+  await page.getByRole("button",{name:"Tutte le date"}).click();
+  await days.last().waitFor();
+  await page.waitForFunction(()=>document.activeElement===document.querySelector(".archive-row:last-child"));
   await page.getByRole("searchbox",{name:"Cerca nell’archivio"}).fill(new Date().toISOString().slice(0,10));
   assert.equal(await page.locator(".archive-row").count(),1);
   await page.locator(".archive-row").click();

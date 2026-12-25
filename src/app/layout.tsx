@@ -4,6 +4,7 @@ import "@fontsource-variable/nunito";
 import "./globals.css";
 import "./play.css";
 import "./home.css";
+import "./archive.css";
 import "./rewards.css";
 import "./cup.css";
 import "./mobile.css";

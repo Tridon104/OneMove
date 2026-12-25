@@ -332,7 +332,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .chapter-body[data-open="true"] { grid-template-rows:1fr; }
 .chapter-body > div { min-height:0; overflow:hidden; }
 
-.modal:has(.study) > h2 {padding-inline:50px;}
+.modal:has(.study) h2 {padding-inline:50px;}
 .study-board > div {max-width:none;}
 @media(max-width:500px) { .game .rating {max-width:100%;white-space:normal;} }
 

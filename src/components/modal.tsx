@@ -1,12 +1,12 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowLeft, X } from "lucide-react";
-import {useEffect,useRef,type ReactNode} from "react";
+import {useLayoutEffect,useRef,type ReactNode} from "react";
 
 export function Modal({ title, children, onClose, closeLabel, back=false, scrollKey }: {
   title: string; children: ReactNode; onClose: () => void; closeLabel: string; back?:boolean; scrollKey?:string;
 }) {
   const popup=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const el=popup.current;
     if(!el||!scrollKey)return;
     const key="one-move-scroll:"+scrollKey;
@@ -19,9 +19,11 @@ export function Modal({ title, children, onClose, closeLabel, back=false, scroll
     <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="shade" />
-        <Dialog.Popup ref={popup} className="modal">
-          <Dialog.Title>{title}</Dialog.Title>
-          <Dialog.Close className={`icon-btn modal-x ${back?"modal-back":""}`} aria-label={closeLabel} title={closeLabel}>{back?<ArrowLeft/>:<X />}</Dialog.Close>
+        <Dialog.Popup ref={popup} initialFocus={popup} className="modal">
+          <div className="modal-heading">
+            <Dialog.Title>{title}</Dialog.Title>
+            <Dialog.Close className={`icon-btn modal-x ${back?"modal-back":""}`} aria-label={closeLabel} title={closeLabel}>{back?<ArrowLeft/>:<X />}</Dialog.Close>
+          </div>
           {children}
         </Dialog.Popup>
       </Dialog.Portal>
