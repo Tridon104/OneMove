@@ -1,4 +1,5 @@
 "use client";
+import {PuzzleReport} from "./report";
 
 import { AnimatedNumber } from "./animated-number";
 
@@ -87,6 +88,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
 
   function help() {
     if (won || hint === 2) return;
+    measure("hint");
     if (!practice) {
       const draft = loadProgress();
       const assisted = assistedRun(run, draft);
@@ -117,6 +119,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     }
     const move = { from, to: square, promotion: "q" };
     const verdict = isWinningMove(puzzle, move);
+    if(verdict.reason!=="illegal"){measure("firstMove",true);measure(verdict.ok?"solved":"mistake");}
     if (verdict.reason === "illegal") {
       setFeedback({ kind: "invalid", message: t(
         `${from} → ${square} non è consentita. Scegli una casella evidenziata o un altro pezzo.`,
@@ -290,6 +293,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       </Modal>}
       {dialog && dialog!=="reward" && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : dialog === "skip" ? t("Ripassa a fine sfida","Review at the end") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
+          <PuzzleReport language={lang} context={[mode,archiveDate||run.date,index+1,puzzle.id].join(" ")}/>
           <ol className="steps">
             <li>{t("Il pedone sopra la scacchiera indica il tuo colore. Giochi dal basso.", "The pawn shows your colour. You play from the bottom.")}</li>
             <li>{t("Tocca o trascina un pezzo. I punti indicano le mosse, i cerchi le catture.", "Tap or drag a piece. Dots show moves, rings show captures.")}</li>

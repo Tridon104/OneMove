@@ -1,3 +1,4 @@
+import {PuzzleReport} from "./report";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronDown, Globe2, Target, Timer, Trophy } from "lucide-react";
 import { Modal } from "./modal";
@@ -135,6 +136,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
       {puzzle?.tactic && replay !== undefined && <Modal title={t("Soluzione", "Solution") + " · " + (replay + 1)}
         onClose={() => setReplay(undefined)} closeLabel={t("Chiudi", "Close")}>
         <SolutionLine puzzle={puzzle} progress={progress}/>
+        <PuzzleReport language={progress.language} context={["cup",start.date,replay+1,puzzle.id].join(" ")}/>
         <p>{idea(puzzle.tactic.motif, progress.language)}</p>
       </Modal>}
       <button className="plain-btn" onClick={close}>{t("Torna alla Coppa", "Back to the Cup")}</button>

@@ -1,0 +1,27 @@
+import {authorized,jsonBody} from "@/server/http";
+import {cupStore} from "@/server/cup-store";
+
+export async function POST(req:Request){
+  if(!authorized(req,process.env.ADMIN_SECRET))return new Response(null,{status:403});
+  const body=await jsonBody(req).catch(()=>null);
+  if(!body)return new Response(null,{status:400});
+  const db=(await cupStore()).db;
+  if(body.action==="close"||body.action==="rename"){
+    if(typeof body.id!=="string")return new Response(null,{status:400});
+    if(body.action==="rename"){
+      const name=(await db.execute({sql:"SELECT context FROM report WHERE id=? AND type='name'",args:[body.id]})).rows[0]?.context;
+      if(typeof name!=="string"||!/^[a-zA-Z0-9_]{3,16}$/.test(name))return new Response(null,{status:400});
+      await db.batch([
+        {sql:"INSERT OR IGNORE INTO rejected_name VALUES (?)",args:[name]},
+        {sql:"DELETE FROM cup_profile WHERE name=?",args:[name]},
+      ],"write");
+    }
+    await db.execute({sql:"DELETE FROM report WHERE id=?",args:[body.id]});
+  }
+  const [funnel,reports,daily]=await db.batch([
+    "SELECT cohort,source,event,SUM(total) AS n FROM funnel WHERE cohort>=date('now','-90 days') GROUP BY cohort,source,event ORDER BY cohort DESC,source",
+    "SELECT * FROM report ORDER BY created LIMIT 100",
+    "SELECT day,event,total FROM daily_metric WHERE day>=date('now','-30 days') ORDER BY day DESC,event",
+  ],"read");
+  return Response.json({funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+}

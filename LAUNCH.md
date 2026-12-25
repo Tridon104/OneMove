@@ -15,3 +15,25 @@ Il sito resta giocabile senza configurazione email. Usare un ambiente di prova c
 Su laparola.pro lasciare il gioco raggiungibile per esportare i progressi dalle impostazioni. Importare il file su chessfive.com. I dati del browser e i cookie non attraversano i domini. Il file importa progressi personali e lezioni, mai punteggi ufficiali o appartenenza ai gruppi. Conservare i codici di invito in privato. Attivare il redirect permanente solo dopo la finestra di migrazione.
 
 Gli XP giornalieri si uniscono per data. Per attività sovrapposte senza registro storico si conserva il saldo non giornaliero più alto. Il consenso alle statistiche e le preferenze del dispositivo restano locali. La partita aperta non si trasferisce. Al primo accesso un nuovo account acquisisce l’identità Coppa del browser. Un account già esistente conserva la propria identità competitiva.
+
+## Privacy e assistenza
+
+Prima dell’apertura pubblica validare finalità, basi giuridiche, fornitori effettivi, eventuali trasferimenti internazionali, registri dei consensi, tempi di conservazione, destinatari minorenni e condizioni con il consulente. Le pagine sono testi tecnici da revisionare. Non pubblicare contatti personali o dati fittizi.
+
+- PRIVACY_EMAIL, SUPPORT_EMAIL e MAIL_FROM richiedono indirizzi operativi sul dominio chessfive.com. OPERATOR_PUBLIC_NAME è l’identità da pubblicare. SUPPORT_HOURS è un tempo di risposta realmente sostenibile. DB_PROVIDER_PUBLIC_NAME identifica il fornitore effettivo se esterno. MINIMUM_AGE e TERMS_LAW richiedono una decisione del gestore. SERVICE_NOTICE mostra un avviso in home.
+- ADMIN_SECRET abilita /admin con una chiave indipendente di almeno 32 caratteri. Usare HTTPS. Nessuna chiave va messa nei link. I moduli di segnalazione richiedono anche il database esplicito. La pagina consente di consultare i conteggi, eliminare le segnalazioni e bloccare nickname dopo verifica umana. Tenere disattivata la presenza live durante la beta.
+- Ogni giorno chiamare POST /api/maintenance con Authorization Bearer e CRON_SECRET. Verificare che il job abbia successo. Cancella ticket, sessioni e link scaduti, segnalazioni oltre 30 giorni, risultati oltre 31 giorni, aggregati oltre 180 giorni e gruppi senza membri. La cancellazione dell’account elimina i dati attivi. Prevedere anche scadenza dei backup e applicazione delle cancellazioni in caso di ripristino.
+- Verificare marchio e omonimie, handle social, licenze, fiscalità e trattamento dei minori. Solo dopo l’approvazione del fornitore pubblicitario aggiungere il suo ads.txt esatto e una CMP certificata, aggiornando informative e preferenze. Non ci sono tag di terze parti. Qualunque futuro annuncio va testato sotto il risultato, a spazio riservato e fuori dal gioco a tempo.
+
+## Beta e campagne
+
+Usare /gioca e /play. Per due settimane raccogliere prima dati organici. Per esempio usare /gioca?utm_source=instagram&utm_medium=organic&utm_campaign=beta. Le sole etichette ammesse sono definite in src/lib/campaign.ts. Non inserire email o ID. I visitatori senza consenso non sono conteggiati. I dati sono riferiti al browser, possono essere incompleti, non costituiscono una contabilità pubblicitaria.
+
+- Controllare ogni giorno /admin, segnalazioni, prima mossa, completamenti, ritorni D1 e D7, inviti, condivisioni e gruppi. Attendere la maturazione delle coorti. D30 richiede almeno un mese.
+- Esempi di test dopo la beta. Per Meta usare /gioca?utm_source=meta&utm_medium=paid&utm_campaign=unique con un matto in una. Per TikTok usare /gioca?utm_source=tiktok&utm_medium=video&utm_campaign=five con cinque posizioni. Per la ricerca usare /gioca?utm_source=google&utm_medium=cpc&utm_campaign=friends con un invito al gruppo.
+- Dividere la spesa della campagna per i completamenti iniziali seguiti da ritorno D1 nella stessa coorte. Confrontare con il margine atteso per utente. Non aumentare la spesa in assenza di un ritorno misurato.
+- I dati sulle condivisioni indicano l’avvio di WhatsApp o l’esito di copia e condivisione nativa. Non dimostrano la consegna. Per un conteggio delle impression pubblicitarie servirà il fornitore scelto.
+
+## Incidenti
+
+Verificare /api/status, /api/version e un’apertura della sfida. In caso di problemi mettere SERVICE_NOTICE, sospendere le campagne, preservare il DB e ripubblicare l’ultimo commit verificato da Hostinger. Per un quesito contestato registrare ID, data UTC, posizione e variante. Verificare la prima mossa e le alternative con un secondo controllo motore. Conservare i record storici e gli inviti. Correggere una variante in modo compatibile sia nel verificatore client sia nel server e aggiungere un test. Non riscrivere il calendario in corso né cancellare le serie. Rivalutare manualmente gli impatti sui risultati perché il server non conserva le singole mosse di Coppa.

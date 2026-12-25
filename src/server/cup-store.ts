@@ -68,9 +68,9 @@ export class CupStore {
       { sql: "DELETE FROM cup_best WHERE day < ?", args: [expiry] },
       { sql: "DELETE FROM cup_points WHERE day < ?", args: [expiry] },
       { sql: `INSERT INTO cup_attempt SELECT ?,?,?,?
-          WHERE NOT EXISTS (SELECT 1 FROM cup_best WHERE player=? AND day=?)
+          WHERE NOT EXISTS (SELECT 1 FROM cup_best WHERE player=? AND day=?) AND NOT EXISTS(SELECT 1 FROM rejected_name WHERE name=?)
           ON CONFLICT(player) DO UPDATE SET ticket=excluded.ticket, day=excluded.day, started=excluded.started
-          WHERE excluded.day > cup_attempt.day`, args: [player, id, date, now, player, date] },
+          WHERE excluded.day > cup_attempt.day`, args: [player, id, date, now, player, date,name] },
       { sql: `INSERT INTO cup_profile SELECT ?,? WHERE EXISTS
           (SELECT 1 FROM cup_attempt WHERE player=? AND ticket=?)
           ON CONFLICT(player) DO UPDATE SET name=excluded.name`, args:[player,name,player,id] },

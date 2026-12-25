@@ -1,8 +1,13 @@
 import { CUP_SIZE, cupPuzzles, todayKey, RATED_CUP_START } from "./schedule";
 import { isWinningMove } from "./rules";
 
+export function respectful(value:string){
+  const normalized=value.normalize("NFKD").toLowerCase().replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/[^a-z]/g,"");
+  return !/(chessfive|^admin|^moderator|^supportteam|cazzo|stronzo|merda|vaffanculo|puttana|fuck|shit|bitch|nazi|hitler)/.test(normalized);
+}
+
 export function validUsername(value: unknown): value is string {
-  return typeof value === "string" && /^[A-Za-z0-9_]{3,16}$/.test(value);
+  return typeof value === "string" && /^[A-Za-z0-9_]{3,16}$/.test(value)&&respectful(value);
 }
 
 export type CupScore = { hits: number; ms: number; points?: number };

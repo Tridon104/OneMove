@@ -1,17 +1,21 @@
-import { cupStore } from "@/server/cup-store";
-import { todayKey } from "@/lib/schedule";
-
-const events = new Set(["joined","active","started","fast","firstSolve","daily","training","rush","cup",
-  "dailyDone","share","collection","install","duel","d1","d7","d30","retry-mate","retry-fork","retry-hanging","retry-tactic"]);
+import {cupStore} from "@/server/cup-store";
+import {jsonBody} from "@/server/http";
+import {events,validBucket} from "@/lib/campaign";
+import {todayKey} from "@/lib/schedule";
 
 export async function POST(request:Request) {
-  const size = Number(request.headers.get("content-length"));
-  if (size < 3 || size > 40 || request.headers.get("sec-fetch-site") !== "same-origin" ||
-      request.headers.get("content-type") !== "application/json") return new Response(null,{status:400});
-  const event = await request.json().catch(()=>null);
-  if (!events.has(event)) return new Response(null,{status:400});
+  const input=await jsonBody(request,256).catch(()=>null);
+  const day=todayKey(),cohort=input?.cohort;
+  const age=(Date.parse(day)-Date.parse(typeof cohort==="string"?cohort:""))/86400000;
+  if(request.headers.get("sec-fetch-site")!=="same-origin"||!events.has(input?.event)||typeof input?.source!=="string"||
+    !validBucket(input.source)||typeof cohort!=="string"||!/^\d{4}-\d\d-\d\d$/.test(cohort)||!Number.isInteger(age)||age<0||age>3650)
+    return new Response(null,{status:400});
   try {
-    await (await cupStore()).increment(todayKey(),event);
+    const db=(await cupStore()).db;
+    await db.batch([
+      {sql:"INSERT INTO daily_metric VALUES (?,?,1) ON CONFLICT(day,event) DO UPDATE SET total=total+1",args:[day,input.event]},
+      {sql:"INSERT INTO funnel VALUES (?,?,?,?,1) ON CONFLICT(day,cohort,source,event) DO UPDATE SET total=total+1",args:[day,cohort,input.source,input.event]},
+    ],"write");
     return new Response(null,{status:204});
-  } catch { return new Response(null,{status:503}); }
+  } catch {return new Response(null,{status:503});}
 }

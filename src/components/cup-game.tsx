@@ -1,3 +1,4 @@
+import {measure} from "@/lib/metrics";
 import { useEffect, useMemo, useState } from "react";
 import type { Square } from "chess.js";
 import { ChartNoAxesColumnIncreasing, Check, Flag, SkipForward, Timer, Trophy, Volume2, VolumeX, X } from "lucide-react";
@@ -82,6 +83,8 @@ export function CupGame({ start, progress, leave, finish }: {
       return;
     }
     const hit = !!verdict?.ok;
+    if(move){measure("firstMove",true);measure(hit?"solved":"mistake");}
+    if(last)measure("cupDone");
     const next = [...moves, { move: move ? move.from + move.to : "-", hit }];
     const response: Feedback = { hit, attempt:hit ? undefined : move };
     if (hit && move) {

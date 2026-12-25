@@ -1,7 +1,9 @@
+import {Consent} from "@/components/consent";
 import { Chess } from "chess.js";
 import { ChessPiece } from "@/components/chess-piece";
 import { Pico } from "@/components/art/pico";
 import Link from "next/link";
+import {GameLink} from "./game-link";
 import { labels, type Language } from "@/lib/language";
 import { StartLink } from "./start-link";
 import "./landing.css";
@@ -27,6 +29,7 @@ export function Landing({language}:{language:Language}) {
       </div>
       <figure><Diagram fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1"/><Pico mood="wave"/></figure>
     </section>
+    <Consent language={language} landing/>
     <section>
       <h2>{t("Come si gioca","How to play")}</h2>
       <ol>
@@ -39,14 +42,14 @@ export function Landing({language}:{language:Language}) {
       </details>
       <details><summary>{t("È adatto a chi inizia?","Can beginners play?")}</summary>
         <p>{t("Sì. I primi quesiti sono più facili. Puoi usare gli aiuti e riprovare senza perdere la serie.","Yes. The puzzles start easy. You can use hints and retry without breaking your streak.")}</p>
-        <Link href="/?view=basics">{t("Impara a muovere i pezzi","Learn how the pieces move")}</Link>
+        <GameLink href="/?view=basics">{t("Impara a muovere i pezzi","Learn how the pieces move")}</GameLink>
       </details>
       <details><summary>{t("Quando cambiano i quesiti?","When do puzzles change?")}</summary>
         <p>{t("Ogni giorno alle 00:00 UTC, cioè all’una in Italia o alle due con l’ora legale.","Every day at 00:00 UTC. Older challenges are available for practice.")}</p>
-        <Link href="/?view=archive">{t("Archivio delle sfide","Challenge archive")}</Link>
+        <GameLink href="/?view=archive">{t("Archivio delle sfide","Challenge archive")}</GameLink>
       </details>
     </section>
     <Link href={t("/tattiche","/tactics")}>{t("Tattiche per principianti e archivio","Beginner tactics and archive")} →</Link>
-    <footer><Link href="/?view=privacy">Privacy</Link> · <Link href="/?view=terms">{t("Condizioni","Terms")}</Link> · <Link href="/?view=contact">{t("Assistenza","Support")}</Link></footer>
+    <footer><GameLink href="/?view=privacy">Privacy</GameLink> · <GameLink href="/?view=terms">{t("Condizioni","Terms")}</GameLink> · <GameLink href="/?view=contact">{t("Assistenza","Support")}</GameLink></footer>
   </main>;
 }

@@ -63,7 +63,7 @@ Ranked play sets an HTTP-only browser cookie to recognise returning players. The
 
 ## Checks
 
-The release marker `UX 2026.12.25-r4` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
+The release marker `Beta 1.3.0` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
 
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
@@ -74,4 +74,4 @@ The release marker `UX 2026.12.25-r4` is shown in Information and in `GET /api/v
 
 Serve the production build over HTTPS at the origin root. The web manifest and service worker enable standalone installation and offline practice after an online visit completes. Cache only the public page, icons, manifest and hashed static assets. Increment the shell cache version when changing its contents. Group operations and ranked attempts need a network connection.
 
-Analytics are off by default. Settings can opt a browser in or out. The client sends fixed event names without cookies or a referrer. The database holds aggregate counts only. Query `SELECT day,event,total FROM daily_metric ORDER BY day DESC,event` on the server. Compare dailyDone with daily and share with active. D1, D7 and D30 count returning opted-in browsers on that exact UTC day after joining. Divide by joined from the corresponding earlier date. Fast counts first starts under ten seconds since navigation. Counts are approximate because the browser deduplicates locally, offline events are dropped, consent can change and the endpoint cannot verify human activity. Web server access logs are separate.
+Analytics are off by default. Settings can opt a browser in or out. The client sends fixed events, cohort date and an allowlisted campaign bucket without cookies or a referrer. The database holds aggregate counts only. Query `SELECT day,event,total FROM daily_metric ORDER BY day DESC,event` on the server. Compare dailyDone with daily and share with active. D1, D7 and D30 count returning opted-in browsers on that exact UTC day after joining. Divide by joined from the corresponding earlier date. Fast counts first starts under ten seconds since navigation. Counts are approximate because the browser deduplicates locally, offline events are dropped, consent can change and the endpoint cannot verify human activity. Web server access logs are separate.

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
-import { ChartColumn, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import {Information} from "./information";
+import {Consent} from "./consent";
+import { ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,Transfer,PublicScores,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
@@ -133,12 +135,8 @@ function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progres
         {sound ? t("Suoni","Sound") : pref === "haptics" ? t("Vibrazione","Haptics") : t("Animazioni", "Animations")}<span className="switch" />
       </button>;
     })}
-    <button className="setting" role="switch" aria-checked={!!progress.analytics}
-      onClick={()=>{consent(!progress.analytics);saveSettings({analytics:!progress.analytics});}}>
-      <ChartColumn/>{t("Statistiche facoltative","Optional analytics")}<span className="switch"/>
-    </button>
-    <p>{t("Invia conteggi aggregati di utilizzo, errori per tattica, condivisioni e ritorni, senza identificativi.",
-      "Send aggregate usage, tactic errors, sharing and return counts without player IDs.")} <a href="?view=privacy" onClick={e=>{e.preventDefault();info();}}>{t("Privacy e dati","Privacy & data")}</a></p>
+    <Consent language={progress.language} settings/>
+    <button className="plain-btn" onClick={info}>{t("Privacy e dati","Privacy & data")}</button>
     <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/></button>
     <div className="settings-storage">
       <h3>{t("Salvataggio locale","Local storage")}</h3>
@@ -519,24 +517,9 @@ export function OneMoveApp() {
           <dt>{t("Punti Coppa","Cup points")}</dt><dd>{t("Determinano la classifica della Coppa.","Determine Cup rankings.")}</dd>
         </dl>
       </>}
-      {panel==="privacy" && <>
-        <h3>{t("Come funziona il salvataggio","How data is saved")}</h3>
-        <p>{t("XP, progressi, preferenze, premi, duelli e lezioni sono conservati nel browser. Se attivi la sincronizzazione, conserviamo anche email e progressi sul server. Eliminare i dati del browser può far perdere i progressi.","XP, progress, preferences, rewards, duels and lessons are stored in the browser. If you enable sync we also store email and progress on the server. Clearing browser data can remove your progress.")}</p>
-        <p>{t("La Coppa usa un cookie casuale, con durata fino a 180 giorni, per associare nome pubblico, tentativi e risultati. Il server controlla le mosse ricevute e conserva il punteggio e il tempo. I risultati più vecchi di 31 giorni vengono rimossi quando si avviano nuove partite ufficiali. Il profilo e il gruppo restano finché non vengono cancellati.","The Cup uses a random cookie lasting up to 180 days to associate a public nickname, attempts and scores. The server validates submitted moves and stores the score and time. Scores older than 31 days are removed when new ranked rounds start. Profiles and memberships remain until deleted.")}</p>
-        <p>{t("I gruppi condividono nomi e risultati della Coppa con chi possiede il codice. Il nome del gruppo può restare anche se tutti i membri escono. Le statistiche facoltative inviano conteggi aggregati; puoi disattivarle dalle impostazioni. Il servizio può usare cookie tecnici e registri di rete del fornitore di hosting.","Groups share Cup names and scores with members who have the code. Group names can remain after all members leave. Optional analytics send aggregate counts; you can turn them off in settings. The service may use technical cookies and hosting network logs.")}</p>
-        <p>{t("Puoi azzerare i progressi e cancellare il profilo Coppa associato a questo browser dalle impostazioni. Questa descrizione tecnica non sostituisce un’informativa legale completa; i riferimenti del titolare devono ancora essere pubblicati.","You can reset progress and delete the Cup profile linked to this browser in settings. This technical description is not a full legal privacy notice; controller details still need to be published.")}</p>
+      {(panel==="privacy"||panel==="terms"||panel==="contact")&&<>
+        <Information page={panel} language={language}/>
         <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
-      </>}
-      {panel==="terms" && <>
-        <h3>{t("Regole di gioco e fair play","Game rules & fair play")}</h3>
-        <p>{t("Daily Five: completa cinque puzzle. Gli aiuti e gli errori eliminano il bonus del primo tentativo. Rush: tre vite. Coppa: un tentativo ufficiale al giorno, senza aiuti; vince il punteggio più alto e, a parità, il tempo minore. Il server verifica le mosse e il tempo. Non usare motori, script o account multipli per alterare la classifica.","Daily Five: finish five puzzles. Hints and mistakes remove the first-try bonus. Rush: three lives. Cup: one ranked attempt per day, no hints; highest score wins, then lowest time. The server verifies moves and time. Do not use engines, scripts or multiple identities to manipulate rankings.")}</p>
-        <p>{t("Usa uno pseudonimo e un nome gruppo rispettosi. Sono vietati motori, bot e tentativi multipli.","Engines, bots and repeated ranked attempts are not allowed. Use respectful nicknames and group names.")}</p>
-        <p>{t("Il servizio è gratuito e può cambiare. Le condizioni legali definitive devono essere completate dal gestore.","The service is free and may change. Final legal terms must be completed by the operator.")}</p>
-      </>}
-      {panel==="contact" && <>
-        <p>{t("Per segnalazioni tecniche consulta il repository pubblico di ChessFive. Non pubblicare dati personali o richieste relative alla privacy nelle segnalazioni pubbliche.","For technical feedback, visit the public ChessFive repository. Do not post personal data or privacy requests publicly.")}</p>
-        <a className="action light" href="https://github.com/Tridon104/OneMove" target="_blank" rel="noreferrer">GitHub · ChessFive</a>
-        <p>{t("Un recapito privato del gestore non è ancora stato indicato.","A private operator contact has not yet been provided.")}</p>
       </>}
       {panel === "settings" && <Settings cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}

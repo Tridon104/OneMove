@@ -1,3 +1,5 @@
+import {Notice} from "./report";
+import {Consent} from "./consent";
 import { AnimatedNumber } from "./animated-number";
 import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
@@ -187,6 +189,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
   return (
     <div className="dashboard">
       <div className="activities">
+        <Notice language={progress.language}/>
         <section className="daily panel">
           <div className="hero">
             <Landscape done={done} />
@@ -210,6 +213,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
         </section>
+        <Consent language={progress.language}/>
         <button className="learn" onClick={tutorial}>
           <Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/>
         </button>

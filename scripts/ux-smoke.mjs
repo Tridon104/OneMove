@@ -124,12 +124,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.2.0");
+  assert.equal((await response.json()).release,"Beta 1.3.0");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.2.0",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.0",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -191,6 +191,28 @@ try {
   await page.getByRole("button",{name:"Conferma uscita"}).click();
   await page.getByRole("button",{name:"Crea un gruppo"}).waitFor();
   await shot(page,"friends-desktop");
+  // Follow a real campaign visit through consent and a deep link while a daily is in progress.
+  const metrics=[];
+  page.on("request",r=>{if(new URL(r.url()).pathname==="/api/metrics")metrics.push(r.postDataJSON());});
+  await open(page,"gioca?utm_source=meta&utm_medium=paid&utm_campaign=unique");
+  await page.getByRole("button",{name:"Rifiuta",exact:true}).click();
+  await page.locator(".cf-choice").waitFor({state:"hidden"});
+  await page.locator(".cf-intro a").click();
+  await page.locator(".play-board").waitFor();
+  assert.equal(metrics.length,0);
+  await open(page,"tattiche");
+  await page.locator("summary").first().click();
+  await page.getByRole("link",{name:"Gioca questa posizione"}).first().click();
+  await page.getByRole("button",{name:"Prova la posizione"}).click();
+  await page.locator(".play-board").waitFor();
+  await open(page,"?view=settings&utm_source=meta&utm_medium=paid&utm_campaign=unique");
+  const joined=page.waitForResponse(r=>r.url().endsWith("/api/metrics")&&r.request().postDataJSON().event==="joined");
+  await page.getByRole("button",{name:"Accetta",exact:true}).click();
+  assert.equal((await joined).status(),204);
+  assert.ok(metrics.every(m=>m.source==="meta/paid/unique"));
+  await page.getByRole("button",{name:"Rifiuta",exact:true}).click();
+  await open(page,"?view=friends#group="+code);
+  assert.equal(await page.getByRole("textbox",{name:"Codice gruppo"}).inputValue(),code);
   await context.close();
   assert.deepEqual(errors,[]);
   console.log("UX smoke checks passed on 320, 360, 390, 500, 1280 px.");

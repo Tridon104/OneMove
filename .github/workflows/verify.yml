@@ -1,4 +1,4 @@
-name: OneMove verification
+name: ChessFive verification
 on:
   push:
     branches: [main]

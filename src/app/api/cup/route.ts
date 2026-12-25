@@ -1,7 +1,7 @@
 import {current} from "@/server/account";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { validUsername } from "@/lib/cup";
+import { validUsername,respectful } from "@/lib/cup";
 import { todayKey } from "@/lib/schedule";
 import { cupStore, playerId } from "@/server/cup-store";
 
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       const store = await cupStore();
       let name: string | undefined;
       if (input.code && input.name !== undefined) {
-        if (typeof input.name !== "string" || input.name.trim().length<2 || input.name.trim().length>40 || /[\u0000-\u001f]/.test(input.name)) return reply({error:"name"},400);
+        if (typeof input.name !== "string" || !respectful(input.name)||input.name.trim().length<2 || input.name.trim().length>40 || /[\u0000-\u001f]/.test(input.name)) return reply({error:"name"},400);
         const validatedName: string = input.name.trim();
         name=validatedName;
         await store.createClub(id,input.code,todayKey(),validatedName);
@@ -103,6 +103,7 @@ export async function POST(request: NextRequest) {
       if (input.date !== todayKey(new Date(now))) return reply({ error: "date" }, 409);
 
       if (!validUsername(input.name)) return reply({error:"name"},400);
+      if((await (await cupStore()).db.execute({sql:"SELECT 1 FROM rejected_name WHERE name=?",args:[input.name]})).rows.length)return reply({error:"name"},400);
       const session = await (await cupStore()).start(id, now, input.name).catch(error=>{
         if (String(error).includes("cup_profile.name")) return "taken";
         throw error;

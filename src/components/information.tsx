@@ -1,0 +1,58 @@
+import {labels,type Language} from "@/lib/language";
+import {RELEASE} from "@/lib/release";
+import {Consent} from "./consent";
+import {Report,useStatus} from "./report";
+
+export function Information({page,language}:{page:"privacy"|"terms"|"contact";language:Language}){
+  const t=labels(language);
+  const c=useStatus();
+  const address=page==="contact"?c?.support:c?.privacy;
+  const contact=<>
+    {c?.operator&&<p>{t("Gestore e titolare del trattamento","Operator and data controller")} · {c.operator}</p>}
+    {address?<a className="action light" href={"mailto:"+address}>{address}</a>:<p>{t("Il recapito ufficiale è in corso di attivazione.","Our official email address is being set up.")}</p>}
+  </>;
+  if(page==="terms")return <div className="cf-info">
+    <h3>{t("Regole della beta gratuita","Free beta rules")}</h3>
+    {contact}
+    {c?.minimum&&<p>{t("Età minima","Minimum age")} · {c.minimum}</p>}
+    <p>{t("Ogni giorno alle 00:00 UTC arrivano cinque quesiti. Risolvi tutti e cinque per continuare la serie. Dopo un errore o un aiuto mantieni gli XP base, ma perdi il bonus.","Five puzzles arrive at 00:00 UTC. Solve all five to keep your streak. Hints and mistakes remove the bonus but you keep base XP.")}</p>
+    <p>{t("In Coppa conta solo il primo tentativo ufficiale del giorno. Il tempo parte sul server e continua anche se chiudi la pagina. A parità di punti vince chi ha impiegato meno tempo. Puoi nascondere il risultato pubblico dalle impostazioni.","Only the first ranked Cup attempt each day counts. Server time keeps running if you close the page. Faster time breaks ties. Hide public scores in settings.")}</p>
+    <p>{t("Usa uno pseudonimo rispettoso. Sono vietati motori, bot, identità multiple per aggirare i limiti e nomi offensivi. Possiamo bloccare nomi e correggere risultati irregolari. La classifica è ricreativa e non dà diritto a premi in denaro.","Use a respectful nickname. Engines, bots, evading limits with multiple identities and offensive names are prohibited. We may block names and correct unfair scores. Rankings are recreational with no cash prizes.")}</p>
+    <p>{t("Il servizio può cambiare o essere interrotto per manutenzione. Tieni una copia dei progressi. Restano validi i diritti inderogabili previsti dalla legge.","The service may change or pause for maintenance. Keep a backup. Your mandatory statutory rights remain unaffected.")}</p>
+    {c?.law&&<p>{t("Legge applicabile","Applicable law")} · {c.law}</p>}
+  </div>;
+  if(page==="privacy")return <div className="cf-info">
+    <h3>{t("Dati personali e cookie","Personal data and cookies")}</h3>
+    {contact}
+    <p>{t("Per fornire il gioco richiesto salviamo progressi e preferenze nel browser. Restano qui finché li elimini. Come ospite puoi esportarli e importarli nelle impostazioni.","To provide the game you request, we store progress and preferences in your browser until you clear them. Guests can export and import progress in settings.")}</p>
+    <p>{t("Hosting e distribuzione","Hosting and delivery")} · Hostinger{c?.provider&&" · "+c.provider}</p>
+    <details open><summary>{t("Dati necessari al servizio","Data needed for the service")}</summary>
+      <p>{t("Il server usa un cookie casuale per la Coppa e i gruppi (180 giorni). Conserva lo pseudonimo e l’adesione al gruppo fino alla cancellazione o all’uscita. I membri vedono nome e risultati. Chi ha il link di invito può entrare. Puoi nascondere il punteggio pubblico.","The server uses a random Cup and group cookie (180 days). It stores the nickname until deletion and membership until you leave. Members see names and scores. Anyone with an invitation link can join. You can hide your public score.")}</p>
+      <p>{t("Se scegli l’account, usiamo email e progressi per accesso, recupero e sincronizzazione fino alla cancellazione. Il link monouso e il cookie di verifica durano 15 minuti. Il cookie di sessione dura 30 giorni. Le email di promemoria richiedono un consenso separato, revocabile dalle impostazioni o dal link nel messaggio.","If you choose an account, we use your email and progress for sign-in, recovery and sync until deletion. A single-use link and verification cookie last 15 minutes. A session cookie lasts 30 days. Reminder emails require separate consent. Withdraw it in settings or using the email link.")}</p>
+      <p>{t("Per il legittimo interesse a proteggere il gioco da abusi, verifichiamo le mosse e il tempo di gara. La pulizia programmata rimuove i tentativi dopo un giorno, i punteggi dopo 31 giorni e le segnalazioni dopo 30 giorni. Non inserire dati personali nelle segnalazioni.","We validate moves and elapsed time for our legitimate interest in preventing abuse. Scheduled cleanup removes attempts after a day, scores after 31 days and reports after 30 days. Leave personal information out of reports.")}</p>
+    </details>
+    <details><summary>{t("Statistiche e preferenze","Analytics and preferences")}</summary>
+      <p>{t("Solo con il consenso inviamo conteggi di utilizzo, canale e campagna, giorno di adesione e ritorni, senza identificativi del giocatore. La scelta con data e versione rimane sul dispositivo. I dati aggregati sono soggetti a pulizia dopo 180 giorni. Non carichiamo pixel pubblicitari né annunci.","Only with consent do we send usage counts, source, campaign, opt-in day and returns without player IDs. Your dated, versioned choice stays on this device. Aggregates are scheduled for deletion after 180 days. No ad pixels or advertising are loaded.")}</p>
+      <Consent language={language} settings/>
+    </details>
+    <details><summary>{t("I tuoi diritti","Your rights")}</summary>
+      <p>{t("Puoi revocare il consenso in ogni momento senza effetti retroattivi. Nelle impostazioni puoi esportare i dati ed eliminare il profilo. Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opposizione al titolare e presentare un reclamo al Garante.","Withdraw consent at any time without affecting prior processing. Export your data and delete your profile in settings. You can request access, correction, erasure, restriction or portability, object to processing and complain to a supervisory authority.")}</p>
+      <a href="https://www.garanteprivacy.it/" rel="noreferrer">Garante per la protezione dei dati personali</a>
+    </details>
+  </div>;
+  return <div className="cf-info">
+    <h3>{t("Assistenza","Support")}</h3>
+    {contact}
+    {c?.response&&<p>{t("Tempo di risposta previsto","Expected response time")} · {c.response}</p>}
+    <Report language={language} type="bug" context="ChessFive" available={c?.reports}/>
+    <details><summary>{t("Come recupero i progressi?","How do I recover progress?")}</summary><p>{t("Su un altro dispositivo accedi con la stessa email se hai attivato il salvataggio online. Come ospite esporta il file JSON dal vecchio browser e importalo nel nuovo. Il file non trasferisce il profilo ufficiale della Coppa.","If you enabled online saves, use the same email on another device. As a guest export a JSON file in your old browser and import it in the new one. The file does not transfer an official Cup identity.")}</p></details>
+    <details><summary>{t("Perché non sono in classifica?","Why am I unranked?")}</summary><p>{t("Serve almeno un punto in un tentativo ufficiale completato online. Controlla la visibilità nelle impostazioni. L’allenamento non conta.","Earn at least one point in a ranked round completed online. Check visibility in settings. Practice does not count.")}</p></details>
+    <details><summary>{t("Come elimino i miei dati?","How do I erase my data?")}</summary><p>{t("Nelle impostazioni scegli Elimina account se hai effettuato l’accesso. Come ospite usa Elimina progressi e dati della Coppa nello stesso browser. Rimuovi anche le copie salvate su altri dispositivi.","In settings choose Delete account when signed in. Guests should select Delete progress and Cup data in the same browser. Clear any other local copies too.")}</p></details>
+    <details><summary>{t("Accessibilità","Accessibility")}</summary><p>{t("Puoi usare le frecce sulla scacchiera, Invio o Spazio per selezionare e muovere. Nelle impostazioni puoi ridurre il movimento e disattivare suoni e vibrazione. Nelle segnalazioni indica dispositivo, browser e ostacolo incontrato.","Use arrow keys on the board, then Enter or Space to select and move. Reduce motion and disable sound or vibration in settings. Report barriers with your device and browser.")}</p></details>
+    <details><summary>{t("Fonti e aggiornamenti","Credits and updates")}</summary>
+      <p>{RELEASE} · {t("Statistiche facoltative e segnalazioni. Nelle versioni precedenti abbiamo aggiunto 90 giorni di sfide, backup e pagine per principianti.","Optional analytics and reports. Earlier versions added 90 days of puzzles, backups and beginner guides.")}</p>
+      <p><a href="https://database.lichess.org/#puzzles" rel="noreferrer">Lichess · CC0</a> · Stockfish · chess.js · Lucide · Fredoka · Nunito</p>
+    </details>
+    <a href={t("/tattiche","/tactics")}>{t("Guida alle tattiche","Tactics guide")}</a>
+  </div>;
+}

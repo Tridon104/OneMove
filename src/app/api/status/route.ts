@@ -1,0 +1,18 @@
+import {connection} from "next/server";
+import {cupStore} from "@/server/cup-store";
+import {RELEASE} from "@/lib/release";
+
+export async function GET(){
+  await connection();
+  const env=process.env;
+  const reports=!!env.TURSO_DATABASE_URL&&(env.ADMIN_SECRET?.length??0)>=32;
+  let healthy=true;
+  try{await (await cupStore()).db.execute("SELECT 1");}catch{healthy=false;}
+  return Response.json({healthy,release:RELEASE,reports:healthy&&reports,notice:env.SERVICE_NOTICE||"",
+    support:env.SUPPORT_EMAIL?.endsWith("@chessfive.com")?env.SUPPORT_EMAIL:null,
+    privacy:env.PRIVACY_EMAIL?.endsWith("@chessfive.com")?env.PRIVACY_EMAIL:null,
+    operator:env.PRIVACY_EMAIL&&env.OPERATOR_PUBLIC_NAME||null,
+    response:env.SUPPORT_HOURS||null, provider:env.DB_PROVIDER_PUBLIC_NAME||null,
+    minimum:env.MINIMUM_AGE||null,law:env.TERMS_LAW||null},
+    {status:healthy?200:503,headers:{"Cache-Control":"no-store"}});
+}

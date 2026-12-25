@@ -1,3 +1,4 @@
+import {Report,useStatus} from "./report";
 import { RATED_CUP_START } from "@/lib/schedule";
 import { useState } from "react";
 import { Check, Globe2, RefreshCw, Users } from "lucide-react";
@@ -83,6 +84,7 @@ export function CupRows({rows,language,period,rated}:{
   rows:CupEntry[]; language:Language; period:"today"|"week"|"season"|"friends"; rated:boolean;
 }) {
   const t = labels(language);
+  const status=useStatus();
   return <ol className="cup-ranks">
         {rows.map((row,i) => (
           <li key={i} className={(row.mine ? "my-score " : "") + (i === 10 ? "near-me" : "")}>
@@ -91,6 +93,7 @@ export function CupRows({rows,language,period,rated}:{
               <small>{period === "week" && row.days + t(" gg · ","d · ")}{clock(row.ms)}</small>
             </div>
             <strong>{rated ? row.points : row.hits}{rated ? <small> {t("pt","pts")}</small> : period === "today" && <small>/8</small>}</strong>
+            {!row.mine&&<Report language={language} context={row.name} available={status?.reports} type="name"/>}
           </li>
         ))}
       </ol>;

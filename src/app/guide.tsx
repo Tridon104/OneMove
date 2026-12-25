@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
+import {GameLink} from "./game-link";
 import { labels,type Language } from "@/lib/language";
 import { dailyPuzzles,todayKey } from "@/lib/schedule";
 import { idea } from "@/lib/tactics";
@@ -20,7 +21,7 @@ async function Archive({language}:{language:Language}){
         <summary>{new Date(day).toLocaleDateString(language,{dateStyle:"long",timeZone:"UTC"})} · {t("Quesito","Puzzle")} {n+1}/5</summary>
         <figure><Diagram fen={p.fen}/></figure>
         <p>{p.fen.includes(" w ")?t("Muove il Bianco","White to move"):t("Muove il Nero","Black to move")} · {p.rating}</p>
-        <Link prefetch={false} href={"/?view=archive&day="+day+"&position="+(n+1)}>{t("Gioca questa posizione","Play this position")}</Link>
+        <GameLink href={"/?view=archive&day="+day+"&position="+(n+1)}>{t("Gioca questa posizione","Play this position")}</GameLink>
         <details><summary>{t("Spiegazione e soluzione","Explanation and solution")}</summary>
           <p>{p.tactic&&idea(p.tactic.motif,language)}</p>
           <p>{p.tactic?.line.split(" ").map(m=>m.slice(0,2)+" → "+m.slice(2)).join(" · ")}</p>
