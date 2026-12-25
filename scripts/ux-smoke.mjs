@@ -10,7 +10,12 @@ await mkdir("ux-screenshots",{recursive:true});
 const browser=await chromium.launch();
 const errors=[];
 const ready=async(page)=>{await page.locator(".loading-shell").waitFor({state:"hidden",timeout:20000});};
-const open=async(page,path="")=>{await page.goto(base+"/"+path);await ready(page);};
+const open=async(page,path="")=>{
+  const response=await page.goto(base+"/"+path);
+  assert.ok(response?.ok(),"Page HTTP "+response?.status()+" at "+path);
+  await ready(page);
+  console.log("Opened",page.url(),await page.evaluate(()=>({language:navigator.language,lang:document.documentElement.lang,text:document.body.innerText.slice(0,350)})));
+};
 const assertNoOverflow=async(page,label)=>{
   const size=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));
   assert.ok(size.document<=size.width+1,label+": "+JSON.stringify(size));
@@ -20,9 +25,12 @@ try {
   for(const [width,height] of [[320,640],[360,740],[500,850],[1280,900]]) {
     const context=await browser.newContext({viewport:{width,height},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
     const page=await context.newPage();
-    page.on("pageerror",error=>errors.push(String(error)));
+    page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
+    page.on("console",message=>{if(message.type()==="error")console.error("BROWSER",message.text());});
     await open(page);
-    await page.getByRole("heading",{name:"Sfida del giorno"}).waitFor();
+    await shot(page,"initial-"+width);
+    try {await page.getByRole("heading",{name:"Sfida del giorno"}).waitFor({timeout:10000});}
+    catch(e){console.error("Initial failure",await page.evaluate(()=>({language:navigator.language,lang:document.documentElement.lang,text:document.body.innerText.slice(0,2000),headings:[...document.querySelectorAll("h1,h2")].map(x=>x.textContent)})));await shot(page,"initial-failure-"+width);throw e;}
     await assertNoOverflow(page,"home "+width);
     await shot(page,"home-"+width);
     await page.getByRole("button",{name:"Impostazioni",exact:true}).click();
@@ -63,7 +71,7 @@ try {
   assert.equal((await response.json()).release,"UX 2026.12.25-r2");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
-  page.on("pageerror",error=>errors.push(String(error)));
+  page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
   await page.getByText("OneMove · UX 2026.12.25-r2",{exact:true}).waitFor();
   await open(page,"?view=basics");
