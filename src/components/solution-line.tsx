@@ -31,7 +31,7 @@ export function SolutionLine({ puzzle, progress }: { puzzle: Puzzle; progress: P
       <button className="icon-btn" disabled={!index} aria-label={t("Mossa precedente","Previous move")}
         onClick={() => setIndex(index - 1)}><ChevronLeft/></button>
       <div aria-live="polite">
-        <small title={t("Le frecce mostrano le mosse successive di entrambi i giocatori.","Arrows show the following moves for both players.")}>{t("Variante: mosse successive", "Line: following moves")} · {index}/{frames.length}</small>
+        <small title={t("Le frecce mostrano le mosse successive di entrambi i giocatori.","Arrows show the following moves for both players.")}>{t("Variante", "Replay")} · {index}/{frames.length}</small>
         <b>{move ? <>{moveLabel} {move.from} {move.captured ? "×" : "→"} {move.to}
           {move.san.endsWith("#") ? t(" · Matto", " · Mate") : move.san.endsWith("+") ? t(" · Scacco", " · Check") : ""}</> :
           t("Posizione iniziale", "Starting position")}</b>

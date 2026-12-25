@@ -65,18 +65,39 @@ try {
       localStorage.setItem(k,JSON.stringify(p));
     });
     await open(page,"?view=play&mode=training");
-    await page.locator('[data-square="e3"]').click();
-    await page.locator('[data-square="e4"]').click();
-    const error=width<=500?page.locator(".inline-error"):page.locator(".response.retry");
+    const board=page.locator(".play-board [role=group]");
+    await board.waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    const initial=await board.boundingBox();
+    const stable=async state=>{
+      const current=await board.boundingBox();
+      assert.deepEqual(current,initial,state+" moved the board at "+width);
+      const controls=await page.locator(".move-actions").boundingBox();
+      assert.ok(controls && controls.y>=0 && controls.y+controls.height<=height+1,state+" controls out of view at "+width);
+    };
+    const square=name=>page.locator(`[data-square="${name}"]`).click();
+    await square("e3");
+    await stable("selection");
+    await square("e4");
+    const error=page.locator(".response.retry");
     await error.waitFor();
-    if(width<=500) {
-      const bounds=await error.boundingBox();
-      assert.ok(bounds && bounds.y>=0 && bounds.y+bounds.height<=height+1,"Error is not fully visible at "+width+" "+JSON.stringify(bounds));
-    }
+    await stable("incorrect move");
     await assertNoOverflow(page,"incorrect move "+width);
     await shot(page,"incorrect-"+width);
-    await error.getByRole("button",{name:"Riprova"}).or(page.locator(".retry-action:visible")).click();
+    await page.getByRole("button",{name:"Riprova",exact:true}).click();
     await error.waitFor({state:"hidden"});
+    await stable("retry");
+    await page.getByRole("button",{name:"Suggerimento",exact:true}).click();
+    await stable("hint");
+    await page.getByRole("button",{name:"Mostra la mossa",exact:true}).click();
+    await stable("arrow");
+    await square("b3");
+    await page.locator(".response.correct").waitFor();
+    await stable("success");
+    await page.locator(".move-gain").click();
+    await page.getByRole("button",{name:"Chiudi",exact:true}).click();
+    await stable("reward details");
+    await shot(page,"correct-"+width);
 
     await page.evaluate(()=>{
       const k="one-move-progress-v1", p=JSON.parse(localStorage.getItem(k)||"{}");
