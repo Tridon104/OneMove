@@ -60,9 +60,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const wrong = lost || feedback?.kind === "retry" || feedback?.kind === "invalid";
   // Rush has already recorded the miss and saved the next board. Replays are practice only.
   const practice = rush && run.marks[index] === "miss";
-  const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002" && !progress.seenTutorial;
-  const guide = !won && hint === 2 ? coach.answer : !won && hint === 1 ? { from: coach.answer.from } : null;
-  const info = feedback?.message ?? (hint === 2 ? coach.second : hint === 1 ? coach.first :
+  const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002";
+  const guide = tutorial && !won ? (selected===coach.answer.from?coach.answer:{from:coach.answer.from}) : !won && hint === 2 ? coach.answer : !won && hint === 1 ? { from: coach.answer.from } : null;
+  const info = feedback?.message ?? (tutorial ? selected===coach.answer.from?coach.second:coach.first : hint === 2 ? coach.second : hint === 1 ? coach.first :
     selected ? t("Tocca un punto per muoverti o un cerchio per catturare.", "Tap a dot to move or a ring to capture.") :
     practice ? t("Riprova senza perdere altre vite. Il punteggio resta invariato.", "Try again without losing lives. Your score stays the same.") :
     t(`Tocca un pezzo ${color.toLowerCase()}, poi la casella di arrivo.`, `Tap a ${color.toLowerCase()} piece, then its destination.`));

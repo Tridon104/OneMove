@@ -27,6 +27,7 @@ type Props = {
   today: string;
   opponent: Invite | null;
   header: ReactNode;
+  bottomNav: ReactNode;
   practice: (puzzles: Puzzle[]) => void;
   clear: () => void;
 };
@@ -138,7 +139,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
   </section>;
 }
 
-export function PicoCup({ progress, today, opponent, header, practice, clear }: Props) {
+export function PicoCup({ progress, today, opponent, header, bottomNav, practice, clear }: Props) {
   const [game, setGame] = useState<CupStart | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [table, setTable] = useState<CupTable | undefined | null>();
@@ -289,6 +290,6 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
         <WeeklyGoal date={today} progress={progress}/>
       </div>
       <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
-    </main>
+    </main>{bottomNav}
   </>;
 }

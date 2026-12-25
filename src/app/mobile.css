@@ -320,7 +320,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 }
 .study-reference[aria-pressed=true] { background:#075985; color:white; }
 
-@media(max-width:900px) { .dashboard .activities,.dashboard aside { display:flex; flex-direction:column; gap:12px; margin:0; } .dashboard .cup-entry,.dashboard .modes,.dashboard .missions,.dashboard .archive,.dashboard .month-goal { order:initial; } .dashboard .profile.ascent { display:grid; } .dashboard .section-label { margin:8px 0 0; } }
+@media(max-width:940px) { .dashboard .activities,.dashboard aside { display:flex; flex-direction:column; gap:12px; margin:0; } .dashboard .cup-entry,.dashboard .modes,.dashboard .missions,.dashboard .archive,.dashboard .month-goal { order:initial; } .dashboard .profile.ascent { display:grid; } .dashboard .section-label { margin:8px 0 0; } }
 
 .modal .modal-back { left:8px; right:auto; }
 .modal:has(.study) .modal-back { left:max(4px,env(safe-area-inset-left));right:auto; }
@@ -329,3 +329,9 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .book section > button[data-study] { animation:rise .18s ease-out; }
 .recommended-level { color:#006b50; font-weight:900; }
 .setting .options button { min-width:44px; white-space:nowrap; word-break:normal; }
+
+@media(max-width:580px) { .top .wallet .language-flag,.top .wallet .icon-btn { min-width:44px; } .setting .options { flex-shrink:0; } .setting .options button { padding-inline:8px; } }
+.dashboard .mode span,.dashboard .quest-info strong,.dashboard .month-goal small { font-size:14px; color:#344e67; }
+.dashboard .section-label { font-weight:650; }
+.claimed { animation:claim-pop .28s ease-out; }
+@keyframes claim-pop { from{transform:scale(.7)} 70%{transform:scale(1.15)} to{transform:scale(1)} }

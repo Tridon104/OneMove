@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Languages, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useOnlinePlayers } from "./use-online-players";
-import { Header, Home, dayLabel, type Screen } from "./home";
+import { Header, BottomNavigation, Home, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
 import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
@@ -20,7 +20,7 @@ import { Pico } from "./art/pico";
 import { Icon } from "./art/icon";
 import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
-import { getProgressSnapshot, getServerProgressSnapshot, loadProgress,
+import { defaultProgress, getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, seasonDays, subscribeProgress, type Progress } from "@/lib/progress";
 import { smartCourse, accuracy, ratedPractice } from "@/lib/training";
 import { nextRank, rankForXp } from "@/lib/rewards";
@@ -31,13 +31,14 @@ import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
-type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | null;
+type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | null;
 
-const publicPanels = ["chapters","archive","training","settings","xp","streak","trophy","info"] as const;
+const publicPanels = ["chapters","archive","training","settings","xp","streak","trophy","info","privacy","terms","contact"] as const;
 function readView() {
   const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   const view = params.get("view");
-  const screen: Screen = view === "cup" || view === "friends" || view === "collection" ? view : view === "profile" ? "awards" : "home";
+  const section = params.get("section") ?? view;
+  const screen: Screen = section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
   const day = params.get("day") ?? "";
   return {screen,panel,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && day <= todayKey() ? day : ""};
@@ -87,8 +88,27 @@ function saveSettings(changes: Partial<Progress>) {
   saveProgress({ ...loadProgress(), ...changes });
 }
 
-function Settings({ progress }: { progress: Progress }) {
+function Settings({ progress, info, basics }: { progress: Progress; info:()=>void; basics:()=>void }) {
   const t = labels(progress.language);
+  const [reset,setReset] = useState<"local"|"all"|null>(null);
+  const [busy,setBusy] = useState(false);
+  const [status,setStatus] = useState("");
+  const nextReset = new Date(Date.parse(todayKey())+86400000);
+  const resetTime = nextReset.toLocaleTimeString(progress.language,{hour:"2-digit",minute:"2-digit"});
+  async function erase() {
+    if (!reset || busy) return;
+    setBusy(true);setStatus("");
+    try {
+      if (reset==="all") {
+        const response=await fetch("/api/cup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete-data"}),signal:AbortSignal.timeout(8000)});
+        if(!response.ok)throw Error();
+      }
+      consent(false);
+      saveProgress({...defaultProgress(),language:progress.language,languageChosen:progress.languageChosen});
+      setStatus(t("Progressi azzerati.","Progress reset."));setReset(null);
+    } catch {setStatus(t("Non è stato possibile cancellare i dati sul server. Nessun progresso locale è stato modificato. Riprova.","Could not delete server data. Your local progress was not changed. Try again."));}
+    finally {setBusy(false);}
+  }
   return <>
     <div className="setting"><Languages/>{t("Lingua", "Language")}
       <div className="options">{(["it","en"] as const).map(lang =>
@@ -111,8 +131,18 @@ function Settings({ progress }: { progress: Progress }) {
     </button>
     <p>{t("Invia conteggi aggregati di utilizzo, errori per tattica, condivisioni e ritorni, senza identificativi.",
       "Send aggregate usage, tactic errors, sharing and return counts without player IDs.")}</p>
-    <p>{t("I progressi restano in questo browser. Le sfide e le missioni cambiano a mezzanotte UTC.",
-      "Your progress stays in this browser. Quests and puzzles refresh at midnight UTC.")}</p>
+    <p>{t("I progressi restano in questo browser e non si sincronizzano su altri dispositivi. Prossimo reset di sfide e missioni alle ","Progress stays in this browser and does not sync to other devices. Next puzzle and quest reset at ")}{resetTime} {t("(ora locale).","(local time).")}</p>
+    <button className="plain-btn" onClick={basics}>{t("Impara le basi con Pico","Learn the basics with Pico")}</button>
+    <button className="plain-btn" onClick={info}>{t("Privacy, regole e contatti","Privacy, rules & contact")}</button>
+    <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
+    <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Cancella anche dati della Coppa","Also delete Cup data")}</button>
+    {reset && <section className="reset-confirm">
+      <h3>{t("Confermi la cancellazione?","Confirm deletion?")}</h3>
+      <p>{reset==="all"?t("Elimina definitivamente i progressi locali, il profilo e i risultati della Coppa associati al cookie di questo browser. Il gruppo verrà lasciato.","Permanently delete local progress, the Cup profile and scores linked to this browser cookie. You will leave your group."):t("Elimina XP, lezioni, premi e record locali. I risultati pubblici e l’identità della Coppa sul server restano invariati.","Delete local XP, lessons, rewards and records. Public Cup scores and server identity remain unchanged.")}</p>
+      <button className="action" disabled={busy} onClick={()=>void erase()}>{busy?t("Cancellazione…","Deleting…"):t("Conferma cancellazione","Confirm deletion")}</button>
+      <button className="plain-btn" disabled={busy} onClick={()=>setReset(null)}>{t("Annulla","Cancel")}</button>
+    </section>}
+    {status && <p role="status">{status}</p>}
   </>;
 }
 
@@ -144,7 +174,9 @@ export function OneMoveApp() {
   const language = progress.language;
   const t = labels(language);
   const [saved] = useState(() => {
-    if (typeof window === "undefined" || incoming() || new URLSearchParams(window.location.search).has("view")) return;
+    if (typeof window === "undefined" || incoming()) return;
+    const view=new URLSearchParams(window.location.search).get("view");
+    if(view && view!=="play")return;
     const resume = loadProgress().resume;
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
   });
@@ -295,13 +327,14 @@ export function OneMoveApp() {
     const params = new URLSearchParams(location.search);
     const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
     if (view === "home") params.delete("view"); else params.set("view",view);
+    if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
     if (view === "archive" && archiveDate) params.set("day",archiveDate); else params.delete("day");
     const query = params.toString();
     const href = location.pathname + (query ? "?" + query : "") + location.hash;
     if (restoring.current) { restoring.current = false; currentUrl.current = href; }
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
-    const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),play:t("Sfida","Play")};
+    const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),play:t("Sfida","Play")};
     document.title = "OneMove · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
   },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t]);
   useEffect(()=>{
@@ -326,9 +359,11 @@ export function OneMoveApp() {
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
+  const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
+  const basics = () => start("training",[PUZZLES.find(p=>p.id === "h002")!]);
   const toCup = () => navigate("cup");
   const titles = {
-    xp:"XP", streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),
+    xp:"XP", streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
     lessons: t("Le tue lezioni","Your lessons"),
     chapters: t("Capitoli","Chapters"),
     archive: t("Archivio sfide", "Daily archive"),
@@ -339,13 +374,13 @@ export function OneMoveApp() {
     result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
-    {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} today={date}
+    {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home tutorial={() => start("training",[PUZZLES.find(p=>p.id === "h002")!])} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home tutorial={basics} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
@@ -357,7 +392,7 @@ export function OneMoveApp() {
           </div>
           <Cabinet date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
-    </main></>}
+    </main>{bottomNav}</>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
     {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
@@ -411,8 +446,34 @@ export function OneMoveApp() {
         <h3>{Math.min(5,seasonDays(progress,date))}/5</h3><div className="track"><span style={{width:Math.min(100,seasonDays(progress,date)*20)+"%"}}/></div>
         <p>{t("Scadenza","Deadline")}: {new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</p>
       </>}
-      {panel==="info" && <><p>{t("OneMove · cinque puzzle di scacchi al giorno, senza account.","OneMove · five chess puzzles a day, no account.")}</p><p>{t("I progressi sono salvati nel browser. La Coppa invia al server il nome pubblico, le mosse e i risultati; i gruppi usano un codice di invito. Le classifiche di esempio sono contrassegnate.","Progress is stored in your browser. The Cup sends your public name, moves and results to the server; groups use an invitation code. Sample rankings are labeled.")}</p><p>{t("Contatti e documenti legali definitivi non ancora pubblicati.","Final legal documents and contact details are not yet published.")}</p></>}
-      {panel === "settings" && <Settings progress={progress} />}
+      {panel==="info" && <>
+        <p>{t("OneMove · cinque puzzle di scacchi al giorno, senza account.","OneMove · five chess puzzles a day, no account.")}</p>
+        <button className="action light" onClick={()=>setPanel("privacy")}>{t("Privacy e dati","Privacy & data")}<ChevronRight/></button>
+        <button className="action light" onClick={()=>setPanel("terms")}>{t("Regole e condizioni","Rules & terms")}<ChevronRight/></button>
+        <button className="action light" onClick={()=>setPanel("contact")}>{t("Contatti e segnalazioni","Contact & feedback")}<ChevronRight/></button>
+        <h3>{t("Glossario","Glossary")}</h3>
+        <p>{t("XP: esperienza per salire di livello. Rating: difficoltà stimata del puzzle, non il tuo livello. Punti Coppa: punteggio competitivo, separato dagli XP.","XP: experience used for levels. Rating: estimated puzzle difficulty, not your personal rating. Cup points: competitive score, separate from XP.")}</p>
+      </>}
+      {panel==="privacy" && <>
+        <h3>{t("Come funziona il salvataggio","How data is saved")}</h3>
+        <p>{t("XP, progressi, preferenze, premi, duelli e lezioni sono conservati nel browser. Non c’è un account e non esiste sincronizzazione tra dispositivi. Eliminare i dati del browser può far perdere i progressi.","XP, progress, preferences, rewards, duels and lessons are stored in the browser. There is no account or cross-device sync. Clearing browser data can remove your progress.")}</p>
+        <p>{t("La Coppa usa un cookie casuale, con durata fino a 180 giorni, per associare nome pubblico, tentativi e risultati. Il server controlla le mosse ricevute e conserva il punteggio e il tempo. I risultati più vecchi di 31 giorni vengono rimossi quando si avviano nuove partite ufficiali. Il profilo e il gruppo restano finché non vengono cancellati.","The Cup uses a random cookie lasting up to 180 days to associate a public nickname, attempts and scores. The server validates submitted moves and stores the score and time. Scores older than 31 days are removed when new ranked rounds start. Profiles and memberships remain until deleted.")}</p>
+        <p>{t("I gruppi condividono nomi e risultati della Coppa con chi possiede il codice. Le statistiche facoltative inviano conteggi aggregati; puoi disattivarle dalle impostazioni. Il servizio può usare cookie tecnici e registri di rete del fornitore di hosting.","Groups share Cup names and scores with members who have the code. Optional analytics send aggregate counts; you can turn them off in settings. The service may use technical cookies and hosting network logs.")}</p>
+        <p>{t("Puoi azzerare i progressi e cancellare il profilo Coppa associato a questo browser dalle impostazioni. Questa descrizione tecnica non sostituisce un’informativa legale completa; i riferimenti del titolare devono ancora essere pubblicati.","You can reset progress and delete the Cup profile linked to this browser in settings. This technical description is not a full legal privacy notice; controller details still need to be published.")}</p>
+        <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
+      </>}
+      {panel==="terms" && <>
+        <h3>{t("Regole di gioco e fair play","Game rules & fair play")}</h3>
+        <p>{t("Daily Five: completa cinque puzzle. Gli aiuti e gli errori eliminano il bonus del primo tentativo. Rush: tre vite. Coppa: un tentativo ufficiale al giorno, senza aiuti; vince il punteggio più alto e, a parità, il tempo minore. Il server verifica le mosse e il tempo. Non usare motori, script o account multipli per alterare la classifica.","Daily Five: finish five puzzles. Hints and mistakes remove the first-try bonus. Rush: three lives. Cup: one ranked attempt per day, no hints; highest score wins, then lowest time. The server verifies moves and time. Do not use engines, scripts or multiple identities to manipulate rankings.")}</p>
+        <p>{t("Usa uno pseudonimo e un nome gruppo rispettosi. I dati dimostrativi sono etichettati e non assegnano premi o posizioni reali.","Use respectful nicknames and group names. Sample ranking data is labeled and does not award real prizes or ranks.")}</p>
+        <p>{t("Il servizio è gratuito e può cambiare. Le condizioni legali definitive devono essere completate dal gestore.","The service is free and may change. Final legal terms must be completed by the operator.")}</p>
+      </>}
+      {panel==="contact" && <>
+        <p>{t("Per segnalazioni tecniche consulta il repository pubblico di OneMove. Non pubblicare dati personali o richieste relative alla privacy nelle segnalazioni pubbliche.","For technical feedback, visit the public OneMove repository. Do not post personal data or privacy requests publicly.")}</p>
+        <a className="action light" href="https://github.com/Tridon104/OneMove" target="_blank" rel="noreferrer">GitHub · OneMove</a>
+        <p>{t("Un recapito privato del gestore non è ancora stato indicato.","A private operator contact has not yet been provided.")}</p>
+      </>}
+      {panel === "settings" && <Settings progress={progress} info={()=>setPanel("info")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
         <div className="finish-bird">

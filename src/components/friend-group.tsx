@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, LoaderCircle, Plus, Trophy, Users } from "lucide-react";
 import type { CupTable } from "@/lib/cup";
 import { labels } from "@/lib/language";
@@ -18,6 +18,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
   const [submitted,setSubmitted] = useState(false);
   const [copy,setCopy] = useState<"ready"|"done"|"manual">("ready");
   const [table,setTable] = useState<CupTable>();
+  useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(""),3500);return()=>window.clearTimeout(timer);},[notice]);
   const current = progress.club;
   const valid = /^[a-f0-9]{32}$/.test(code);
 
@@ -96,7 +97,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
       </details>
     </>}
     {error && !dialog && <p role="alert">{error}</p>}
-    {notice && <p className="group-notice" role="status">{notice}</p>}
+    {notice && <div className="notice" role="status">{notice}</div>}
     {dialog && <Modal title={dialog==="create"?t("Crea un gruppo","Create a group"):t("Lasciare il gruppo?","Leave the group?")} closeLabel={t("Annulla","Cancel")} onClose={()=>{if(!busy)setDialog(null);}}>
       {dialog==="create" ? <form onSubmit={e=>{e.preventDefault();if(!busy && name.trim().length>=2)void change(crypto.randomUUID().replaceAll("-",""),name.trim());}}>
         <label>{t("Nome del gruppo","Group name")}<input value={name} onChange={e=>setName(e.target.value)} maxLength={40} placeholder={t("Amici di Pico","Pico’s friends")}/></label>

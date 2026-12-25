@@ -53,6 +53,12 @@ export async function POST(request: NextRequest) {
   const input = await readBody(request).catch(() => null);
   const token = player(request);
   try {
+    if (input?.action === "delete-data") {
+      if(token) await (await cupStore()).deletePlayer(playerId(token));
+      const response=reply({ok:true});
+      response.cookies.set(COOKIE,"",{httpOnly:true,secure:request.nextUrl.protocol==="https:",sameSite:"lax",path:"/api/cup",maxAge:0});
+      return response;
+    }
     if (input?.action === "group" && typeof input.code === "string" &&
         (input.code === "" || /^[a-f0-9]{32}$/.test(input.code))) {
       const owner = token || randomUUID();

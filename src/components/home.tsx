@@ -42,17 +42,31 @@ function LanguageFlag({ language }: { language: Language }) {
   );
 }
 
-export function Header({ progress, screen, navigate, settings, online, xp, streak }: {
-  online?: number;
-  progress: Progress; screen: Screen; navigate: Navigate; settings: () => void; xp:()=>void; streak:()=>void;
-}) {
-  const t = labels(progress.language);
+function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;screen:Screen;navigate:Navigate;mobile?:boolean}) {
+  const t=labels(progress.language);
   const links = [
     ["home", "house", t("Gioca", "Play")],
     ["cup", "trophy", t("Coppa", "Cup")],
     ["friends", "users", t("Amici", "Friends")],
     ["awards", "star", t("Profilo", "Profile")],
   ] as const;
+
+  return <nav className={mobile?"bottom-navigation":"desktop-navigation"} aria-label={t("Menu principale", "Main menu")}>
+          {links.map(([id, icon, title]) =>
+            <button key={id} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
+              {icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
+            </button>)}
+        </nav>;
+}
+export function BottomNavigation(props:{progress:Progress;screen:Screen;navigate:Navigate}) {
+  return <Navigation {...props} mobile/>;
+}
+
+export function Header({ progress, screen, navigate, settings, online, xp, streak }: {
+  online?: number;
+  progress: Progress; screen: Screen; navigate: Navigate; settings: () => void; xp:()=>void; streak:()=>void;
+}) {
+  const t = labels(progress.language);
   return (
     <header className="top">
       <div className="wrap">
@@ -64,12 +78,7 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
             <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
           </small>}
         </div>
-        <nav aria-label={t("Menu principale", "Main menu")}>
-          {links.map(([id, icon, title]) =>
-            <button key={id} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
-              {icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
-            </button>)}
-        </nav>
+        <Navigation progress={progress} screen={screen} navigate={navigate}/>
         <div className="wallet">
           <button onClick={streak} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
           <button onClick={xp} aria-label={t("Dettaglio XP","XP details")}><Icon name="gem" />{progress.xp}<span>XP</span></button>
@@ -202,13 +211,13 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
               <button className="action start" onClick={ready ? chest : daily}>
                 {ready ? <Chest /> : <Play fill="currentColor" />}
                 {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
-                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : t("Gioca la sfida di oggi", "Play today’s challenge")}
+                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : <><span className="long-cta">{t("Gioca la sfida di oggi", "Play today’s challenge")}</span><span className="short-cta">{t("Gioca oggi","Play today")}</span></>}
               </button>
             </div>
           </div>
           <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
             {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n]==="study" ? "deferred" : steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
-              <span>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
+              <span aria-label={t("Puzzle","Puzzle")+" "+(n+1)+" · "+(steps[n]==="study"?t("Da ripassare","Review"):steps[n]?t("Risolto","Solved"):n===steps.length?t("Corrente","Current"):t("Da fare","To do"))}>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
               <small>{dailyDifficulty(n, progress.language)}</small>
             </div>)}
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}

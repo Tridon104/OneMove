@@ -107,6 +107,16 @@ export class CupStore {
     } : {sql:"DELETE FROM cup_group WHERE player=?",args:[player]});
   }
 
+  async deletePlayer(player:string) {
+    await this.db.batch([
+      {sql:"DELETE FROM cup_attempt WHERE player=?",args:[player]},
+      {sql:"DELETE FROM cup_points WHERE player=?",args:[player]},
+      {sql:"DELETE FROM cup_best WHERE player=?",args:[player]},
+      {sql:"DELETE FROM cup_group WHERE player=?",args:[player]},
+      {sql:"DELETE FROM cup_profile WHERE player=?",args:[player]},
+    ],"write");
+  }
+
   async createClub(player: string, code: string, date: string, name: string) {
     await this.db.batch([
       {sql:"INSERT INTO cup_club VALUES (?,?)",args:[playerId(code),name]},

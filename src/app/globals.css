@@ -176,8 +176,8 @@
 }
 :root {
   --ink: #203854;
-  --secondary-ink: #526b82;
-  --teal: #008872;
+  --secondary-ink: #405b74;
+  --teal: #00745e;
   --accent-green: #00b990;
   --line: #e2ebef;
   --paper: #f6f9fc;
@@ -233,3 +233,6 @@ button svg { flex: none; }
 html[data-still="true"] *,html[data-still="true"] *::after,html[data-still="true"] *::before {
   animation: none !important; transition: none !important; scroll-behavior: auto !important;
 }
+
+.icon-btn { min-width:44px; min-height:44px; }
+.modal a:focus-visible { outline:3px solid #0d7bda; outline-offset:3px; }
