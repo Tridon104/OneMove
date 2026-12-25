@@ -1,0 +1,27 @@
+import {closeSync, constants, fstatSync, openSync, readFileSync} from "node:fs";
+import {isAbsolute} from "node:path";
+
+// Read only operator-configured paths, never a request parameter. Reopen on
+// each use so rotating a key doesn't require a redeploy or restarting Node.
+export function privateKey(name: "ADMIN_SECRET" | "CRON_SECRET") {
+  const path = process.env[name + "_FILE"];
+  if (path === undefined) {
+    const key = process.env[name];
+    return key && key.length >= 32 ? key : undefined;
+  }
+  if (!isAbsolute(path)) return;
+  try {
+    const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const file = fstatSync(fd);
+      if (!file.isFile() || (file.mode & 0o077) || file.size > 4096) return;
+      const key = readFileSync(fd, "utf8").trim();
+      if (/^[!-~]{32,4096}$/.test(key)) return key;
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    // A configured but inaccessible key file must never enable a fallback key.
+    return;
+  }
+}

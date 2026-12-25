@@ -1,8 +1,9 @@
+import {privateKey} from "@/server/private-key";
 import {authorized,jsonBody} from "@/server/http";
 import {cupStore} from "@/server/cup-store";
 
 export async function POST(req:Request){
-  if(!authorized(req,process.env.ADMIN_SECRET))return new Response(null,{status:403});
+  if(!authorized(req,privateKey("ADMIN_SECRET")))return new Response(null,{status:403});
   const body=await jsonBody(req).catch(()=>null);
   if(!body)return new Response(null,{status:400});
   const db=(await cupStore()).db;

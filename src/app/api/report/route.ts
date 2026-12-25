@@ -1,3 +1,4 @@
+import {privateKey} from "@/server/private-key";
 import {randomUUID} from "node:crypto";
 import {z} from "zod";
 import {jsonBody} from "@/server/http";
@@ -12,7 +13,7 @@ const report=z.object({
 });
 
 export async function POST(req:Request){
-  if(!process.env.TURSO_DATABASE_URL||(process.env.ADMIN_SECRET?.length??0)<32)return new Response(null,{status:503});
+  if(!process.env.TURSO_DATABASE_URL||!privateKey("ADMIN_SECRET"))return new Response(null,{status:503});
   const parsed=report.safeParse(await jsonBody(req).catch(()=>null));
   if(!parsed.success)return new Response(null,{status:400});
   const {type,note,context}=parsed.data;

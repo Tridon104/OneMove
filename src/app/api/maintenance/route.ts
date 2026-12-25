@@ -1,7 +1,8 @@
+import {privateKey} from "@/server/private-key";
 import {authorized} from "@/server/http";
 import {cupStore} from "@/server/cup-store";
 export async function POST(req:Request){
-  if(!authorized(req,process.env.CRON_SECRET))return new Response(null,{status:403});
+  if(!authorized(req,privateKey("CRON_SECRET")))return new Response(null,{status:403});
   const db=(await cupStore()).db;
   const now=Date.now();
   await db.batch([

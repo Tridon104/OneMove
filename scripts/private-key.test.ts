@@ -1,0 +1,35 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {chmodSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {privateKey} from "../src/server/private-key";
+import {POST as admin} from "../src/app/api/admin/route";
+import {POST as maintenance} from "../src/app/api/maintenance/route";
+
+test("private files isolate admin and scheduled tasks, rotate and fail closed", async t => {
+  const before = {...process.env};
+  const dir = mkdtempSync(join(tmpdir(),"chessfive-test-"));
+  t.after(() => {process.env=before; rmSync(dir,{recursive:true,force:true});});
+  const file=join(dir,"admin.key"), cron=join(dir,"cron.key");
+  const a="a".repeat(72), b="b".repeat(72);
+  Object.assign(process.env,{TURSO_DATABASE_URL:"file::memory:",ADMIN_SECRET:b,ADMIN_SECRET_FILE:file,CRON_SECRET_FILE:cron});
+  const req=(key:string)=>new Request("https://example.org/api",{method:"POST",headers:{authorization:"Bearer "+key,"content-type":"application/json"},body:'{"action":"view"}'});
+  assert.equal((await admin(req(b))).status,403);
+  writeFileSync(file,a+"\n",{mode:0o600});
+  writeFileSync(cron,b,{mode:0o600});
+  assert.equal((await admin(req(a))).status,200);
+  assert.equal((await maintenance(req(a))).status,403);
+  assert.equal((await maintenance(req(b))).status,200);
+  assert.equal((await admin(req(b))).status,403);
+  writeFileSync(file,"short");
+  assert.equal(privateKey("ADMIN_SECRET"),undefined);
+  writeFileSync(file,"c".repeat(72));
+  assert.equal((await admin(req(a))).status,403);
+  chmodSync(file,0o644);
+  assert.equal(privateKey("ADMIN_SECRET"),undefined);
+  const link=join(dir,"link");
+  symlinkSync(cron,link);
+  process.env.ADMIN_SECRET_FILE=link;
+  assert.equal(privateKey("ADMIN_SECRET"),undefined);
+});

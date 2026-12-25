@@ -1,3 +1,4 @@
+import {privateKey} from "@/server/private-key";
 import {NextRequest, NextResponse} from "next/server";
 import {z} from "zod";
 import {cupStore, playerId} from "@/server/cup-store";
@@ -13,7 +14,7 @@ const token=/^[a-f0-9]{64}$/;
 export async function GET(req:NextRequest){
   try{
     const user=await current(req);
-    return answer({enabled:ready(),reminders:ready()&&!!process.env.CRON_SECRET&&process.env.CRON_SECRET.length>=32,
+    return answer({enabled:ready(),reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}
@@ -81,7 +82,7 @@ export async function POST(req:NextRequest){
     }
     if(action==="reminder"){
       const hour=body.hour;
-      if(hour!==null&&(!ready()||(process.env.CRON_SECRET?.length??0)<32||![8,20].includes(hour)||typeof body.zone!=="string"||body.zone.length>60))return fail();
+      if(hour!==null&&(!ready()||!privateKey("CRON_SECRET")||![8,20].includes(hour)||typeof body.zone!=="string"||body.zone.length>60))return fail();
       if(hour!==null)new Intl.DateTimeFormat("en",{timeZone:body.zone});
       await db.execute({sql:"UPDATE account SET reminder=?,zone=?,language=?,unsub=?,opted=? WHERE player=?",
         args:[hour,hour===null?null:body.zone,body.language==="it"?"it":"en",hour===null?null:secret(),hour===null?null:now,player]});

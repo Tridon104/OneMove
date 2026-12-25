@@ -1,3 +1,4 @@
+import {privateKey} from "@/server/private-key";
 import {connection} from "next/server";
 import {cupStore} from "@/server/cup-store";
 import {RELEASE} from "@/lib/release";
@@ -5,7 +6,7 @@ import {RELEASE} from "@/lib/release";
 export async function GET(){
   await connection();
   const env=process.env;
-  const reports=!!env.TURSO_DATABASE_URL&&(env.ADMIN_SECRET?.length??0)>=32;
+  const reports=!!env.TURSO_DATABASE_URL&&!!privateKey("ADMIN_SECRET");
   let healthy=true;
   try{await (await cupStore()).db.execute("SELECT 1");}catch{healthy=false;}
   return Response.json({healthy,release:RELEASE,reports:healthy&&reports,notice:env.SERVICE_NOTICE||"",

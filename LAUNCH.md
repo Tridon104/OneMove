@@ -10,6 +10,12 @@ Il sito resta giocabile senza configurazione email. Usare un ambiente di prova c
 4. Per i promemoria impostare CRON_SECRET con un segreto casuale di almeno 32 caratteri. Usare un processo pianificato sicuro che ogni 10 minuti chiami POST /api/reminders con Authorization Bearer. Evitare segreti nelle URL e nei log. Fino a 25 invii per esecuzione. Controllare i fallimenti SMTP. Ogni invio viene prenotato una sola volta al giorno UTC per evitare doppioni.
 5. Provare due dispositivi, richiesta e conferma nello stesso browser entro 15 minuti, link scaduto, secondo accesso, partita offline e riconnessione, esportazione, uscita, disiscrizione ed eliminazione. Controllare i messaggi nella casella e lo stato del DB.
 
+## Chiavi e deploy automatico
+
+Per tenere le chiavi sul server si possono usare ADMIN_SECRET_FILE e CRON_SECRET_FILE al posto di ADMIN_SECRET e CRON_SECRET. In hPanel indicare percorsi assoluti di file privati fuori dal sito, dal repository e da hbuilds. Creare due chiavi casuali distinte di almeno 32 caratteri, file con permessi 600 e cartella 700. Se il percorso è configurato, la chiave viene letta a ogni uso. Un file assente, condiviso, troppo corto o un link simbolico disabilita quell’accesso anche se la vecchia variabile è ancora presente. Per ruotare una chiave sostituire il file in modo atomico. Non inviare chiavi in chat o negli URL.
+
+Prima di ogni modifica alle variabili in hPanel conservare i percorsi esistenti. Il connettore può sostituire l’intero insieme e restituisce valori mascherati. Dopo ogni deploy controllare che /api/status riporti healthy e reports attivi, che il pannello /admin mostri i conteggi precedenti e che un accesso senza chiave riceva HTTP 403. Prima di attivare SMTP verificare anche la consegna e la ricezione su un dominio di prova.
+
 ## Passaggio di dominio
 
 Il dominio principale è https://chessfive.com. La variante www reindirizza temporaneamente le pagine del gioco a questo indirizzo per evitare di separare cookie e salvataggi. Se hai giocato su www usa https://www.chessfive.com/recupera.html.

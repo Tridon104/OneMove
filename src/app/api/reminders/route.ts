@@ -1,9 +1,10 @@
+import {privateKey} from "@/server/private-key";
 import {authorized} from "@/server/http";
 import {mailReady,send} from "@/server/mail";
 import {cupStore} from "@/server/cup-store";
 
 export async function POST(req:Request){
-  if(!authorized(req,process.env.CRON_SECRET))return new Response(null,{status:403});
+  if(!authorized(req,privateKey("CRON_SECRET")))return new Response(null,{status:403});
   if(!mailReady()||process.env.ACCOUNTS_ENABLED!=="true")return new Response(null,{status:503});
   const db=(await cupStore()).db;
   const now=new Date(),date=now.toISOString().slice(0,10);
