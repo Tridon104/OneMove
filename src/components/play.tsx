@@ -1,5 +1,6 @@
-import { AnimatedNumber } from "./animated-number";
 "use client";
+
+import { AnimatedNumber } from "./animated-number";
 
 import { useMemo, useState } from "react";
 import type { Square } from "chess.js";

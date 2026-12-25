@@ -175,9 +175,10 @@ export function OneMoveApp() {
   const t = labels(language);
   const [saved] = useState(() => {
     if (typeof window === "undefined" || incoming()) return;
-    const view=new URLSearchParams(window.location.search).get("view");
-    if(view && view!=="play")return;
+    const params=new URLSearchParams(window.location.search);
+    const view=params.get("view");
     const resume = loadProgress().resume;
+    if(view && view!=="play" && !(view==="archive" && params.get("playing")==="1" && resume?.archiveDay===params.get("day")))return;
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
   });
   const [game, setGame] = useState<Run | null>(saved?.run ?? null);
@@ -186,8 +187,8 @@ export function OneMoveApp() {
   const [note, setNote] = useState("");
   const [invite, setInvite] = useState<Invite | null>(incoming);
   const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
-  const [archiveDate,setArchiveDate] = useState(()=>readView().day);
-  const [archiveGame,setArchiveGame] = useState(false);
+  const [archiveDate,setArchiveDate] = useState(()=>saved?.archiveDay ?? readView().day);
+  const [archiveGame,setArchiveGame] = useState(!!saved?.archiveDay);
   const [archiveFilter,setArchiveFilter] = useState<"all"|"done"|"todo">("all");
   const routeReady = useRef(false);
   const restoring = useRef(false);
@@ -251,7 +252,7 @@ export function OneMoveApp() {
       firstStart();
       measure(mode);
       if (target) measure("duel");
-      draft.resume = {run,target,review:isReview};
+      draft.resume = {run,target,review:isReview,...(archiveDay?{archiveDay}:{})};
     }
     else delete draft.resume;
     saveProgress(draft);
@@ -401,7 +402,7 @@ export function OneMoveApp() {
     </main>{bottomNav}</>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
-    {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>

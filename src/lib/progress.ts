@@ -21,7 +21,7 @@ export type DailyRecord = {
 };
 
 export type Progress = {
-  resume?: {run:Run; target:Invite|null; review:boolean};
+  resume?: {run:Run; target:Invite|null; review:boolean; archiveDay?:string};
   duels: {course?:2 | 3; date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
