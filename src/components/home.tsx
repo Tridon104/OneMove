@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "./animated-number";
 import { livePresence } from "./use-online-players";
 import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
@@ -81,7 +82,7 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
         <Navigation progress={progress} screen={screen} navigate={navigate}/>
         <div className="wallet">
           <button onClick={streak} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
-          <button onClick={xp} aria-label={t("Dettaglio XP","XP details")}><Icon name="gem" />{progress.xp}<span>XP</span></button>
+          <button onClick={xp} aria-label={`${progress.xp} XP · ${t("Dettaglio XP","XP details")}`}><Icon name="gem" /><AnimatedNumber value={progress.xp} still={progress.reducedMotion} compact language={progress.language}/><span>XP</span></button>
           <LanguageFlag language={progress.language} />
           <button className="icon-btn" onClick={settings} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
         </div>

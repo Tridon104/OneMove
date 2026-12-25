@@ -180,3 +180,24 @@ test("the server ranks a hard solve above two easy solves and keeps legacy total
   assert.deepEqual(board.week.rows.map(r => r.points), [48,22]);
   assert.deepEqual(board.season.rows.map(r => r.points), [48,22]);
 });
+
+test("named groups are shared and player deletion leaves other memberships intact", async t => {
+  const db = createClient({url:"file::memory:"});
+  t.after(()=>db.close());
+  const store = await new CupStore(db).initialize();
+  const code = "0123456789abcdef0123456789abcdef";
+  assert.equal((await store.clubInfo(code)).exists,false);
+  await store.createClub(alice,code,date,"Pico friends");
+  assert.deepEqual(await store.clubInfo(code),{exists:true,name:"Pico friends"});
+  await store.join(bob,code,date);
+  assert.equal((await store.table(bob,date)).groupName,"Pico friends");
+  const ticket = await store.start(alice,now,"Alice_1");
+  assert.ok(ticket);
+  assert.ok(await store.finish(alice,ticket.id,answers(),now+25000));
+  await store.deletePlayer(alice);
+  const after = await store.table(alice,date);
+  assert.equal(after.today.total,0);
+  assert.equal(after.played,false);
+  assert.equal(after.friends,null);
+  assert.equal((await store.table(bob,date)).groupName,"Pico friends");
+});

@@ -236,3 +236,12 @@ html[data-still="true"] *,html[data-still="true"] *::after,html[data-still="true
 
 .icon-btn { min-width:44px; min-height:44px; }
 .modal a:focus-visible { outline:3px solid #0d7bda; outline-offset:3px; }
+
+.sliding-tabs { --tabs:3; --tab-index:0; position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--tabs),minmax(0,1fr)); }
+.sliding-tabs.profile-tabs { --tabs:2; }
+.sliding-tabs:has(>button:nth-child(4)) { --tabs:4; }
+.sliding-tabs:has(>button:nth-child(2)[aria-pressed=true]) { --tab-index:1; }
+.sliding-tabs:has(>button:nth-child(3)[aria-pressed=true]) { --tab-index:2; }
+.sliding-tabs:has(>button:nth-child(4)[aria-pressed=true]) { --tab-index:3; }
+.sliding-tabs::before { content:""; position:absolute; inset:4px auto 4px 4px; width:calc((100% - 8px)/var(--tabs)); transform:translateX(calc(var(--tab-index)*100%)); background:white; border-radius:11px; box-shadow:0 2px 6px #263a5420; transition:transform .2s ease; z-index:-1; }
+.sliding-tabs > button { position:relative; min-width:0; background:transparent!important; box-shadow:none!important; padding-inline:4px; }

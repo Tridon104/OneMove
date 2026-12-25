@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "./animated-number";
 "use client";
 
 import { useMemo, useState } from "react";
@@ -253,7 +254,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
               </div>
             </div>}
           <div className="run-stats">
-            <span><Zap fill="#ffb828" color="#f29a17" size={18}/>{run.xp} XP {t("partita","run")}</span>
+            <span aria-label={`${run.xp} XP ${t("partita","run")}`}><Zap fill="#ffb828" color="#f29a17" size={18}/><AnimatedNumber value={run.xp} still={progress.reducedMotion||rush}/> XP {t("partita","run")}</span>
             <span className={run.combo > 1 ? "combo-pop" : ""} key={run.combo}>{run.combo > 1 ? `Combo ×${run.combo}` : `${countWins(run)} ${t(countWins(run) === 1 ? "risolto" : "risolti", "solved")}`}</span>
             {rush && <span>{t("Punti", "Score")} {run.score}</span>}
           </div>
