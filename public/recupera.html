@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>ChessFive · Recupera i progressi</title>
+  <style>
+    *{box-sizing:border-box}body{background:#edf8fb;color:#183252;font:17px/1.5 system-ui,sans-serif;margin:0;padding:16px}
+    main{max-width:510px;margin:6vh auto;background:white;border-radius:26px;padding:24px;box-shadow:0 6px #22395715}
+    h1{font-size:28px;line-height:1.12}strong{font-size:22px}span,a{color:#006a57}button{border:0;border-radius:14px;padding:14px 20px;min-height:48px;cursor:pointer;background:#00755f;color:white;font:inherit;font-weight:750}
+    a{display:block;padding:14px 0;font-weight:700}#message{font-weight:650;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+<main>
+  <strong>Chess<span>Five</span></strong>
+  <h1>Recupera i progressi</h1>
+  <p>Apri questa pagina sul vecchio dominio, con il browser e il dispositivo su cui giocavi. La copia resta sul dispositivo. Conservala in privato.</p>
+  <button type="button" id="download">Scarica i progressi</button>
+  <p role="status" id="message"></p>
+  <p>Poi apri ChessFive e scegli “Importa un salvataggio” nelle impostazioni. Punteggi ufficiali e gruppi della Coppa restano sul vecchio dominio.</p>
+  <a href="https://chessfive.com/?view=settings">Apri le impostazioni di ChessFive →</a>
+</main>
+<script>
+  const button=document.getElementById("download");
+  const message=document.getElementById("message");
+  const en=navigator.language.toLowerCase().startsWith("en");
+  if(en){
+    document.documentElement.lang="en";
+    document.title="ChessFive · Restore progress";
+    document.querySelector("h1").textContent="Restore your progress";
+    document.querySelector("p").textContent="Open this page on the old domain, in the browser and on the device you used to play. The file stays on this device. Keep it private.";
+    button.textContent="Download progress";
+    document.querySelector("p:last-of-type").textContent="Then open ChessFive settings and choose Restore backup. Official Cup scores and groups stay on the old domain.";
+    document.querySelector("a").textContent="Open ChessFive settings →";
+  }
+  button.addEventListener("click",()=>{
+    try{
+      const data=localStorage.getItem("one-move-progress-v1");
+      if(!data){
+        message.textContent=en?"No save found here. Check your original browser and domain.":"Nessun salvataggio qui. Verifica browser e dominio originali.";
+        return;
+      }
+      const progress=JSON.parse(data);
+      if(!Number.isFinite(progress.xp))throw Error();
+      const backup={format:"OneMove-progress-v1",exportedAt:new Date().toISOString(),progress};
+      const link=document.createElement("a");
+      const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:"application/json"}));
+      link.href=url;
+      link.download="chessfive-progress.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      message.textContent=progress.xp+(en?" XP · Download requested. Keep the original data until you verify the import.":" XP · Download richiesto. Conserva i dati originali finché non hai verificato l’importazione.");
+    }catch{
+      message.textContent=en?"Cannot read your save. Do not clear the browser.":"Non riesco a leggere il salvataggio. Non cancellare i dati del browser.";
+    }
+  });
+</script>
+</body>
+</html>

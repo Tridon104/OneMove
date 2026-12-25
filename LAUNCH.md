@@ -12,6 +12,10 @@ Il sito resta giocabile senza configurazione email. Usare un ambiente di prova c
 
 ## Passaggio di dominio
 
+Il dominio principale è https://chessfive.com. La variante www reindirizza temporaneamente le pagine del gioco a questo indirizzo per evitare di separare cookie e salvataggi. Se hai giocato su www usa https://www.chessfive.com/recupera.html.
+
+Se il vecchio sito non parte, pubblicare il file autonomo public/recupera.html come https://laparola.pro/recupera.html su hosting statico con HTTPS. Consentire quella pagina anche durante un redirect. Aprirla nello stesso browser e sullo stesso dominio esatto della partita originale. Il file scarica il salvataggio senza inviarlo in rete. Non può leggere i dati da un altro dominio o recuperare dati già cancellati.
+
 Su laparola.pro lasciare il gioco raggiungibile per esportare i progressi dalle impostazioni. Importare il file su chessfive.com. I dati del browser e i cookie non attraversano i domini. Il file importa progressi personali e lezioni, mai punteggi ufficiali o appartenenza ai gruppi. Conservare i codici di invito in privato. Attivare il redirect permanente solo dopo la finestra di migrazione.
 
 Gli XP giornalieri si uniscono per data. Per attività sovrapposte senza registro storico si conserva il saldo non giornaliero più alto. Il consenso alle statistiche e le preferenze del dispositivo restano locali. La partita aperta non si trasferisce. Al primo accesso un nuovo account acquisisce l’identità Coppa del browser. Un account già esistente conserva la propria identità competitiva.
