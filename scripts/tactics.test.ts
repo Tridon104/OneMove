@@ -10,7 +10,7 @@ import { defaultProgress, recordCup } from "../src/lib/progress";
 import { inviteCode, readInvite } from "../src/lib/challenge";
 import type { Puzzle } from "../src/lib/puzzles";
 
-const days = Array.from({ length: 31 }, (_, i) => todayKey(new Date(Date.UTC(2027, 0, 20 + i))));
+const days = Array.from({ length: 90 }, (_, i) => todayKey(new Date(Date.UTC(2026, 11, 26 + i))));
 
 function verify(puzzle: Puzzle) {
   const tactic = puzzle.tactic!;
@@ -34,7 +34,7 @@ function verify(puzzle: Puzzle) {
   assert.equal(chess.isCheckmate(), tactic.motif.startsWith("mateIn"), puzzle.id);
 }
 
-test("31 Daily Fives have distinct game positions, increasing ratings, rewards and legal continuations", () => {
+test("90 Daily Fives have distinct game positions, increasing ratings, rewards and legal continuations", () => {
   const seen = new Set<string>();
   for (const day of days) {
     const puzzles = dailyPuzzles(day);
@@ -55,7 +55,7 @@ test("31 Daily Fives have distinct game positions, increasing ratings, rewards a
     }
     assert.ok(progress.daily[day].completed);
   }
-  assert.equal(seen.size, 155);
+  assert.equal(seen.size, 450);
 });
 
 test("old duels and rated Daily Five links retain their original courses", () => {
@@ -70,7 +70,7 @@ test("old duels and rated Daily Five links retain their original courses", () =>
   }
 });
 
-test("31 Cups add 248 different game positions and use the same weights on the server and client", () => {
+test("90 Cups add 720 different game positions and use the same weights on the server and client", () => {
   const seen = new Set(days.flatMap(day => dailyPuzzles(day).map(p => p.fen.split(" ")[0])));
   for (const day of days) {
     const course = cupPuzzles(day);
@@ -83,7 +83,7 @@ test("31 Cups add 248 different game positions and use the same weights on the s
       seen.add(puzzle.fen.split(" ")[0]);
     }
   }
-  assert.equal(seen.size, 403);
+  assert.equal(seen.size, 1170);
   const a = {hits: 1, ms: 10000, marks: [false,false,false,false,false,false,false,true]};
   const b = {hits: 2, ms: 9000, marks: [true,true,false,false,false,false,false,false]};
   assert.ok(cupPoints(a.marks) > cupPoints(b.marks));

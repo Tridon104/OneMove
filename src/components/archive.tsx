@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {ArrowLeft, CalendarDays, Check, ChevronRight, Clock3, Play, Search} from "lucide-react";
+import {measure} from "@/lib/metrics";
 import {dailyPuzzles} from "@/lib/schedule";
 import type {Motif} from "@/lib/tactics";
 import {labels, dailyDifficulty, type Language} from "@/lib/language";
@@ -38,7 +39,8 @@ function challenges(progress:Progress,date:string) {
   const full=format({day:"numeric",month:"long",year:"numeric"});
   const month=format({month:"short"});
   const weekday=format({weekday:"long"});
-  return Array.from({length:31},(_,i)=>{
+  const length=Math.min(90,31+Math.max(0,(Date.parse(date)-Date.UTC(2026,11,25))/86400000));
+  return Array.from({length},(_,i)=>{
     const instant=new Date(Date.parse(date)-i*86400000);
     const key=instant.toISOString().slice(0,10);
     const record=progress.daily[key];
@@ -66,6 +68,22 @@ type Props={progress:Progress;date:string;day:string;select:(day:string)=>void;p
 export function Archive({progress,date,day,select,play}:Props) {
   const t=labels(progress.language);
   const [filter,setFilter]=useState<"all"|"done"|"todo">("all");
+  const [shared,setShared]=useState("");
+  const [requested]=useState(()=>{
+    if(typeof location==="undefined")return;
+    const params=new URLSearchParams(location.search);
+    const index=Number(params.get("position"))-1;
+    const course=Number(params.get("course"));
+    if(day&&day<date&&Number.isInteger(index)&&index>=0&&index<5)return {day,index,puzzle:dailyPuzzles(day,course===1||course===2?course:3)[index]};
+  });
+  async function send(index:number){
+    const url=location.origin+"/?view=archive&day="+day+"&course="+archiveCourse(progress,day)+"&position="+(index+1);
+    try{
+      if(navigator.share)await navigator.share({title:"ChessFive",text:t("Trovi la mossa migliore?","Find the best move!"),url});
+      else {await navigator.clipboard.writeText(url);setShared(t("Link copiato","Link copied"));}
+      measure("archive_share");
+    }catch(error){if((error as Error).name!=="AbortError")setShared(url);}
+  }
   const [search,setSearch]=useState("");
   const rows=useMemo(()=>challenges(progress,date),[progress,date]);
   const selected=rows.find(row=>row.key===day);
@@ -84,6 +102,12 @@ export function Archive({progress,date,day,select,play}:Props) {
   const visible=rows.filter(r=>(filter==="all"||(filter==="done"?r.done:!r.done)) &&
     matches([r.key,r.label,r.title,...r.themes,r.status].join(" ")));
 
+  if(requested?.day===day&&requested)return <div className="archive-detail">
+    <h3>{t("Una posizione per te","A puzzle for you")}</h3>
+    <p>{day} · {t("Quesito","Puzzle")} {requested.index+1}/5</p>
+    <button className="action" onClick={()=>play(day,[requested.puzzle])}>{t("Prova la posizione","Play this puzzle")}</button>
+    <button className="plain-btn" onClick={()=>select("")}>{t("Tutte le date","All dates")}</button>
+  </div>;
   if(selected) return <div className="archive-detail">
     <button ref={back} className="archive-back" onClick={()=>select("")}><ArrowLeft size={18}/>{t("Tutte le date","All dates")}</button>
     <div className="archive-selected">
@@ -96,6 +120,11 @@ export function Archive({progress,date,day,select,play}:Props) {
         <b>{i+1}</b>{dailyDifficulty(i,progress.language)}<span>{p.rating}</span>
       </div>)}
     </div>
+    {selected.key!==date&&<details className="archive-themes">
+      <summary>{t("Sfida un amico su una posizione","Share one puzzle with a friend")}</summary>
+      <div>{selected.puzzles.map((p,i)=><button className="plain-btn" key={p.id} onClick={()=>send(i)}>{i+1} · {dailyDifficulty(i,progress.language)}</button>)}</div>
+      {shared&&<p role="status" style={{overflowWrap:"anywhere"}}>{shared}</p>}
+    </details>}
     <details className="archive-themes">
       <summary>{t("Mostra i temi","Show themes")}</summary>
       <div>{selected.themes.map(theme=><span key={theme}>{theme}</span>)}</div>
@@ -116,7 +145,7 @@ export function Archive({progress,date,day,select,play}:Props) {
       </label>
       <label className="archive-date" title={jump}>
         <CalendarDays size={22}/>
-        <input type="date" aria-label={jump} min={rows[30].key} max={date} value=""
+        <input type="date" aria-label={jump} min={rows[rows.length-1].key} max={date} value=""
           onChange={e=>{if(rows.some(r=>r.key===e.target.value)) select(e.target.value);}}/>
       </label>
     </div>
@@ -126,7 +155,7 @@ export function Archive({progress,date,day,select,play}:Props) {
       </button>)}
     </div>
     <div role="status" className="archive-count">
-      {!query && filter==="all" ? t("Ultimi 31 giorni","Last 31 days") :
+      {!query && filter==="all" ? t("Ultimi "+rows.length+" giorni","Last "+rows.length+" days") :
         visible.length===1 ? t("1 sfida","1 challenge") : visible.length+" "+t("sfide","challenges")}
     </div>
     <div ref={list} className="archive-list">

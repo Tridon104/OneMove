@@ -33,7 +33,14 @@ export function idea(motif: Motif, language: Language) {
 export function ratedSet(rows: TacticRow[], date: string, size: number): Puzzle[] {
   const count = rows.length / size;
   const day = Date.parse(date + "T00:00:00Z") / 86400000;
-  const offset = ((day % count + count) % count) * size;
+  // Keep old invite dates immutable. Insert 59 fresh sets after the last
+  // published day, then resume the previous 31 in their original order.
+  const launch = Date.UTC(2026,11,26)/86400000;
+  const legacy=31;
+  const elapsed=((day-launch)%count+count)%count;
+  const slot = day<launch ? ((day%legacy)+legacy)%legacy :
+    elapsed<count-legacy ? legacy+elapsed : (launch+elapsed-(count-legacy))%legacy;
+  const offset=slot*size;
   return rows.slice(offset, offset + size).map(([id, fen, rating, motif, last, line, replies]) => {
     const theme: PuzzleTheme = motif === "mateIn1" ? "mate" : "tactic";
     return {

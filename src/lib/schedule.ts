@@ -63,7 +63,7 @@ export function dailyPuzzles(dateKey = todayKey(), course: 1 | 2 | 3 = 3): Puzzl
   }));
 }
 
-// Keep today's five out of practice, including across the 31-day wrap.
+// Keep today's five out of practice, including across the 90-day wrap.
 export function pastPositions(date: string, seed: string) {
   const start = Date.parse(date);
   const pool = Array.from({length:30}, (_,i) =>

@@ -22,7 +22,7 @@ const assertNoOverflow=async(page,label)=>{
 };
 const shot=async(page,name)=>page.screenshot({path:"ux-screenshots/"+name+".png",fullPage:true});
 try {
-  for(const [width,height] of [[320,640],[360,740],[500,850],[1280,900]]) {
+  for(const [width,height] of [[320,640],[360,740],[390,844],[500,850],[1280,900]]) {
     const context=await browser.newContext({viewport:{width,height},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
     const page=await context.newPage();
     page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
@@ -124,12 +124,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.1.0");
+  assert.equal((await response.json()).release,"Beta 1.2.0");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.1.0",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.2.0",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -150,7 +150,7 @@ try {
   await open(page,"?view=archive");
   const days=page.locator(".archive-row");
   await days.first().waitFor();
-  assert.equal(await days.count(),31);
+  assert.equal(await days.count(),Math.min(90,31+Math.max(0,Math.floor((Date.now()-Date.UTC(2026,11,25))/86400000))));
   await days.last().click();
   await page.locator(".archive-selected").waitFor();
   assert.equal(await page.locator(".archive-levels b").count(),5);
@@ -193,7 +193,7 @@ try {
   await shot(page,"friends-desktop");
   await context.close();
   assert.deepEqual(errors,[]);
-  console.log("UX smoke checks passed on 320, 360, 500, 1280 px.");
+  console.log("UX smoke checks passed on 320, 360, 390, 500, 1280 px.");
 } finally {
   await browser.close();
 }

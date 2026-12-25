@@ -46,6 +46,7 @@ export function Landing({language}:{language:Language}) {
         <Link href="/?view=archive">{t("Archivio delle sfide","Challenge archive")}</Link>
       </details>
     </section>
+    <Link href={t("/tattiche","/tactics")}>{t("Tattiche per principianti e archivio","Beginner tactics and archive")} →</Link>
     <footer><Link href="/?view=privacy">Privacy</Link> · <Link href="/?view=terms">{t("Condizioni","Terms")}</Link> · <Link href="/?view=contact">{t("Assistenza","Support")}</Link></footer>
   </main>;
 }

@@ -16,7 +16,7 @@ Your pieces face you. Tap a piece and then its destination, drag it with a finge
 
 Share a Daily Five or Pico Cup result from the results screen. Friends can open the link or scan the QR on the downloadable PNG. The link encodes the UTC date, the result pattern and elapsed tenths of a second. It contains no answer moves or private identifiers. Past Daily Five dates open friendly replays. Past Cups show an expired challenge. Public links and QR codes use the address of the running game, so share them from a host your friend can reach.
 
-From 25 December 2026 UTC, Pico Cup cycles through 31 sets of eight positions separate from Daily Five. The eight target rating bands from 800 to 2200 award 8, 10, 12, 14, 16, 18, 20 and 22 points (120 total). The server checks every move and ranks by points, then elapsed time. Each historical solve is worth 15 points in mixed weekly or monthly standings, preserving a perfect round’s value. The original boards and scoring remain in use for earlier dates. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Each improvement earns half the additional points as XP. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
+From 25 December 2026 UTC, Pico Cup cycles through 90 sets of eight positions separate from Daily Five. The eight target rating bands from 800 to 2200 award 8, 10, 12, 14, 16, 18, 20 and 22 points (120 total). The server checks every move and ranks by points, then elapsed time. Each historical solve is worth 15 points in mixed weekly or monthly standings, preserving a perfect round’s value. The original boards and scoring remain in use for earlier dates. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Each improvement earns half the additional points as XP. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
 
 Only server-validated scores appear in rankings. Empty periods display an invitation to play.
 
@@ -28,7 +28,7 @@ Each participant can join one private weekly Cup group with a shared random code
 
 Tap the level on Play or Profile for all 24 ChessFive ranks. XP determines these ranks independently of competitive Cup standings.
 
-Daily Five rotates through 31 sets of five distinct game positions, ordered by puzzle rating. The rating is for the full Lichess puzzle, so it only approximates the difficulty of finding the first move. Base XP is the rating divided by 50 and rounded, with the usual clean solve and combo bonuses. New links use #tactics. Older #five, #daily and #duel links and in-progress daily saves keep their original course.
+Daily Five rotates through 90 sets of five distinct game positions, ordered by puzzle rating. The rating is for the full Lichess puzzle, so it only approximates the difficulty of finding the first move. Base XP is the rating divided by 50 and rounded, with the usual clean solve and combo bonuses. New links use #tactics. Older #five, #daily and #duel links and in-progress daily saves keep their original course.
 
 The rated banks use the [Lichess puzzle database](https://database.lichess.org/#puzzles) (December 2026, CC0). Each row stores the Lichess puzzle ID, the position after the opponent’s move, rating, motif, last move, solution line and example defences. Each defence pairs a legal alternative with one Stockfish reply in UCI notation. The ID can be appended to https://lichess.org/training/ to review the source. Positions had at least 400 plays, popularity of at least 92 and rating deviation at most 85. Stockfish 15.1 checked the first move against the runner-up at 230,000 nodes or more with MultiPV 2. Shorter searches supply possible replies for mistakes. All data is bundled for offline use.
 
@@ -68,7 +68,7 @@ The release marker `UX 2026.12.25-r4` is shown in Information and in `GET /api/v
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
 - `npm run lint` checks the source files.
-- `node scripts/ux-smoke.mjs` runs Chromium against a running **test** server after installing Playwright and its Chromium browser; it checks 320, 360 and 500 px plus desktop. It creates and leaves a temporary group on the test database. Set `TEST_BASE_URL` to a test host only, never production.
+- `node scripts/ux-smoke.mjs` runs Chromium against a running **test** server after installing Playwright and its Chromium browser; it checks 320, 360, 390 and 500 px plus desktop. It creates and leaves a temporary group on the test database. Set `TEST_BASE_URL` to a test host only, never production.
 
 ## Installation and metrics
 

@@ -299,7 +299,7 @@ export function OneMoveApp() {
       saveProgress(draft);
     }
     const past = archiveOrigin;
-    if (past && countWins(run) === run.puzzles.length) {
+    if (past && run.puzzles.length===5 && countWins(run) === run.puzzles.length) {
       const draft = loadProgress();
       draft.archiveDone = {...draft.archiveDone,[past]:true};
       saveProgress(draft);
@@ -380,6 +380,7 @@ export function OneMoveApp() {
     const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
     if (view === "home") params.delete("view"); else params.set("view",view);
     if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
+    if(view!=="archive"||params.get("day")!==archiveDate){params.delete("position");params.delete("course");}
     if (view === "archive" && archiveDate) params.set("day",archiveDate); else params.delete("day");
     if (archiveGame && game || cupPlaying) params.set("playing","1"); else params.delete("playing");
     if(view==="chapters"){if(chapterSelection.band)params.set("band",chapterSelection.band);else params.delete("band");if(chapterSelection.lesson)params.set("lesson",chapterSelection.lesson);else params.delete("lesson");if(chapterSelection.band)params.set("unit",String(chapterSelection.unit??0));else params.delete("unit");}else{params.delete("band");params.delete("lesson");params.delete("unit");}
