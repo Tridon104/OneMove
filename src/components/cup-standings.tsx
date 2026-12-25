@@ -34,7 +34,8 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
   table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean; updatedAt?:number;
 }) {
   const t = labels(language);
-  const [period, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
+  const [selectedPeriod, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
+  const period = selectedPeriod==="friends"&&!table?.friends?"today":selectedPeriod;
   const board = table?.[period];
   const examples = table && period !== "friends" && board?.total === 0 ? exampleRankings(table.date) : null;
   const rows = examples ?? board?.rows;
@@ -51,13 +52,13 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
       <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
       <button className="icon-btn" disabled={pending} onClick={refresh} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18} className={pending?"loading-spin":""}/></button>
     </div>
-    <div className="options">
+    <div className="options sliding-tabs">
       <button aria-pressed={period === "today"} onClick={() => setPeriod("today")}>{t("Oggi","Today")}</button>
       <button aria-pressed={period === "week"} onClick={() => setPeriod("week")}>{t("Settimana","This week")}</button>
       <button aria-pressed={period === "season"} onClick={() => setPeriod("season")}>{t("Mese","Month")}</button>
       {table?.friends && <button aria-pressed={period === "friends"} onClick={() => setPeriod("friends")}>{t("Amici","Friends")}</button>}
     </div>
-    <p role="status" className="ranking-updated">{pending?t("Aggiornamento…","Refreshing…"):updatedAt?t("Aggiornata alle ","Updated at ")+new Date(updatedAt).toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"}):""}</p>
+    <p role="status" className="ranking-updated">{pending?t("Aggiornamento…","Refreshing…"):table===null?t("Aggiornamento non riuscito","Refresh failed"):updatedAt?t("Aggiornata alle ","Updated at ")+new Date(updatedAt).toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"}):""}</p>
     {table && period === "week" && <p className="division">{divisions[level]} · {points} {t("punti settimanali","weekly points")}
       {level < 6 && " · " + ((level+1)*divisionSize-points) + " → " + divisions[level+1]}</p>}
     {mine && board && board.total >= 30 && <p>Top {Math.ceil(100*mine.rank/board.total)}%</p>}

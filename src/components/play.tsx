@@ -210,9 +210,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "idle"} /></div>
           <div className="bubble">
             <div className={`your-side ${side}`}><ChessPiece type="p" color={side} /><span>{t("Giochi con il", "You play")}</span> {color}</div>
-            {mode === "daily" ? <span className="rating">{dailyDifficulty(index, lang)}</span> : puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
+            {mode === "daily" || archiveDate ? <span className="rating">{dailyDifficulty(index, lang)}</span> : puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
             <h1>{coach.objective}</h1>
-            {wrong && <div className="inline-error" role="status"><p><b>{t("Mossa da rivedere","Review this move")}</b> {info}</p><button className="plain-btn" onClick={retry}><RotateCcw size={16}/>{t("Riprova","Try again")}</button></div>}
+            {wrong && <div className="inline-error" role="status"><p><b>{t("Mossa da rivedere","Review this move")}</b> {info}{lost && t(" · −1 vita"," · −1 life")}</p><button className="plain-btn" onClick={retry}><RotateCcw size={16}/>{t("Riprova","Try again")}</button></div>}
           </div>
         </div>
         <div className="play-board">
@@ -229,7 +229,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
               feedback?.kind === "retry" ? <b>{t("Mossa errata", "Wrong move")}</b> :
               !feedback && hint > 0 ? <b>{t("Suggerimento", "Hint")} {hint}/2</b> : null}
             <p>{info}</p>
-            {won && !practice && feedback.gain !== undefined && <small className="xp-breakdown">+{baseXp(puzzle)} XP {t("base","base")} · +{feedback.bonus??0} {t("bonus","bonus")}{run.assisted && " · "+t("Aiuto: nessun bonus","Hint: no bonus")}</small>}
+            {won && !practice && feedback.gain !== undefined && <small className="xp-breakdown">+{baseXp(puzzle)} XP {t("base","base")} · +{feedback.bonus??0} {t("bonus","bonus")}{run.assisted && " · "+t("Aiuti o errori: nessun bonus","Hints or mistakes: no bonus")}</small>}
             {feedback?.level && <small>{t("Nuovo livello", "Level up")} · {feedback.level}</small>}
             {!!feedback?.awards?.length && <small className="new-badges">
               <Medal id={feedback.awards[0]} />

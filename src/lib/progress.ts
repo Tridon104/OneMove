@@ -43,6 +43,7 @@ export type Progress = {
   lastDailyDate: string | null;
   freezeAvailable: boolean;
   daily: Record<string, DailyRecord>;
+  archiveDone?: Record<string, boolean>;
   cup: Record<string, CupRound>;
   bestCupWeek: number;
   bestCup: number;

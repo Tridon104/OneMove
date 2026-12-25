@@ -41,7 +41,7 @@ function readView() {
   const screen: Screen = section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
   const day = params.get("day") ?? "";
-  return {screen,panel,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && day <= todayKey() ? day : ""};
+  return {screen,panel,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day && day <= todayKey() ? day : ""};
 }
 
 function subscribeDay(refresh: () => void) {
@@ -104,7 +104,7 @@ function Settings({ progress, info, basics }: { progress: Progress; info:()=>voi
         if(!response.ok)throw Error();
       }
       consent(false);
-      saveProgress({...defaultProgress(),language:progress.language,languageChosen:progress.languageChosen});
+      saveProgress({...defaultProgress(),language:progress.language,languageChosen:progress.languageChosen,...(reset==="local"?{username:progress.username,club:progress.club,clubName:progress.clubName}:{})});
       setStatus(t("Progressi azzerati.","Progress reset."));setReset(null);
     } catch {setStatus(t("Non è stato possibile cancellare i dati sul server. Nessun progresso locale è stato modificato. Riprova.","Could not delete server data. Your local progress was not changed. Try again."));}
     finally {setBusy(false);}
@@ -243,7 +243,7 @@ export function OneMoveApp() {
     const draft = loadProgress();
     if (mode === "daily" && draft.daily[date])
       puzzles = dailyPuzzles(date, draft.daily[date].course ?? 1);
-    const run = startRun(mode, puzzles, draft, archiveDay || date);
+    const run = startRun(mode, puzzles, draft, date);
     if (mode === "daily" && !run.index && !draft.daily[date]) {
       draft.daily[date] = {course:3,marks:[],completed:false,chestOpened:false,started:run.started};
     }
@@ -272,9 +272,14 @@ export function OneMoveApp() {
       draft.duels = [duel, ...draft.duels.filter(d=>JSON.stringify(d)!==JSON.stringify(duel))].slice(0,30);
       saveProgress(draft);
     }
-    const past = archiveGame;
+    const past = archiveGame ? archiveDate : "";
+    if (past && countWins(run) === run.puzzles.length) {
+      const draft = loadProgress();
+      draft.archiveDone = {...draft.archiveDone,[past]:true};
+      saveProgress(draft);
+    }
     navigate("home");
-    if (past) { setArchiveGame(true); setArchiveDate(run.date); }
+    if (past) { setArchiveGame(true); setArchiveDate(past); }
     setResult(run);
     setPanel("result");
   }
@@ -329,6 +334,7 @@ export function OneMoveApp() {
     if (view === "home") params.delete("view"); else params.set("view",view);
     if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
     if (view === "archive" && archiveDate) params.set("day",archiveDate); else params.delete("day");
+    if (archiveGame && game) params.set("playing","1"); else params.delete("playing");
     const query = params.toString();
     const href = location.pathname + (query ? "?" + query : "") + location.hash;
     if (restoring.current) { restoring.current = false; currentUrl.current = href; }
@@ -355,7 +361,7 @@ export function OneMoveApp() {
   },[game]);
 
   if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
-  if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? game.date : undefined} />;
+  if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
@@ -386,7 +392,7 @@ export function OneMoveApp() {
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
-          <div className="options profile-tabs">
+          <div className="options profile-tabs sliding-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
           </div>
@@ -419,15 +425,17 @@ export function OneMoveApp() {
         {archiveDate && <div className="panel archive-detail">
           <h3>{new Date(archiveDate+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</h3>
           <p>{t("5 puzzle · difficoltà crescente · tattica mista","5 puzzles · increasing difficulty · mixed tactics")}</p>
-          <button className="action" onClick={()=>archiveDate===date?start("daily",dailyPuzzles(date)):start("training",dailyPuzzles(archiveDate,progress.daily[archiveDate]?.course??3),null,false,archiveDate)}>{t("Gioca","Play")}</button>
+          <button className="action" onClick={()=>archiveDate===date?start("daily",dailyPuzzles(date)):start("training",dailyPuzzles(archiveDate,progress.daily[archiveDate] ? progress.daily[archiveDate].course??1 : 3),null,false,archiveDate)}>{t("Gioca","Play")}</button>
           <button className="plain-btn" onClick={()=>setArchiveDate("")}>{t("Tutte le date","All dates")}</button>
         </div>}
         {Array.from({length:31}, (_, i) => {
           const key = new Date(Date.parse(date) - i*86400000).toISOString().slice(0,10);
           const past = progress.daily[key];
-          if (archiveFilter==="done"&&!past?.completed || archiveFilter==="todo"&&past?.completed || archiveDate && key!==archiveDate) return null;
+          const practiced=!!progress.archiveDone?.[key];
+          const completed=!!past?.completed||practiced;
+          if (archiveFilter==="done"&&!completed || archiveFilter==="todo"&&completed || archiveDate && key!==archiveDate) return null;
           return <button key={key} className="action light choice" onClick={()=>setArchiveDate(key)}>
-            <span>{i===0?t("Oggi","Today")+" · ":""}{new Date(key+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}<small> · {past?.completed?t("Completata","Done"):past?.marks.length?t("In corso","In progress"):t("Da fare","To do")}</small></span><ChevronRight/>
+            <span>{i===0?t("Oggi","Today")+" · ":""}{new Date(key+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}<small> · {past?.completed?t("Completata","Done"):practiced?t("Allenata","Practised"):past?.marks.length?t("In corso","In progress"):t("Da fare","To do")}</small></span><ChevronRight/>
           </button>;
         })}
       </>}

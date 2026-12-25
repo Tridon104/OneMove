@@ -260,9 +260,9 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
           <button aria-expanded={chapter===i} onClick={()=>setChapter(chapter===i?-1:i)}>
             <b>{i+1}</b>{t(...unit.title)}<small>{count(unit.lessons)}/{unit.lessons.length}</small><ChevronRight className="chapter-chevron" size={18}/>
           </button>
-          {chapter===i && unit.lessons.map((l,n)=><button key={l.id} data-study={l.id} onClick={()=>{setReview(false);setLesson(l)}}>
+          <div className="chapter-body" data-open={chapter===i} inert={chapter!==i} aria-hidden={chapter!==i}><div>{unit.lessons.map((l,n)=><button key={l.id} data-study={l.id} onClick={()=>{setReview(false);setLesson(l)}}>
             <span>{i+1}.{n+1}</span>{t(...l.title)}{done.includes(l.id)?<Check color="#008568"/>:<ChevronRight/>}
-          </button>)}
+          </button>)}</div></div>
         </section>)}
       </div>
     </> : <>
