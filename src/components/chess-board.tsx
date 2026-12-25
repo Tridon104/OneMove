@@ -37,6 +37,7 @@ type ChessBoardProps = {
   references?: string[];
   focusedReference?: string | null;
   shake?: boolean;
+  failedMove?: Move;
   flash?: boolean;
   locked?: boolean;
   onSquare: (square: string | null, from?: string) => void;
@@ -63,7 +64,7 @@ function Guide({ from, to, side, kind }: Move & { side: Color; kind?:"move"|"eff
 }
 
 export function ChessBoard({
-  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, shake, flash, locked, onSquare,
+  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, shake, failedMove, flash, locked, onSquare,
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
@@ -204,6 +205,8 @@ export function ChessBoard({
         const startRow = rook ? row : y0;
         const dragged = drop && drop.from===lastMove?.from && drop.to===square;
         const distance = moved ? Math.hypot(startCol-col,startRow-row) : 0;
+        const returning = failedMove?.from===square;
+        const [returnX,returnY] = returning && failedMove ? point(failedMove.to,orientation) : [col,row];
         const label = piece ? `, ${pieceLabel(piece.type, piece.color, language)}` : "";
         return (
           <button type="button" key={square} data-square={square}
@@ -229,8 +232,8 @@ export function ChessBoard({
             {target && <span className={piece ? styles.capture : styles.dot} />}
             {piece && active && <span className={styles.ghost}><ChessPiece type={piece.type} color={piece.color} /></span>}
             {piece && (
-              <span data-man="" className={`${styles.piece} ${moved ? styles.travel : ""}`}
-                style={moved ? {
+              <span data-man="" className={`${styles.piece} ${returning ? styles.returning : moved ? styles.travel : ""}`}
+                style={returning ? {"--dx":(returnX-col)*100+"%","--dy":(returnY-row)*100+"%"} as CSSProperties : moved ? {
                   "--dx": dragged ? drop.x + "px" : `${(startCol - col) * 100}%`,
                   "--dy": dragged ? drop.y + "px" : `${(startRow - row) * 100}%`,
                   "--duration": (dragged ? 92 : lessonArrows ? 300 + distance*20 : 108 + distance*10) + "ms",

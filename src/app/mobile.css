@@ -321,3 +321,11 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .study-reference[aria-pressed=true] { background:#075985; color:white; }
 
 @media(max-width:900px) { .dashboard .activities,.dashboard aside { display:flex; flex-direction:column; gap:12px; margin:0; } .dashboard .cup-entry,.dashboard .modes,.dashboard .missions,.dashboard .archive,.dashboard .month-goal { order:initial; } .dashboard .profile.ascent { display:grid; } .dashboard .section-label { margin:8px 0 0; } }
+
+.modal .modal-back { left:8px; right:auto; }
+.modal:has(.study) .modal-back { left:max(4px,env(safe-area-inset-left));right:auto; }
+.chapter-chevron { transition:transform .18s ease; }
+.book button[aria-expanded=true] .chapter-chevron { transform:rotate(90deg); }
+.book section > button[data-study] { animation:rise .18s ease-out; }
+.recommended-level { color:#006b50; font-weight:900; }
+.setting .options button { min-width:44px; white-space:nowrap; word-break:normal; }

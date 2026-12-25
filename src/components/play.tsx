@@ -31,6 +31,8 @@ type Feedback = {
   kind: "correct" | "miss" | "retry" | "invalid";
   message: string;
   move?: MoveAttempt;
+  attempt?: MoveAttempt;
+  bonus?: number;
   fen?: string;
   gain?: number;
   awards?: string[];
@@ -42,7 +44,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const [selected, setSelected] = useState<string | null>(null);
   const [hint, setHint] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [dialog, setDialog] = useState<"guide" | "leave" | null>(null);
+  const [dialog, setDialog] = useState<"guide" | "leave" | "skip" | null>(null);
   const { mode, index, puzzles } = run;
   const puzzle = puzzles[index];
   const chess = useMemo(() => loadPuzzle(puzzle), [puzzle]);
@@ -55,6 +57,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const title = archiveDate ? t("Archivio","Archive")+" · "+new Date(archiveDate+"T00:00:00Z").toLocaleDateString(lang,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}) : rush ? "Rush" : mode === "daily" ? t("Sfida del giorno", "Daily Five") : t("Allenamento", "Training");
   const won = feedback?.kind === "correct";
   const lost = feedback?.kind === "miss";
+  const wrong = lost || feedback?.kind === "retry" || feedback?.kind === "invalid";
   // Rush has already recorded the miss and saved the next board. Replays are practice only.
   const practice = rush && run.marks[index] === "miss";
   const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002" && !progress.seenTutorial;
@@ -116,7 +119,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
         const after = loadPuzzle(puzzle);
         after.move(move);
         setFeedback({ kind: "correct", message, move, fen: after.fen() });
-      } else setFeedback({ kind: "retry", message });
+      } else setFeedback({ kind: "retry", message, attempt:move });
       playSound(verdict.ok ? "good" : "bad", progress.muted);
       return;
     }
@@ -128,7 +131,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       setRun(assisted);
       saveProgress(draft);
       playSound("bad", progress.muted);
-      setFeedback({ kind: "retry", message });
+      setFeedback({ kind: "retry", message, attempt:move });
       return;
     }
     const previousRank = rankForXp(draft.xp);
@@ -143,7 +146,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     saveProgress(draft);
     setRun(next);
     if (!verdict.ok) {
-      setFeedback({ kind: "miss", message });
+      setFeedback({ kind: "miss", message, attempt:move });
       playSound("bad", progress.muted);
       return;
     }
@@ -154,13 +157,14 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     const rank = rankForXp(draft.xp);
     const level = rank !== previousRank ? localName(rank.title, lang) : undefined;
     setFeedback({
-      kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, awards, level,
+      kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, bonus:next.xp-run.xp-baseXp(puzzle), awards, level,
       message,
     });
     playSound(rank !== previousRank ? "rank" : next.combo >= 3 ? "combo" : "good", progress.muted);
   }
 
   function studyLater() {
+    setDialog(null);
     const draft = loadProgress();
     const next = deferDaily(draft,run);
     if (!next) return onLeave();
@@ -185,8 +189,8 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const nextLabel = finished(run) ? t("Vedi risultato", "See result") : t("Continua", "Continue");
   const closeLabel = t("Chiudi", "Close");
   return (
-    <main className="arena">
-      <div className="game">
+    <main className={`arena ${rush?"rush-arena":""}`}>
+      <div className={`game ${wrong?"has-error":""}`}>
         <header className="game-bar">
           <button className="icon-btn" aria-label={t("Esci", "Exit")} onClick={() => setDialog("leave")}><X /></button>
           <div className="game-progress">
@@ -194,7 +198,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             <div className="track"><span style={{ width: `${100 * run.marks.length / puzzles.length}%` }} /></div>
           </div>
           {rush && <div className="lives" aria-label={`${run.lives} ${t("vite", "lives")}`}>
-            {[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" style={{ color: n <= run.lives ? "#ff596d" : "#dce6ed" }} />)}
+            <span className="life-count" aria-hidden="true">{run.lives}/3</span>{[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" style={{ color: n <= run.lives ? "#ff596d" : "#dce6ed" }} />)}
           </div>}
           <button className="icon-btn" onClick={() => { saveProgress({ ...loadProgress(), muted: !progress.muted }); playSound("select", !progress.muted); }}
             aria-label={progress.muted ? t("Attiva suoni", "Unmute") : t("Disattiva suoni", "Mute")}>
@@ -203,11 +207,12 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           <button className="icon-btn" onClick={() => setDialog("guide")} aria-label={t("Come si gioca", "How to play")}><CircleHelp /></button>
         </header>
         <div className="coach" key={index} aria-live="polite">
-          <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "wave"} /></div>
+          <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "idle"} /></div>
           <div className="bubble">
             <div className={`your-side ${side}`}><ChessPiece type="p" color={side} /><span>{t("Giochi con il", "You play")}</span> {color}</div>
             {mode === "daily" ? <span className="rating">{dailyDifficulty(index, lang)}</span> : puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
             <h1>{coach.objective}</h1>
+            {wrong && <div className="inline-error" role="status"><p><b>{t("Mossa da rivedere","Review this move")}</b> {info}</p><button className="plain-btn" onClick={retry}><RotateCcw size={16}/>{t("Riprova","Try again")}</button></div>}
           </div>
         </div>
         <div className="play-board">
@@ -215,7 +220,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             <SolutionLine puzzle={puzzle} progress={progress}/> :
           <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
             selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)} hint={guide} themeId={progress.activeTheme}
-            shake={feedback?.kind === "retry" || lost} flash={won} locked={won} onSquare={onSquare} />}
+            failedMove={feedback?.attempt} shake={feedback?.kind === "retry" || lost} flash={won} locked={won} onSquare={onSquare} />}
         </div>
         <div className="moves">
           <div className={`response ${feedback?.kind ?? (hint ? "hint" : "")}`} role="status" key={`${index}-${feedback?.kind}-${hint}`}>
@@ -224,6 +229,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
               feedback?.kind === "retry" ? <b>{t("Mossa errata", "Wrong move")}</b> :
               !feedback && hint > 0 ? <b>{t("Suggerimento", "Hint")} {hint}/2</b> : null}
             <p>{info}</p>
+            {won && !practice && feedback.gain !== undefined && <small className="xp-breakdown">+{baseXp(puzzle)} XP {t("base","base")} · +{feedback.bonus??0} {t("bonus","bonus")}{run.assisted && " · "+t("Aiuto: nessun bonus","Hint: no bonus")}</small>}
             {feedback?.level && <small>{t("Nuovo livello", "Level up")} · {feedback.level}</small>}
             {!!feedback?.awards?.length && <small className="new-badges">
               <Medal id={feedback.awards[0]} />
@@ -234,7 +240,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             <button className="action" onClick={nextBoard}>{nextLabel} <ArrowRight /></button> :
             <div className="help-action">
               {(lost || feedback?.kind === "retry" || feedback?.kind === "invalid") &&
-                <button className="action" onClick={retry}>
+                <button className="action retry-action" onClick={retry}>
                   <RotateCcw size={18}/>{t("Riprova", "Try again")}
                 </button>}
               <div className={mode === "daily" || practice ? "daily-actions" : "help-action"}>
@@ -242,18 +248,18 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
                   <Lightbulb fill="#ffd655" color="#ad7314" />{hint === 0 ? t("Suggerimento", "Hint") :
                     hint === 1 ? t("Mostra la mossa", "Show move") : t("Segui la freccia", "Follow the arrow")}
                 </button>
-                {mode === "daily" && <button className="plain-btn" onClick={studyLater}>{t("Ripassa dopo","Review later")}</button>}
+                {mode === "daily" && <button className="plain-btn" onClick={()=>setDialog("skip")}>{t("Salta e ripassa alla fine","Skip & review at the end")}</button>}
                 {practice && <button className="plain-btn" onClick={nextBoard}>{nextLabel}</button>}
               </div>
             </div>}
           <div className="run-stats">
-            <span><Zap fill="#ffb828" color="#f29a17" size={18}/>{run.xp} XP</span>
+            <span><Zap fill="#ffb828" color="#f29a17" size={18}/>{run.xp} XP {t("partita","run")}</span>
             <span className={run.combo > 1 ? "combo-pop" : ""} key={run.combo}>{run.combo > 1 ? `Combo ×${run.combo}` : `${countWins(run)} ${t(countWins(run) === 1 ? "risolto" : "risolti", "solved")}`}</span>
             {rush && <span>{t("Punti", "Score")} {run.score}</span>}
           </div>
         </div>
       </div>
-      {dialog && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
+      {dialog && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : dialog === "skip" ? t("Ripassa a fine sfida","Review at the end") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
           {mode === "daily" ? <p>{t("I cinque puzzle diventano progressivamente più impegnativi. Gioca la prima mossa e, quando disponibile, esplora la variante.", "The five puzzles get progressively more challenging. Play the first move and explore the line when available.")}</p> : puzzle.tactic ? <p>{t("Il numero indica la difficoltà del puzzle su Lichess. Gli XP base aumentano con la difficoltà. Gioca solo la prima mossa, poi usa le frecce per esplorare la variante.",
             "The number is the Lichess puzzle rating. Harder puzzles earn more base XP. Play the first move, then use the arrows to explore the line.")}</p> :
@@ -265,10 +271,10 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           </ol>
           <p>{rush ? t("Hai 3 vite. Il primo errore su ogni scacchiera costa una vita. Puoi riprovare senza punti extra.", "You have 3 lives. The first miss on each board costs one life. Retry for practice only.") :
             t("Puoi riprovare quante volte vuoi.", "Retry as often as you like.")} {t("Con un aiuto guadagni XP base, senza bonus o combo.", "Hints give base XP but reset your combo and first-try bonus.")}</p>
-        </> : <>
+        </> : dialog === "skip" ? <><p>{t("Questo puzzle verrà messo nelle lezioni alla fine dei cinque. Non dà XP finché non lo risolvi; puoi completarlo dopo.","This puzzle will appear in your lessons after all five. It earns no XP until you solve it; you can finish it later.")}</p><button className="action light" onClick={studyLater}>{t("Salta il puzzle","Skip puzzle")}</button></> : <>
           <p>{mode === "daily" ? t("I progressi di oggi sono salvati. Puoi riprendere dalla prima posizione da risolvere.", "Your daily progress is saved. Resume at the next unsolved puzzle.") :
             t("La partita finirà qui. Gli XP guadagnati restano tuoi.", "This run will end. You keep your XP.")}</p>
-          <button className="action light" onClick={onLeave}>{t("Torna alla home", "Go home")}</button>
+          <button className="action light" onClick={onLeave}>{archiveDate?t("Torna all’archivio","Back to archive"):t("Torna alla home", "Go home")}</button>
         </>}
         <button className="action" onClick={() => setDialog(null)}>{t("Continua a giocare", "Keep playing")}<ChevronRight /></button>
       </Modal>}

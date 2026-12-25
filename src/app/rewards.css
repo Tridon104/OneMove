@@ -140,3 +140,8 @@
 .rank-list small { display:block; font-weight:850; color:var(--secondary-ink); }
 @media(max-width:940px) { .dashboard .level h2 { max-width:9ch; } }
 .shield > svg:first-child { width:100%; } .rank-pass .shield { width:60px; } .rank-pass .level { gap:11px; }
+
+.cabinet [data-locked="true"] { color:#405873; border-style:dashed; }
+.cabinet [data-locked="true"] svg.lucide-lock-keyhole { color:#526b82; }
+.new-badges .medal { animation:badge-pop .36s ease-out; }
+@keyframes badge-pop { from{transform:scale(.7)} 65%{transform:scale(1.12)} to{transform:scale(1)} }

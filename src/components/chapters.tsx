@@ -204,7 +204,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     {finished ? <button className="action" onClick={()=>setQuiz(true)}>
       <Brain size={20}/>{t("Verifica cosa ricordi","Check your understanding")}
     </button> : theory ? <button className="action start-study" onClick={()=>setTheory(false)}>
-      {index?t("Riprendi","Resume"):t("Gioca la variante","Play the line")}<ChevronRight/>
+      {index?t("Riprendi","Resume"):t("Inizia con le frecce","Start with arrows")}<ChevronRight/>
     </button> : played && !recall ? <button className="action see-reply" onClick={()=>revisit(index+1)}>
       {t("Vedi la risposta","See the reply")}<ChevronRight/>
     </button> : !promoting && <div className="study-controls">
@@ -232,6 +232,8 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
   const list = band?.units.flatMap(u=>u.lessons)??[];
   const target = lesson ? list[list.indexOf(lesson)+1] : undefined;
   const [review,setReview] = useState(false);
+  const recommended = Math.max(0,course.findIndex(b=>b.units.some(u=>u.lessons.some(l=>!done.includes(l.id)))));
+  const levels = t("Principiante|Base|Intermedio|Intermedio avanzato|Avanzato|Esperto","Beginner|Basic|Intermediate|Upper intermediate|Advanced|Expert").split("|");
   function complete(remembered:boolean) {
     const draft = loadProgress();
     if (!lesson) return;
@@ -246,19 +248,17 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
     setLesson(target);
   }
   return <Modal key={lesson?.id??band?.rating??"ratings"}
-    title={lesson?t(...lesson.title):band?band.rating:t("Capitoli","Chapters")}
-    closeLabel={t("Chiudi","Close")} onClose={close}>
+    title={lesson?t(...lesson.title):band?t(...band.title):t("Capitoli","Chapters")}
+    closeLabel={lesson?t("Torna alle lezioni","Back to lessons"):band?t("Torna ai livelli","Back to levels"):t("Chiudi","Close")} onClose={lesson?()=>setLesson(undefined):band?()=>setBand(undefined):close} back={!!lesson||!!band}>
     {lesson ? <>
       <StudyBoard review={review} lesson={lesson} progress={progress} complete={complete} next={next}
         nextLabel={target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
-      <button aria-label={t("Lezioni","Lessons")} className="book-back exit-study" onClick={()=>setLesson(undefined)}><ArrowLeft size={22}/></button>
     </> : band ? <>
-      <button className="plain-btn book-back" onClick={()=>setBand(undefined)}><ArrowLeft size={18}/>{t("Tutte le fasce","All ratings")}</button>
       <div className="book-progress"><BookOpen/>{t(...band.title)} · {count(list)}/{list.length}</div>
       <div className="book">
         {band.units.map((unit,i)=><section key={i}>
           <button aria-expanded={chapter===i} onClick={()=>setChapter(chapter===i?-1:i)}>
-            <b>{i+1}</b>{t(...unit.title)}<small>{count(unit.lessons)}/{unit.lessons.length}</small>
+            <b>{i+1}</b>{t(...unit.title)}<small>{count(unit.lessons)}/{unit.lessons.length}</small><ChevronRight className="chapter-chevron" size={18}/>
           </button>
           {chapter===i && unit.lessons.map((l,n)=><button key={l.id} data-study={l.id} onClick={()=>{setReview(false);setLesson(l)}}>
             <span>{i+1}.{n+1}</span>{t(...l.title)}{done.includes(l.id)?<Check color="#008568"/>:<ChevronRight/>}
@@ -266,14 +266,14 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
         </section>)}
       </div>
     </> : <>
-      <p>{t("Scegli il tuo livello. Segui le mosse, rispondi a una domanda e riprova a memoria.","Choose a level. Follow the moves, answer a question and try again from memory.")}</p>
+      <p>{t("Scegli il tuo livello. Il rating è un riferimento alla difficoltà, non una valutazione del tuo gioco. Parti dal livello consigliato.","Choose a level. Ratings indicate difficulty, not a judgment of your skill. Start with the recommended level.")}</p>
       <div className="ratings">
         {course.map((b,i)=>{
           const items=b.units.flatMap(u=>u.lessons);
           const solved=count(items);
           return <button key={b.rating} onClick={()=>{setBand(b);setChapter(0)}}>
             <span><ChessPiece type={(["p","n","b","r","q","k"] as const)[i]} color="w"/></span>
-            <div><b>{b.rating}</b><small>{t(...b.title)}</small>
+            <div><b>{levels[i]}</b><small>{t(...b.title)} · {b.rating}</small>{i===recommended&&<small className="recommended-level">{t("Consigliato per te","Recommended for you")}</small>}
               <progress max={items.length} value={solved} aria-label={t(...b.title)}/>
             </div>
             <strong>{solved}/{items.length}</strong><ChevronRight size={18}/>

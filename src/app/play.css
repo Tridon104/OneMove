@@ -157,3 +157,17 @@
   .game .solution-line { margin-top:8px; }
   .game .solution-line b { font-size:13px; }
 }
+
+.inline-error { display:none; }
+.life-count { font-size:12px; font-weight:900; align-self:center; color:#a03c4b; }
+.arena .coach-bird [data-pico] * { animation-iteration-count:1; }
+.rush-arena .coach-bird [data-pico] * { animation:none; }
+.game-bar .icon-btn,.solution-line .icon-btn { min-width:44px; min-height:44px; }
+@media(max-width:799px) and (orientation:portrait), (max-width:640px) {
+  .game.has-error .inline-error { display:block; margin-top:7px; padding:7px; border-radius:10px; background:#ffebeb; color:#8c2636; font-size:13px; line-height:1.28; }
+  .inline-error .plain-btn { display:flex; gap:5px; align-items:center; justify-content:center; min-height:44px; width:100%; color:#812332; }
+  .game.has-error .response,.game.has-error .retry-action { display:none; }
+  .game.has-error .coach-bird { width:15%; }
+  .game .daily-actions .plain-btn { font-size:13px; line-height:1.2; }
+}
+@media(max-width:365px) { .game-bar { margin-inline:0; } .game-bar .icon-btn { flex:none; width:44px; } .lives svg { display:none; } }

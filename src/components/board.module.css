@@ -123,3 +123,9 @@
   border-width: 1cqw;
   box-shadow: 0 0 0 .4cqw #075985, inset 0 0 0 .3cqw #075985;
 }
+
+.returning { animation: return-move .25s ease-out both; z-index:6; }
+@keyframes return-move { 0%,100% { transform:translate(0,0); } 42% { transform:translate(var(--dx),var(--dy)); } }
+.file,.rank { z-index:7; font-size:clamp(9px,2.9cqw,15px); color:#182f42; background:#fffE; padding:1px 2px; border-radius:3px; pointer-events:none; }
+.piece svg,.ghost svg { width:88%; height:88%; }
+@media(prefers-reduced-motion:reduce) { .returning { animation:none; } }

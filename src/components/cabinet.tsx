@@ -88,6 +88,7 @@ function Awards({ progress, save }: Omit<Props, "screen">) {
 export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
   const lang = progress.language;
   const t = labels(lang);
+  const [lockedInfo,setLockedInfo] = useState<{title:string;requirement:string}|null>(null);
   if (screen === "awards") return <Awards progress={progress} save={save}/>;
   const months = new Set(Object.keys(progress.daily).map(key=>key.slice(0,7)));
   const trophies = [...months].filter(month=>seasonDays(progress,month)>=5).sort().reverse();
@@ -102,8 +103,8 @@ export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
     <p>{t("I forzieri sbloccano nuovi colori e titoli. Tocca quelli che hai trovato per usarli.", "Chests unlock new colours and titles. Tap an unlocked item to equip it.")}</p>
     <h2>{t("Le sciarpe di Pico","Pico’s scarves")}</h2>
     <div className="scarves">{scarves.map(([id,name,open],i)=>
-      <button className="panel" key={id} data-scarf={id} disabled={!open} aria-pressed={(progress.scarf??"red")===id}
-        onClick={()=>save({scarf:id})}>
+      <button className="panel" key={id} data-scarf={id} data-locked={!open} aria-pressed={(progress.scarf??"red")===id}
+        onClick={()=>open?save({scarf:id}):setLockedInfo({title:name,requirement:["","120 XP",t("Combo di 5 in Rush","Rush combo of 5"),t("Completa 5 sfide nello stesso mese","Complete 5 Daily Fives in one month")][i]})}>
         <Pico mood={open?"wave":"idle"}/>{name}
         {!open && <small><LockKeyhole size={14}/>{["","120 XP","Rush ×5",t("Trofeo","Trophy")][i]}</small>}
       </button>)}</div>
@@ -112,8 +113,8 @@ export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
     <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length + LEVEL_BOARDS.length}</small></h2>
     <div className="theme-grid">{[...THEMES, ...LEVEL_BOARDS].map(theme => {
       const locked = !progress.unlockedThemes.includes(theme.id);
-      return <button key={theme.id} disabled={locked} aria-pressed={theme.id === progress.activeTheme}
-        className="panel board-option" onClick={() => { save({activeTheme: theme.id}); playSound("select",progress.muted); }}>
+      return <button key={theme.id} data-locked={locked} aria-pressed={theme.id === progress.activeTheme}
+        className="panel board-option" onClick={() => { if(locked){setLockedInfo({title:localName(theme.name,lang),requirement:LEVEL_BOARDS.includes(theme)?RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Apri i forzieri giornalieri per trovare questa scacchiera.","Open daily chests to find this board.")});return;} save({activeTheme: theme.id}); playSound("select",progress.muted); }}>
         <Swatch theme={theme}/>
         <span>{localName(theme.name,lang)}{locked && LEVEL_BOARDS.includes(theme) && " · " + RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp + " XP"} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}</span>
       </button>;
@@ -121,10 +122,11 @@ export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
     <h2>{t("Titoli", "Titles")} <small>{progress.unlockedTitles.length} / {TITLES.length}</small></h2>
     <div className="title-grid">{TITLES.map(name => {
       const locked = !progress.unlockedTitles.includes(name);
-      return <button className="panel title-option" disabled={locked} key={name} aria-pressed={progress.activeTitle === name}
-        onClick={() => { save({ activeTitle:name }); playSound("select",progress.muted); }}>
+      return <button className="panel title-option" data-locked={locked} key={name} aria-pressed={progress.activeTitle === name}
+        onClick={() => { if(locked){setLockedInfo({title:localName(name,lang),requirement:t("Apri i forzieri giornalieri per trovare questo titolo.","Open daily chests to find this title.")});return;} save({ activeTitle:name }); playSound("select",progress.muted); }}>
         {localName(name,lang)} {locked ? <LockKeyhole /> : name === progress.activeTitle && <Check/>}
       </button>;
     })}</div>
+    {lockedInfo && <Modal title={lockedInfo.title} closeLabel={t("Chiudi","Close")} onClose={()=>setLockedInfo(null)}><p><LockKeyhole size={18}/> {t("Come sbloccare","How to unlock")}</p><p>{lockedInfo.requirement}</p><button className="action" onClick={()=>setLockedInfo(null)}>{t("Ho capito","Got it")}</button></Modal>}
   </div>;
 }
