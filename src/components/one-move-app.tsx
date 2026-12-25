@@ -1,5 +1,6 @@
 "use client";
 
+import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
@@ -412,7 +413,7 @@ export function OneMoveApp() {
     return ()=>window.removeEventListener("popstate",back);
   },[game]);
 
-  if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand">Chess<span>Five</span></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
+  if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand"><Brand/></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);

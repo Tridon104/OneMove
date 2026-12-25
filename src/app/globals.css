@@ -249,7 +249,7 @@ html[data-still="true"] *,html[data-still="true"] *::after,html[data-still="true
 @keyframes dialog-enter { from { transform:translateY(7px); } to { transform:translateY(0); } }
 .loading-shell { width:min(940px,92vw); margin:0 auto; padding:24px 0; }
 .loading-brand { font:650 30px/1 var(--display); padding:14px 0; }
-.loading-brand span { color:var(--teal); }
+.loading-brand .brand { display:inline-flex; vertical-align:middle; font-size:inherit; }
 .loading-placeholder { min-height:200px; border-radius:24px; background:#e6edf2; margin:16px 0; }
 .loading-shell p,.release-marker { font-size:14px;color:var(--secondary-ink); }
 .loading-wheel { width:20px;height:20px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:refresh-spin .8s linear infinite; }

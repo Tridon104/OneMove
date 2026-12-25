@@ -1,3 +1,4 @@
+import { Brand } from "@/components/brand";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -33,7 +34,7 @@ async function Archive({language}:{language:Language}){
 export function Guide({language}:{language:Language}){
   const t=labels(language);
   return <main className="cf-guide" lang={language}>
-    <header><Link href={t("/gioca","/play")}>ChessFive</Link><Link href={t("/tactics","/tattiche")}>{t("English","Italiano")}</Link></header>
+    <header><Link className="guide-brand" href={t("/gioca","/play")} aria-label="ChessFive"><Brand/></Link><Link href={t("/tactics","/tattiche")}>{t("English","Italiano")}</Link></header>
     <section>
       <h1>{t("Tattiche di scacchi per principianti","Chess tactics for beginners")}</h1>
       <p>{t("Prima di toccare un pezzo, cerca il re avversario. Quali case di fuga ha? Controlla se puoi dare scacco senza perdere il pezzo che attacca.","Before touching a piece, locate the enemy king. Which escape squares are open? Check whether you can give check without losing your attacker.")}</p>

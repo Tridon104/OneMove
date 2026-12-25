@@ -39,7 +39,6 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
   .cup-entry span { font-size:13px; }
 }
 @media(max-width:375px) {
-  .brand svg { display:none; }
   .brand { font-size:20px; }
   .mode { padding-inline:5px; gap:4px; }
 }
@@ -279,9 +278,10 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 }
 
 @media(max-width:500px) {
-  .top .wrap { padding-block:6px; }
-  .top .brand { font-size:clamp(18px,5.6vw,25px); }
-  .top .brand svg { display:none; }
+  .top .wrap { padding-block:6px; flex-wrap:nowrap; }
+  .top .identity { flex:1; min-width:0; container-type:inline-size; justify-items:start; }
+  .top .brand { font-size:min(clamp(18px,5.6vw,25px),16cqw); }
+  .top .brand svg { width:1.25em; margin-right:.22em; }
   .top .wallet { font-variant-numeric:tabular-nums; }
   .online-players { gap:3px; }
 }

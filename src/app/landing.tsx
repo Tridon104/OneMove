@@ -1,3 +1,4 @@
+import { Brand } from "@/components/brand";
 import {Consent} from "@/components/consent";
 import { Chess } from "chess.js";
 import { ChessPiece } from "@/components/chess-piece";
@@ -19,7 +20,7 @@ export function Diagram({fen}:{fen:string}) {
 export function Landing({language}:{language:Language}) {
   const t=labels(language);
   return <main className="cf-guide" lang={language}>
-    <header><span className="brand">Chess<span>Five</span></span><Link href={t("/play","/gioca")}>{t("English","Italiano")}</Link></header>
+    <header><Brand/><Link href={t("/play","/gioca")}>{t("English","Italiano")}</Link></header>
     <section className="cf-intro">
       <div>
         <strong>{t("LA SFIDA DEL GIORNO","DAILY FIVE")}</strong>

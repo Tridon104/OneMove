@@ -1,3 +1,4 @@
+import { Brand } from "@/components/brand";
 import {Notice} from "./report";
 import {Consent} from "./consent";
 import { AnimatedNumber } from "./animated-number";
@@ -61,7 +62,7 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
     <header className="top">
       <div className="wrap">
         <button className="identity" aria-label="ChessFive" onClick={() => navigate("home")}>
-          <span className="brand"><Icon name="rook" />Chess<span>Five</span></span>
+          <Brand/>
           {online && <small className="online-players" title={t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")}>
             <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
           </small>}

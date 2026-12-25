@@ -1,6 +1,7 @@
 .cf-guide {max-width:970px;margin:auto;padding:20px clamp(14px,4vw,36px) 55px;font-size:18px;line-height:1.55;color:#183252}
 .cf-guide header {display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.cf-guide a:not(.action){color:#006550;text-decoration:underline;font-weight:800;display:inline-flex;align-items:center;min-height:44px}
+.cf-guide a.guide-brand {display:inline-flex;align-items:center;min-height:44px}
+.cf-guide a:not(.action,.guide-brand){color:#006550;text-decoration:underline;font-weight:800;display:inline-flex;align-items:center;min-height:44px}
 .cf-guide section{background:white;border-radius:26px;padding:clamp(20px,4vw,44px);margin-bottom:20px;box-shadow:0 6px #20385610}
 .cf-guide .cf-intro{display:grid;grid-template-columns:1.25fr 1fr;gap:6%;align-items:center;background:linear-gradient(145deg,#cef5ff,#c1fae0)}
 .cf-guide h1,.cf-guide h2 {font:650 clamp(32px,5.2vw,52px)/1.07 var(--display);margin:14px 0}

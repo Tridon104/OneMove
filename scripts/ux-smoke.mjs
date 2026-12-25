@@ -34,6 +34,10 @@ try {
     await assertNoOverflow(page,"home "+width);
     const headerFits=await page.locator(".top").evaluate(top=>{
       const header=top.getBoundingClientRect();
+      const logo=top.querySelector(".brand");
+      const rook=logo.querySelector(".art-rook").getBoundingClientRect();
+      const wallet=top.querySelector(".wallet").getBoundingClientRect();
+      if(rook.width<18 || rook.height<18 || logo.getBoundingClientRect().right>wallet.left || rook.bottom<wallet.top || rook.top>wallet.bottom)return false;
       const controls=[...top.querySelectorAll(".wallet button")];
       return controls.length===4 && controls.every(button=>{
         const rect=button.getBoundingClientRect();
@@ -124,12 +128,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.2");
+  assert.equal((await response.json()).release,"Beta 1.3.3");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.2",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.3",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -195,6 +199,7 @@ try {
   const metrics=[];
   page.on("request",r=>{if(new URL(r.url()).pathname==="/api/metrics")metrics.push(r.postDataJSON());});
   await open(page,"gioca?utm_source=meta&utm_medium=paid&utm_campaign=unique");
+  await page.locator("header .brand .art-rook").waitFor();
   await page.getByRole("button",{name:"Rifiuta",exact:true}).click();
   await page.locator(".cf-choice").waitFor({state:"hidden"});
   await page.locator(".cf-intro a").click();
