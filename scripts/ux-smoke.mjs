@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
+if (!["localhost","127.0.0.1"].includes(new URL(base).hostname) && process.env.ALLOW_TEST_HOST !== "1") {
+  throw new Error("Run only against a local test server. Never run this script against production.");
+}
+await mkdir("ux-screenshots",{recursive:true});
+const browser=await chromium.launch();
+const errors=[];
+const ready=async(page)=>{await page.locator(".loading-shell").waitFor({state:"hidden",timeout:20000});};
+const open=async(page,path="")=>{await page.goto(base+"/"+path);await ready(page);};
+const assertNoOverflow=async(page,label)=>{
+  const size=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));
+  assert.ok(size.document<=size.width+1,label+": "+JSON.stringify(size));
+};
+const shot=async(page,name)=>page.screenshot({path:"ux-screenshots/"+name+".png",fullPage:true});
+try {
+  for(const [width,height] of [[320,640],[360,740],[500,850],[1280,900]]) {
+    const context=await browser.newContext({viewport:{width,height},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
+    const page=await context.newPage();
+    page.on("pageerror",error=>errors.push(String(error)));
+    await open(page);
+    await page.getByRole("heading",{name:"Sfida del giorno"}).waitFor();
+    await assertNoOverflow(page,"home "+width);
+    await shot(page,"home-"+width);
+    await page.getByRole("button",{name:"Impostazioni",exact:true}).click();
+    const en=page.locator(".language-options button").filter({hasText:"English"});
+    await en.waitFor();
+    const size=await en.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,whiteSpace:getComputedStyle(el).whiteSpace,wordBreak:getComputedStyle(el).wordBreak}));
+    assert.ok(size.width>=64&&size.height>=44&&size.whiteSpace==="nowrap","EN control "+width+" "+JSON.stringify(size));
+    await en.click();
+    await page.getByRole("heading",{name:"Settings"}).waitFor();
+    await page.locator(".language-options button").filter({hasText:"Italiano"}).click();
+    await page.getByRole("heading",{name:"Impostazioni"}).waitFor();
+    await assertNoOverflow(page,"settings "+width);
+    await shot(page,"settings-"+width);
+    await page.getByRole("button",{name:"Chiudi",exact:true}).click();
+
+    // A deterministic legal but incorrect move, with a saved training session.
+    await page.evaluate(()=>{
+      const k="one-move-progress-v1";
+      const p=JSON.parse(localStorage.getItem(k)||"{}");
+      const date=new Date().toISOString().slice(0,10);
+      p.resume={target:null,review:false,run:{mode:"training",date,puzzles:[{id:"ux-test",fen:"8/8/5k2/8/8/1b2R3/5K2/8 w - - 0 1",solution:"e3b3",theme:"hanging",difficulty:1}],index:0,marks:[],assisted:false,xp:0,combo:0,score:0,started:Date.now(),ms:0,lives:3}};
+      localStorage.setItem(k,JSON.stringify(p));
+    });
+    await open(page,"?view=play&mode=training");
+    await page.locator('[data-square="e3"]').click();
+    await page.locator('[data-square="e4"]').click();
+    const error=width<=500?page.locator(".inline-error"):page.locator(".response.retry");
+    await error.waitFor();
+    if(width<=500) {
+      const bounds=await error.boundingBox();
+      assert.ok(bounds && bounds.y>=0 && bounds.y+bounds.height<=height+1,"Error is not fully visible at "+width+" "+JSON.stringify(bounds));
+    }
+    await assertNoOverflow(page,"incorrect move "+width);
+    await shot(page,"incorrect-"+width);
+    await context.close();
+  }
+  const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
+  const page=await context.newPage();
+  page.on("pageerror",error=>errors.push(String(error)));
+  await open(page,"?view=info");
+  await page.getByText("OneMove · UX 2026.12.25-r2",{exact:true}).waitFor();
+  await open(page,"?view=basics");
+  await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
+  await page.locator('[data-square="e2"]').click();
+  await page.locator('[data-square="e4"]').click();
+  await page.getByRole("button",{name:"Prossimo pezzo"}).click();
+  await page.getByRole("heading",{name:"Torre",exact:true}).waitFor();
+  await open(page,"?view=chapters");
+  await page.getByText("Consigliato per te",{exact:true}).waitFor();
+  await page.locator(".ratings button").first().click();
+  await page.locator(".book button[data-study]").first().click();
+  const lessonUrl=page.url();
+  assert.ok(lessonUrl.includes("lesson="),"Lesson URL missing context");
+  await page.reload();await ready(page);
+  await page.locator(".study").waitFor();
+  await page.getByRole("button",{name:"Torna alle lezioni",exact:true}).click();
+  await page.locator(".book").waitFor();
+  await open(page,"?view=archive");
+  await page.getByRole("searchbox",{name:"Cerca nell’archivio"}).fill(new Date().toISOString().slice(0,10));
+  assert.equal(await page.locator(".archive-row").count(),1);
+  await page.locator(".archive-row").click();
+  await page.locator(".archive-selected").waitFor();
+  await page.reload();await ready(page);
+  await page.locator(".archive-selected").waitFor();
+  await open(page,"?view=collection");
+  await page.locator(".board-option[data-locked=true]").first().click();
+  await page.getByText("Come sbloccare",{exact:false}).waitFor();
+  await open(page,"?view=cup");
+  await page.locator(".cup-examples").waitFor({timeout:15000});
+  await page.getByRole("button",{name:"Mese",exact:true}).click();
+  assert.equal(await page.locator(".division").count(),0);
+  await page.getByRole("button",{name:"Aggiorna classifica"}).click();
+  await page.getByText(/Aggiornata alle/).waitFor();
+  await open(page,"?view=friends");
+  await page.getByText("Entra con un codice",{exact:true}).click();
+  await page.getByRole("textbox",{name:"Codice gruppo"}).fill("TEST");
+  assert.equal(await page.getByText("Controlla il codice di 32 caratteri.").count(),0);
+  await page.getByRole("button",{name:"Entra nel gruppo"}).click();
+  await page.getByText("Controlla il codice di 32 caratteri.").waitFor();
+  await page.getByRole("button",{name:"Crea un gruppo"}).click();
+  const create=page.getByRole("dialog");
+  await create.getByRole("textbox",{name:"Nome del gruppo"}).fill("UX smoke test");
+  await create.getByRole("button",{name:"Crea gruppo",exact:true}).click();
+  await page.getByText("UX smoke test",{exact:true}).waitFor();
+  const code=await page.getByRole("textbox",{name:"Codice gruppo"}).inputValue();
+  assert.match(code,/^[a-f0-9]{32}$/);
+  await page.getByRole("button",{name:"Esci dal gruppo"}).click();
+  await page.getByRole("button",{name:"Conferma uscita"}).click();
+  await page.getByRole("button",{name:"Crea un gruppo"}).waitFor();
+  await shot(page,"friends-desktop");
+  await context.close();
+  assert.deepEqual(errors,[]);
+  console.log("UX smoke checks passed on 320, 360, 500, 1280 px.");
+} finally {
+  await browser.close();
+}

@@ -1,6 +1,6 @@
 # OneMove
 
-OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through tactical positions. Only the first move is scored. After solving, step through the continuation with the arrows. The app starts in English. Tap the flag to switch between English and Italian. Settings also lets you choose a language.
+OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through tactical positions. Only the first move is scored. After solving, step through the continuation with the arrows. The app uses the browser language (Italian or English) until the player chooses a language. Tap the IT/EN label to switch. Settings also lets you choose a language.
 
 ## Play
 
@@ -20,9 +20,9 @@ From 25 December 2026 UTC, Pico Cup cycles through 31 sets of eight positions se
 
 When a public leaderboard is empty, the interface shows 5–10 clearly labelled fictional examples. The names rotate at midnight UTC. A real score replaces all examples for that period. Private groups, offline states and API responses never include examples.
 
-**Friends** offers asynchronous OneMove Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers the previous 30 UTC dates.
+**Friends** offers asynchronous OneMove Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers today and the previous 30 UTC dates, supports date and theme searches, and records completed practice separately.
 
-Each participant can join one private weekly Cup group with a shared random code. Anyone with the code can join. The server stores hashed codes and membership until departure or replacement. Leaving removes the player from the group standings. Groups filter official public results. Monthly standings reset on the first UTC day, and weekly divisions advance every 120 points up to Grandmaster at 720. Percentiles appear from 30 ranked players.
+Each participant can join one private weekly Cup group with a shared random code. Anyone with the code can join. The server stores hashed codes and membership until departure or replacement. Leaving removes the player from the group standings. Groups filter official public results. New groups have a name, and creation and departure require explicit confirmation. Monthly standings reset on the first UTC day, and weekly divisions advance every 120 points up to Grandmaster at 720. Percentiles appear from 30 ranked players.
 
 ## Learning and progression
 
@@ -38,7 +38,7 @@ Three daily quests grant XP when claimed. The daily chest gives 50 XP and a new 
 
 Smart Training picks ten positions using first-try accuracy, due reviews and colour preferences. Reviews include earlier Daily Five and Pico Cup positions. Today’s rated boards stay out of Smart Training and Rush. Mistakes become due the next day. Clean solves double the review interval up to 28 days. Daily, Rush, training and Duel checkpoints resume on the same UTC day. The last solved puzzle is already counted. Level boards unlock automatically, including on old saves. Complete five Daily Fives in a month to unlock a trophy and a scarf.
 
-Progress, language, sound and motion preferences stay in local storage under `one-move-progress-v1`. There is no account or purchase flow. The game also respects the operating system's reduced-motion preference.
+Progress, language, sound and motion preferences stay in local storage under `one-move-progress-v1`. There is no account or purchase flow. Settings supports JSON export and local reset, and can delete the Cup identity associated with the current browser cookie. The Basics tutorial teaches movement and capture without XP. The game also respects the operating system's reduced-motion preference.
 
 ## Development
 
@@ -63,9 +63,12 @@ Ranked play sets an HTTP-only browser cookie to recognise returning players. The
 
 ## Checks
 
+The release marker `UX 2026.12.25-r2` is shown in Information. Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
+
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
 - `npm run lint` checks the source files.
+- `node scripts/ux-smoke.mjs` runs Chromium against a running **test** server after installing Playwright and its Chromium browser; it checks 320, 360 and 500 px plus desktop. It creates and leaves a temporary group on the test database. Set `TEST_BASE_URL` to a test host only, never production.
 
 ## Installation and metrics
 

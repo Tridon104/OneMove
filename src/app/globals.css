@@ -254,3 +254,6 @@ html[data-still="true"] *,html[data-still="true"] *::after,html[data-still="true
 .loading-shell p,.release-marker { font-size:14px;color:var(--secondary-ink); }
 .loading-wheel { width:20px;height:20px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:refresh-spin .8s linear infinite; }
 .modal:has(.modal-back) > h2 { padding-left:45px;padding-right:0; }
+
+.modal p a {color:#00634e;text-decoration:underline;text-underline-offset:3px;}
+@media (max-width:500px) { .modal {padding:20px 16px;gap:14px;} .modal h2 {font-size:23px;} .modal .modal-back {top:11px;} }

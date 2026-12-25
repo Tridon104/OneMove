@@ -90,7 +90,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
         <summary>{t("Entra con un codice","Join with a code")}</summary>
         <form onSubmit={e=>{e.preventDefault();setSubmitted(true);if(valid && !busy) void change(code)}}>
           <input placeholder="0123456789abcdef0123456789abcdef" maxLength={80} autoCapitalize="none" spellCheck={false} aria-label={t("Codice gruppo","Group code")} value={code}
-            onChange={e=>{setCode(e.target.value.replace(/[\\s-]/g,"").toLowerCase());setSubmitted(false);setError("");}}/>
+            onChange={e=>{setCode(e.target.value.replace(/[\s-]/g,"").toLowerCase());setSubmitted(false);setError("");}}/>
           <p className="group-format">{t("Codice di 32 caratteri esadecimali (0–9, a–f).","32 hexadecimal characters (0–9, a–f).")}</p>
           {submitted && !valid && <small role="alert">{t("Controlla il codice di 32 caratteri.","Check the 32-character code.")}</small>}
           <button className="action light" disabled={busy || !code}>{t("Entra nel gruppo","Join group")}</button>

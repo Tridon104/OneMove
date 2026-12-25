@@ -136,10 +136,10 @@ function Settings({ progress, info, basics }: { progress: Progress; info:()=>voi
       {t("Statistiche facoltative","Optional analytics")}<span className="switch"/>
     </button>
     <p>{t("Invia conteggi aggregati di utilizzo, errori per tattica, condivisioni e ritorni, senza identificativi.",
-      "Send aggregate usage, tactic errors, sharing and return counts without player IDs.")}</p>
+      "Send aggregate usage, tactic errors, sharing and return counts without player IDs.")} <a href="?view=privacy" onClick={e=>{e.preventDefault();info();}}>{t("Privacy e dati","Privacy & data")}</a></p>
     <p>{t("I progressi restano in questo browser e non si sincronizzano su altri dispositivi. Prossimo reset di sfide e missioni alle ","Progress stays in this browser and does not sync to other devices. Next puzzle and quest reset at ")}{resetTime} {t("(ora locale).","(local time).")}</p>
     <button className="plain-btn" onClick={basics}>{t("Impara le basi con Pico","Learn the basics with Pico")}</button>
-    <button className="plain-btn" onClick={info}>{t("Privacy, regole e contatti","Privacy, rules & contact")}</button>
+    <button className="plain-btn" onClick={info}>{t("Privacy e dati","Privacy & data")}</button>
     <button className="plain-btn" onClick={()=>{const file=new Blob([JSON.stringify({format:"OneMove-progress-v1",exportedAt:new Date().toISOString(),progress:loadProgress()},null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="onemove-progress.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus(t("Esportazione avviata. Il file può contenere codici di invito: conservalo in privato.","Export started. The file may contain invitation codes: keep it private."));}}>{t("Esporta progressi (JSON)","Export progress (JSON)")}</button>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Cancella anche dati della Coppa","Also delete Cup data")}</button>
@@ -493,7 +493,7 @@ export function OneMoveApp() {
         <a className="action light" href="https://github.com/Tridon104/OneMove" target="_blank" rel="noreferrer">GitHub · OneMove</a>
         <p>{t("Un recapito privato del gestore non è ancora stato indicato.","A private operator contact has not yet been provided.")}</p>
       </>}
-      {panel === "settings" && <Settings progress={progress} info={()=>setPanel("info")} basics={basics} />}
+      {panel === "settings" && <Settings progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
         <div className="finish-bird">
