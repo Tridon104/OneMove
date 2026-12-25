@@ -143,6 +143,8 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
   const [finish, setFinish] = useState<Finish | null>(null);
   const [table, setTable] = useState<CupTable | undefined | null>();
   const [refresh, setRefresh] = useState(0);
+  const [pending,setPending] = useState(false);
+  const [updatedAt,setUpdatedAt] = useState<number>();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
   const date = opponent?.date ?? today;
@@ -157,12 +159,13 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
     const controller = new AbortController();
     const update = async () => {
       if (document.hidden) return;
+      setPending(true);
       try {
         const board = await cupApi<CupTable>(undefined, AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]));
-        if (active) setTable(board.date === today ? board : null);
+        if (active) {setTable(board.date === today ? board : null);if(board.date===today)setUpdatedAt(Date.now());}
       } catch {
         if (active) setTable(null);
-      }
+      } finally {if(active)setPending(false);}
     };
     void update();
     const timer = window.setInterval(update, 45000);
@@ -285,7 +288,7 @@ export function PicoCup({ progress, today, opponent, header, practice, clear }: 
           </section>}
         <WeeklyGoal date={today} progress={progress}/>
       </div>
-      <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={table === undefined}/>
+      <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
     </main>
   </>;
 }

@@ -56,3 +56,8 @@
   .duel-history { padding:8px 12px; }
   .duel-item { flex-wrap:wrap; }
 }
+
+.group-notice { padding:8px 12px; border-radius:12px; background:#e2f6ec; color:#075d48 !important; }
+.club input[readonly] { user-select:all; font-size:clamp(11px,3vw,15px); }
+.friends summary::after,.group-scores::after { transition:transform .18s ease; }
+.private-scores,.friends details[open] > :not(summary) { animation:rise .18s ease-out; }

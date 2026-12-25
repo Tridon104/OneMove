@@ -29,6 +29,7 @@ export type Progress = {
   lessonReviews?: Record<string, LessonReview>;
   username?: string;
   club?: string;
+  clubName?: string;
   language: Language;
   languageChosen: boolean;
   journal: Journal | null;

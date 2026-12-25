@@ -30,8 +30,8 @@ export function WeeklyGoal({ progress, date }: { progress: Progress; date: strin
   </section>;
 }
 
-export function Leaderboard({ table, language, refresh, pending }: {
-  table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean;
+export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
+  table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean; updatedAt?:number;
 }) {
   const t = labels(language);
   const [period, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
@@ -49,7 +49,7 @@ export function Leaderboard({ table, language, refresh, pending }: {
   return <section className="panel standings" id="cup-rankings" tabIndex={-1} aria-labelledby="cup-ranking-label">
     <div className="cup-section-title">
       <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
-      <button className="icon-btn" disabled={pending} onClick={refresh} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18}/></button>
+      <button className="icon-btn" disabled={pending} onClick={refresh} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18} className={pending?"loading-spin":""}/></button>
     </div>
     <div className="options">
       <button aria-pressed={period === "today"} onClick={() => setPeriod("today")}>{t("Oggi","Today")}</button>
@@ -57,7 +57,8 @@ export function Leaderboard({ table, language, refresh, pending }: {
       <button aria-pressed={period === "season"} onClick={() => setPeriod("season")}>{t("Mese","Month")}</button>
       {table?.friends && <button aria-pressed={period === "friends"} onClick={() => setPeriod("friends")}>{t("Amici","Friends")}</button>}
     </div>
-    {table && <p className="division">{divisions[level]} · {points} {t("punti settimanali","weekly points")}
+    <p role="status" className="ranking-updated">{pending?t("Aggiornamento…","Refreshing…"):updatedAt?t("Aggiornata alle ","Updated at ")+new Date(updatedAt).toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"}):""}</p>
+    {table && period === "week" && <p className="division">{divisions[level]} · {points} {t("punti settimanali","weekly points")}
       {level < 6 && " · " + ((level+1)*divisionSize-points) + " → " + divisions[level+1]}</p>}
     {mine && board && board.total >= 30 && <p>Top {Math.ceil(100*mine.rank/board.total)}%</p>}
     <p>{period === "today" ? t("Conta il primo tentativo ufficiale. A parità di punti vince il tempo più basso.",

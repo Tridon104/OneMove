@@ -56,8 +56,21 @@ export async function POST(request: NextRequest) {
     if (input?.action === "group" && typeof input.code === "string" &&
         (input.code === "" || /^[a-f0-9]{32}$/.test(input.code))) {
       const owner = token || randomUUID();
-      await (await cupStore()).join(playerId(owner),input.code,todayKey());
-      const response = reply({ok:true});
+      const store = await cupStore();
+      let name: string | undefined;
+      if (input.code && input.name !== undefined) {
+        if (typeof input.name !== "string" || input.name.trim().length<2 || input.name.trim().length>40 || /[\u0000-\u001f]/.test(input.name)) return reply({error:"name"},400);
+        name=input.name.trim();
+        await store.createClub(playerId(owner),input.code,todayKey(),name);
+      } else {
+        if (input.code) {
+          const info=await store.clubInfo(input.code);
+          if (!info.exists) return reply({error:"group-not-found"},404);
+          name=info.name;
+        }
+        await store.join(playerId(owner),input.code,todayKey());
+      }
+      const response = reply({ok:true,name});
       response.cookies.set(COOKIE,owner,{httpOnly:true,secure:request.nextUrl.protocol === "https:",
         sameSite:"lax",path:"/api/cup",maxAge:180*86400});
       return response;

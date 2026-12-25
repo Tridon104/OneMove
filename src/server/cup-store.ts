@@ -28,6 +28,7 @@ export class CupStore {
       "CREATE INDEX IF NOT EXISTS presence_expiry ON presence(seen)",
       "CREATE TABLE IF NOT EXISTS daily_metric (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day,event))",
       "CREATE TABLE IF NOT EXISTS cup_group (player TEXT PRIMARY KEY, club TEXT NOT NULL, joined TEXT NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS cup_club (club TEXT PRIMARY KEY, name TEXT NOT NULL)",
       "CREATE INDEX IF NOT EXISTS attempt_expiry ON cup_attempt(started)",
       `CREATE TABLE IF NOT EXISTS cup_points (
         day TEXT NOT NULL, player TEXT NOT NULL, points INTEGER NOT NULL,
@@ -106,6 +107,20 @@ export class CupStore {
     } : {sql:"DELETE FROM cup_group WHERE player=?",args:[player]});
   }
 
+  async createClub(player: string, code: string, date: string, name: string) {
+    await this.db.batch([
+      {sql:"INSERT INTO cup_club VALUES (?,?)",args:[playerId(code),name]},
+      {sql:"INSERT OR REPLACE INTO cup_group VALUES (?,?,?)",args:[player,playerId(code),date]},
+    ],"write");
+  }
+
+  async clubInfo(code: string) {
+    const key = playerId(code);
+    const result = await this.db.execute({sql:"SELECT (SELECT name FROM cup_club WHERE club=?) AS name, EXISTS(SELECT 1 FROM cup_group WHERE club=?) AS active",args:[key,key]});
+    const row = result.rows[0];
+    return {exists:!!row?.name || !!row?.active,name:typeof row?.name==="string"?row.name:undefined};
+  }
+
   private async standings(player: string, from: string, to: string, club = ""): Promise<Standings> {
     const data = await this.db.execute({
       sql: `WITH totals AS (
@@ -139,7 +154,8 @@ export class CupStore {
       this.standings(player, date.slice(0,8)+"01", date),
       status.club ? this.standings(player,weekDates(date)[0],date,String(status.club)) : null,
     ]);
-    return { date, today, week, season, friends, played: !!status.played };
+    const group = status.club ? (await this.db.execute({sql:"SELECT name FROM cup_club WHERE club=?",args:[String(status.club)]})).rows[0] : undefined;
+    return { date, today, week, season, friends, played: !!status.played, ...(typeof group?.name==="string"?{groupName:group.name}:{}) };
   }
 }
 

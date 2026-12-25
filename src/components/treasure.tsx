@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, LockKeyhole, Sparkles } from "lucide-react";
+import { Check, Play, Sparkles } from "lucide-react";
 import { Chest } from "./art/chest";
 import { Confetti, Medal } from "./art/medal";
 import { Icon } from "./art/icon";
@@ -92,7 +92,7 @@ export function Treasure({ progress, date, play, collection, close, cup }: Props
       <button className="action" onClick={reveal}><Sparkles/>{revealLabel}</button>
     </> : <>
       <p className="center">{t("Risolvi tutti e cinque i puzzle del giorno per ottenere 50 XP e un premio.", "Solve all five daily puzzles to unlock 50 XP and a prize.")}</p>
-      <button className="action" onClick={play}><LockKeyhole/>{t("Vai alla sfida", "Play Daily Five")}</button>
+      <button className="action" onClick={play}><Play/>{t("Vai alla sfida", "Play Daily Five")}</button>
     </>}
   </>;
 }

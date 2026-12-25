@@ -8,7 +8,7 @@ export function validUsername(value: unknown): value is string {
 export type CupScore = { hits: number; ms: number; points?: number };
 export type CupEntry = CupScore & { name: string; rank: number; mine: boolean; days: number };
 export type Standings = { total: number; rows: CupEntry[] };
-export type CupTable = { date: string; today: Standings; week: Standings; season: Standings; friends: Standings | null; played: boolean };
+export type CupTable = { date: string; today: Standings; week: Standings; season: Standings; friends: Standings | null; played: boolean; groupName?: string };
 export type CupRound = CupScore & { marks: boolean[] };
 export type CupTicket = { id: string; date: string };
 export const CUP_ADVANCE_MS = 600;
