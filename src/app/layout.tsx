@@ -13,8 +13,11 @@ import "./friends.css";
 export const viewport = { viewportFit: "cover", themeColor: "#f6faff" };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://chessfive.com"),
+  openGraph: {title:"ChessFive · Daily Five", description:"5 chess puzzles. 2 minutes. One move each.", images:["/social.png"]},
+  twitter: {card:"summary_large_image",images:["/social.png"]},
   icons: {apple:"/rook-192.png"},
-  title: "OneMove · Chess in one move",
+  title: "ChessFive · Chess in one move",
   description: "Five chess puzzles a day. Train with Pico, beat your records and challenge friends.",
 };
 

@@ -2,7 +2,7 @@ import { RATED_CUP_START } from "@/lib/schedule";
 import { useState } from "react";
 import { Check, Globe2, RefreshCw, Users } from "lucide-react";
 import { Icon } from "./art/icon";
-import { CUP_TOTAL, clock, exampleRankings, weekDates, type CupTable, type CupEntry } from "@/lib/cup";
+import { CUP_TOTAL, clock, weekDates, type CupTable, type CupEntry } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
 import { cupCrowns, type Progress } from "@/lib/progress";
 
@@ -37,8 +37,7 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
   const [selectedPeriod, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
   const period = selectedPeriod==="friends"&&!table?.friends?"today":selectedPeriod;
   const board = table?.[period];
-  const examples = table && period !== "friends" && board?.total === 0 ? exampleRankings(table.date) : null;
-  const rows = examples ?? board?.rows;
+  const rows = board?.rows;
   const mine = board?.rows.find(r => r.mine);
   const rated = !!table && table.date >= RATED_CUP_START;
   const weekly = table?.week.rows.find(r => r.mine);
@@ -68,8 +67,7 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
       period === "friends" ? t("Il tuo gruppo privato da lunedì.", "Your private group since Monday.") :
       t("Punti ufficiali da lunedì. A parità vince il tempo migliore.", "Ranked points since Monday. Fastest total time wins ties.")}</p>
     {board && rows?.length ? <>
-      {examples ? <div className="cup-examples">{t("DATI DI ESEMPIO · Giocatori fittizi", "SAMPLE DATA · Fictional players")}</div> :
-      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>}
+      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>
       <CupRows rows={rows} language={language} period={period} rated={rated}/>
     </> : <div className="cup-empty" role="status">
       <Icon name="trophy"/>

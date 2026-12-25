@@ -1,0 +1,19 @@
+.cf-guide {max-width:970px;margin:auto;padding:20px clamp(14px,4vw,36px) 55px;font-size:18px;line-height:1.55;color:#183252}
+.cf-guide header {display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cf-guide a:not(.action){color:#006550;text-decoration:underline;font-weight:800;display:inline-flex;align-items:center;min-height:44px}
+.cf-guide section{background:white;border-radius:26px;padding:clamp(20px,4vw,44px);margin-bottom:20px;box-shadow:0 6px #20385610}
+.cf-guide .cf-intro{display:grid;grid-template-columns:1.25fr 1fr;gap:6%;align-items:center;background:linear-gradient(145deg,#cef5ff,#c1fae0)}
+.cf-guide h1,.cf-guide h2 {font:650 clamp(32px,5.2vw,52px)/1.07 var(--display);margin:14px 0}
+.cf-guide h2{font-size:30px}
+.cf-guide strong{color:#006550;letter-spacing:.08em;font-size:14px}
+.cf-guide .action{margin:24px 0 8px;max-width:300px;text-decoration:none}
+.cf-guide figure {position:relative;max-width:320px;margin:auto;width:100%}
+.cf-guide figure>svg {position:absolute;width:37%;right:-10%;bottom:29%;filter:drop-shadow(0 6px 3px #18325233)}
+.cf-diagram {border:5px solid #203957;border-radius:16px;box-shadow:0 6px #18325226;display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden}
+.cf-diagram>div {aspect-ratio:1}
+.cf-guide ol{list-style:decimal;padding-left:1.35em;margin:20px 0}
+.cf-guide li{padding-left:6px;margin:12px 0}
+.cf-guide li::marker{font-weight:900;color:#00735d}
+.cf-guide summary{padding:14px 0;border-top:1px solid #dfeaf1;font-weight:850;cursor:pointer}
+.cf-guide details p{margin-bottom:12px}
+@media(max-width:640px){.cf-guide .cf-intro{grid-template-columns:1fr;gap:18px}.cf-guide figure{max-width:200px}.cf-guide{font-size:16px}}

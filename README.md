@@ -1,6 +1,6 @@
-# OneMove
+# ChessFive
 
-OneMove is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through tactical positions. Only the first move is scored. After solving, step through the continuation with the arrows. The app uses the browser language (Italian or English) until the player chooses a language. Tap the IT/EN label to switch. Settings also lets you choose a language.
+ChessFive is a bilingual chess puzzle game built with Next.js, React and chess.js. Pico, the crowned penguin, guides players through tactical positions. Only the first move is scored. After solving, step through the continuation with the arrows. The app uses the browser language (Italian or English) until the player chooses a language. Tap the IT/EN label to switch. Settings also lets you choose a language.
 
 ## Play
 
@@ -18,15 +18,15 @@ Share a Daily Five or Pico Cup result from the results screen. Friends can open 
 
 From 25 December 2026 UTC, Pico Cup cycles through 31 sets of eight positions separate from Daily Five. The eight target rating bands from 800 to 2200 award 8, 10, 12, 14, 16, 18, 20 and 22 points (120 total). The server checks every move and ranks by points, then elapsed time. Each historical solve is worth 15 points in mixed weekly or monthly standings, preserving a perfect round’s value. The original boards and scoring remain in use for earlier dates. The weekly board adds each day's official result starting Monday UTC. The rankings show the first ten players plus your own position and neighbours. Each improvement earns half the additional points as XP. Score at least 4/8 on three days of a week to earn 120 XP and the Triple Crown badge. A perfect run earns Perfect Eight.
 
-When a public leaderboard is empty, the interface shows 5–10 clearly labelled fictional examples. The names rotate at midnight UTC. A real score replaces all examples for that period. Private groups, offline states and API responses never include examples.
+Only server-validated scores appear in rankings. Empty periods display an invitation to play.
 
-**Friends** offers asynchronous OneMove Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers today and the previous 30 UTC dates, supports date and theme searches, and records completed practice separately.
+**Friends** offers asynchronous ChessFive Duels. More first tries wins, with elapsed time as a tiebreaker for timed links. The clock runs from start through the last solve, including pauses. Old untimed links still work. Results are friendly, client-reported challenges. The receiving browser stores its latest 30 comparisons. Send your score back to show the other player. Rematches are training rounds. The archive covers today and the previous 30 UTC dates, supports date and theme searches, and records completed practice separately.
 
 Each participant can join one private weekly Cup group with a shared random code. Anyone with the code can join. The server stores hashed codes and membership until departure or replacement. Leaving removes the player from the group standings. Groups filter official public results. New groups have a name, and creation and departure require explicit confirmation. Monthly standings reset on the first UTC day, and weekly divisions advance every 120 points up to Grandmaster at 720. Percentiles appear from 30 ranked players.
 
 ## Learning and progression
 
-Tap the level on Play or Profile for all 24 OneMove ranks. XP determines these ranks independently of competitive Cup standings.
+Tap the level on Play or Profile for all 24 ChessFive ranks. XP determines these ranks independently of competitive Cup standings.
 
 Daily Five rotates through 31 sets of five distinct game positions, ordered by puzzle rating. The rating is for the full Lichess puzzle, so it only approximates the difficulty of finding the first move. Base XP is the rating divided by 50 and rounded, with the usual clean solve and combo bonuses. New links use #tactics. Older #five, #daily and #duel links and in-progress daily saves keep their original course.
 
@@ -57,7 +57,7 @@ Run the Next.js server for the live leaderboard. With a single persistent Node s
 
 Multiple replicas and serverless hosts need a shared database. Set `TURSO_DATABASE_URL` to the libSQL database URL and `TURSO_AUTH_TOKEN` to its write token in the server's environment. Keep both out of the browser and version control. Restart the server after configuring it. Ranked play requires a connection. Daily Five and lessons remain available offline after caching. Check `GET /api/cup` on the running host for a JSON response with the date and the standings.
 
-The online badge defaults to a simulated count that varies by local time and sends no presence requests. Set `NEXT_PUBLIC_LIVE_PRESENCE=true` before building to estimate active browsers, including your own. Visible tabs send a heartbeat to `POST /api/presence` every 45 seconds. A separate two-minute HTTP-only cookie groups tabs. The database stores only the hashed temporary identifier and last heartbeat time, pruning expired rows on the next heartbeat. The badge hides if storage is unavailable.
+The online badge is hidden by default and sends no presence requests. Set `NEXT_PUBLIC_LIVE_PRESENCE=true` before building to estimate active browsers, including your own. Visible tabs send a heartbeat to `POST /api/presence` every 45 seconds. A separate two-minute HTTP-only cookie groups tabs. The database stores only the hashed temporary identifier and last heartbeat time, pruning expired rows on the next heartbeat. The badge hides if storage is unavailable.
 
 Ranked play sets an HTTP-only browser cookie to recognise returning players. The server stores a hashed player identifier, stores the selected username with the player hash and uses generated names for legacy scores, issues one-use attempt IDs and checks the submitted moves and elapsed time. Only positive scores appear. An attempt expires after an hour. Starting another attempt clears expired attempts and scores older than 31 days. Clearing the browser cookie creates a new leaderboard identity. These pseudonymous rankings are for casual competition. They cannot rule out automated play or multiple browser identities.
 

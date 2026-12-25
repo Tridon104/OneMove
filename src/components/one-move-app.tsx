@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { ChartColumn, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
@@ -347,6 +347,10 @@ export function OneMoveApp() {
     navigate(review ? "cup" : "home");
   }
 
+  const openDaily=useEffectEvent((lang:string|null)=>{
+    if(!progress.languageChosen && (lang==="it"||lang==="en"))saveSettings({language:lang,languageChosen:true});
+    start("daily",dailyPuzzles(date));
+  });
   const serverSnapshot=raw==="__server__";
   useEffect(()=>{
     if(!date||serverSnapshot||game||cupPlaying)return;
@@ -360,6 +364,13 @@ export function OneMoveApp() {
   useEffect(() => {
     if (!date || raw === "__server__") return;
     const params = new URLSearchParams(location.search);
+    if(params.get("start")==="daily"&&!invite){
+      const lang=params.get("lang");
+      params.delete("start");params.delete("lang");
+      history.replaceState(null,"",location.pathname+"?"+params.toString());
+      queueMicrotask(()=>openDaily(lang));
+      return;
+    }
     const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
     if (view === "home") params.delete("view"); else params.set("view",view);
     if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
@@ -373,8 +384,8 @@ export function OneMoveApp() {
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
     const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
-    document.title = "OneMove · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
-  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying]);
+    document.title = "ChessFive · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
+  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
   useEffect(()=>{
     function back() {
       if (incoming()) return;
@@ -395,13 +406,13 @@ export function OneMoveApp() {
     return ()=>window.removeEventListener("popstate",back);
   },[game]);
 
-  if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand">One<span>Move</span></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
+  if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand">Chess<span>Five</span></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
-  const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>OneMove</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
+  const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
   const titles = {
@@ -489,8 +500,8 @@ export function OneMoveApp() {
         <p>{t("Scadenza","Deadline")}: {new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</p>
       </>}
       {panel==="info" && <>
-        <p className="release-marker">OneMove · {RELEASE}</p>
-        <p>{t("OneMove · cinque puzzle di scacchi al giorno, senza account.","OneMove · five chess puzzles a day, no account.")}</p>
+        <p className="release-marker">ChessFive · {RELEASE}</p>
+        <p>{t("ChessFive · cinque puzzle di scacchi al giorno, senza account.","ChessFive · five chess puzzles a day, no account.")}</p>
         <button className="action light" onClick={()=>setPanel("privacy")}>{t("Privacy e dati","Privacy & data")}<ChevronRight/></button>
         <button className="action light" onClick={()=>setPanel("terms")}>{t("Regole e condizioni","Rules & terms")}<ChevronRight/></button>
         <button className="action light" onClick={()=>setPanel("contact")}>{t("Contatti e segnalazioni","Contact & feedback")}<ChevronRight/></button>
@@ -512,12 +523,12 @@ export function OneMoveApp() {
       {panel==="terms" && <>
         <h3>{t("Regole di gioco e fair play","Game rules & fair play")}</h3>
         <p>{t("Daily Five: completa cinque puzzle. Gli aiuti e gli errori eliminano il bonus del primo tentativo. Rush: tre vite. Coppa: un tentativo ufficiale al giorno, senza aiuti; vince il punteggio più alto e, a parità, il tempo minore. Il server verifica le mosse e il tempo. Non usare motori, script o account multipli per alterare la classifica.","Daily Five: finish five puzzles. Hints and mistakes remove the first-try bonus. Rush: three lives. Cup: one ranked attempt per day, no hints; highest score wins, then lowest time. The server verifies moves and time. Do not use engines, scripts or multiple identities to manipulate rankings.")}</p>
-        <p>{t("Usa uno pseudonimo e un nome gruppo rispettosi. I dati dimostrativi sono etichettati e non assegnano premi o posizioni reali.","Use respectful nicknames and group names. Sample ranking data is labeled and does not award real prizes or ranks.")}</p>
+        <p>{t("Usa uno pseudonimo e un nome gruppo rispettosi. Sono vietati motori, bot e tentativi multipli.","Engines, bots and repeated ranked attempts are not allowed. Use respectful nicknames and group names.")}</p>
         <p>{t("Il servizio è gratuito e può cambiare. Le condizioni legali definitive devono essere completate dal gestore.","The service is free and may change. Final legal terms must be completed by the operator.")}</p>
       </>}
       {panel==="contact" && <>
-        <p>{t("Per segnalazioni tecniche consulta il repository pubblico di OneMove. Non pubblicare dati personali o richieste relative alla privacy nelle segnalazioni pubbliche.","For technical feedback, visit the public OneMove repository. Do not post personal data or privacy requests publicly.")}</p>
-        <a className="action light" href="https://github.com/Tridon104/OneMove" target="_blank" rel="noreferrer">GitHub · OneMove</a>
+        <p>{t("Per segnalazioni tecniche consulta il repository pubblico di ChessFive. Non pubblicare dati personali o richieste relative alla privacy nelle segnalazioni pubbliche.","For technical feedback, visit the public ChessFive repository. Do not post personal data or privacy requests publicly.")}</p>
+        <a className="action light" href="https://github.com/Tridon104/OneMove" target="_blank" rel="noreferrer">GitHub · ChessFive</a>
         <p>{t("Un recapito privato del gestore non è ancora stato indicato.","A private operator contact has not yet been provided.")}</p>
       </>}
       {panel === "settings" && <Settings progress={progress} info={()=>setPanel("privacy")} basics={basics} />}

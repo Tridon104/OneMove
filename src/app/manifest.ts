@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "OneMove · Daily Chess", short_name: "OneMove",
+    name: "ChessFive · Daily Chess", short_name: "ChessFive",
     description: "One move. Every day. Play chess with Pico.",
     start_url: "/", scope: "/", display: "standalone",
     background_color: "#ecfff9", theme_color: "#f6faff",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { measure } from "@/lib/metrics";
 import { Check, Copy, LoaderCircle, Plus, Trophy, Users } from "lucide-react";
 import type { CupTable } from "@/lib/cup";
 import { labels } from "@/lib/language";
@@ -9,7 +10,8 @@ import { CupRows } from "./cup-standings";
 
 export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
   const t = labels(progress.language);
-  const [code,setCode] = useState("");
+  const [invitation] = useState(() => typeof window !== "undefined" ? /^#group=([a-f0-9]{32})$/.exec(location.hash)?.[1] : undefined);
+  const [code,setCode] = useState(invitation ?? "");
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [dialog,setDialog] = useState<"create"|"leave"|null>(null);
@@ -31,6 +33,8 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
       if (response.status===404) {setError(t("Codice non trovato. Controlla l’invito.","Code not found. Check your invitation."));return;}
       if (!response.ok) throw Error();
       const data = await response.json();
+      if (next) measure(groupName?"group_create":"group_join");
+      if (location.hash.startsWith("#group=")) history.replaceState(history.state,"",location.pathname+location.search);
       saveProgress({...loadProgress(),club:next,clubName:next?data.name??groupName:undefined});
       setDialog(null);setSubmitted(false);setName("");
       setNotice(next?groupName?t("Gruppo creato!","Group created!"):t("Sei entrato nel gruppo.","You joined the group."):t("Hai lasciato il gruppo.","You left the group."));
@@ -69,6 +73,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
         catch { setCopy("manual"); }
       }}>{copy==="done"?<Check/>:<Copy size={19}/>}
         {copy==="done"?t("Codice copiato","Code copied"):t("Copia codice gruppo","Copy group code")}</button>
+      <button className="action light" onClick={async()=>{const url=location.origin+"/?view=friends#group="+current; try {if(navigator.share) await navigator.share({title:"ChessFive",url});else {await navigator.clipboard.writeText(url);setNotice(t("Link copiato","Link copied"));}}catch(e){if((e as Error).name!=="AbortError")setError(t("Copia il codice qui sotto.","Copy the code below."));}}}>{t("Invita con un link","Invite by link")}</button>
       <label className="group-code-label">{t("Codice del tuo gruppo","Your group code")}<input readOnly aria-label={t("Codice gruppo","Group code")} value={current} onFocus={e=>e.target.select()}/></label>
       {copy==="manual" && <p role="status">{t("Seleziona e copia il codice qui sopra.","Select and copy the code above.")}</p>}
       <button className="group-scores" disabled={busy} aria-expanded={!!table} onClick={rankings}>
@@ -86,7 +91,7 @@ export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
         "Compare your Pico Cup points with friends in a private weekly leaderboard.")}</p>
       <button className="action cup-link" disabled={busy} onClick={()=>{setError("");setDialog("create");}}>
         <Plus size={20}/>{t("Crea un gruppo","Create a group")}</button>
-      <details>
+      <details open={!!invitation}>
         <summary>{t("Entra con un codice","Join with a code")}</summary>
         <form onSubmit={e=>{e.preventDefault();setSubmitted(true);if(valid && !busy) void change(code)}}>
           <input placeholder="0123456789abcdef0123456789abcdef" maxLength={80} autoCapitalize="none" spellCheck={false} aria-label={t("Codice gruppo","Group code")} value={code}

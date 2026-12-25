@@ -29,7 +29,7 @@ export function duelMargin(a: CupRound,b: CupRound) {
   return a.hits - b.hits || (a.ms && b.ms ? b.ms - a.ms : 0);
 }
 
-export function challengeText(invite: Invite, language: Language, base: string) {
+export function challengeText(invite: Invite, language: Language, base: string, streak=0) {
   const t = labels(language);
   const { kind, round, date } = invite;
   const cup = kind === "cup";
@@ -38,6 +38,6 @@ export function challengeText(invite: Invite, language: Language, base: string) 
   const score = round.hits + "/" + round.marks.length +
     (cup && date >= RATED_CUP_START ? " · " + cupPoints(round.marks) + t(" pt", " pts") : "");
   const result = round.ms ? score + " · " + clock(round.ms) : score + t(" al primo colpo", " first try");
-  return ["OneMove · " + name + " · " + date, grid, result,
+  return ["ChessFive · " + name + " · " + date, grid, result + (streak ? " · 🔥 " + streak : ""),
     t("Stesse posizioni. Riesci a battermi?", "Same boards. Can you beat me?"), base + inviteCode(invite)].join("\n");
 }

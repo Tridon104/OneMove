@@ -1,3 +1,4 @@
+import { loadProgress } from "@/lib/progress";
 import { useRef, useState } from "react";
 import { Check, Copy, Download, Share2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -25,10 +26,10 @@ export function ShareChallenge({ invite, language, friends }: { invite: Invite; 
     finally { setSaving(false); }
   }
   async function send(copy: boolean) {
-    const text = challengeText(invite, language, base);
+    const text = copy ? base + inviteCode(invite) : challengeText(invite, language, base,loadProgress().streak);
     if (!copy && navigator.share) {
       try {
-        await navigator.share({ title: "OneMove", text });
+        await navigator.share({ title: "ChessFive", text });
         measure("share");
         return;
       } catch (error) {
@@ -51,7 +52,7 @@ export function ShareChallenge({ invite, language, friends }: { invite: Invite; 
   return <div className="challenge-share">
     <button className="action light" onClick={() => send(false)}>
       {copied ? <Check /> : <Share2 />}
-      {copied ? t("Sfida copiata", "Challenge copied") : friends ? t("Condividi la sfida","Share challenge") : t("Sfida un amico", "Challenge a friend")}
+      {copied ? t("Sfida copiata", "Challenge copied") : friends ? t("Condividi la sfida","Share challenge") : t("Condividi risultato", "Share result")}
     </button>
     {friends ? <details>
       <summary>{t("Copia invito o salva QR","Copy challenge or save QR")}</summary>
@@ -61,6 +62,7 @@ export function ShareChallenge({ invite, language, friends }: { invite: Invite; 
       <Pico mood="cheer"/>
       <QRCodeSVG value={base + inviteCode(invite)} marginSize={4} level="M" fgColor="#142c4a" />
     </div>
+    <a className="save-match" target="_blank" rel="noreferrer" onClick={()=>measure("whatsapp")} href={"https://wa.me/?text="+encodeURIComponent(challengeText(invite,language,base,loadProgress().streak))}>WhatsApp</a>
     {failed && <small role="alert">{t("Immagine non disponibile. Puoi copiare il link.", "Image unavailable. You can still copy the link.")}</small>}
     {manual && <textarea readOnly aria-label={t("Invito", "Challenge text")} value={manual}
       rows={6} onFocus={event => event.currentTarget.select()} />}

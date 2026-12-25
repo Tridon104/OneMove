@@ -1,5 +1,4 @@
 import { AnimatedNumber } from "./animated-number";
-import { livePresence } from "./use-online-players";
 import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
 import { useState, useEffect } from "react";
@@ -59,11 +58,9 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
   return (
     <header className="top">
       <div className="wrap">
-        <button className="identity" aria-label="OneMove" onClick={() => navigate("home")}>
-          <span className="brand"><Icon name="rook" />One<span>Move</span></span>
-          {online && <small className="online-players" title={livePresence
-            ? t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")
-            : t("Simulazione in base all’ora locale", "Simulation based on local time")}>
+        <button className="identity" aria-label="ChessFive" onClick={() => navigate("home")}>
+          <span className="brand"><Icon name="rook" />Chess<span>Five</span></span>
+          {online && <small className="online-players" title={t("Browser attivi negli ultimi 2 minuti", "Active browsers in the last 2 minutes")}>
             <span>{t("Giocatori online", "Online players")} · </span>{online}<em>online</em>
           </small>}
         </button>
@@ -93,7 +90,7 @@ export function Profile({ progress, compact = false }: { progress: Progress; com
   return (
     <>
     <button className={"panel profile" + (compact ? " ascent" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
-      {!compact && <div className="pass-top"><span>ONEMOVE ✦ {t("RANGO","RANK")}</span><b>{progress.username ?? t("Giocatore","Player")}</b></div>}
+      {!compact && <div className="pass-top"><span>CHESSFIVE ✦ {t("RANGO","RANK")}</span><b>{progress.username ?? t("Giocatore","Player")}</b></div>}
       {compact ? <div className="route">
         <Crest level={level}/>
         <div><small>{t("Livello","Level")} {level}</small><h2>{localName(rank.title,lang)}</h2></div>

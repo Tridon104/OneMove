@@ -56,17 +56,3 @@ export function scoreMoves(date: string, moves: unknown) {
   const hits = marks.filter(Boolean).length;
   return date >= RATED_CUP_START ? { hits, points: cupPoints(marks) } : { hits };
 }
-
-// Display only. Never merge these examples into CupTable or player statistics.
-export function exampleRankings(date: string): CupEntry[] {
-  const day = Date.parse(date + "T00:00:00Z") / 86400000;
-  const colors = ["Sky", "Mint", "Velvet", "Coral", "Blue", "Gold", "Silver", "Amber", "Ruby", "Lime", "Polar"];
-  const animals = ["Lynx", "Fox", "Falcon", "Otter", "Wolf", "Orca", "Tiger", "Panda", "Owl", "Seal", "Hawk", "Koala", "Finch"];
-  return Array.from({ length: 5 + day % 6 }, (_, i) => ({
-    name: colors[(day + 3*i) % colors.length] + animals[(day + 5*i) % animals.length],
-    mine: false, rank: i + 1, days: 1,
-    hits: CUP_SIZE - Math.floor(i / 2),
-    points: cupPoints(CUP_POINTS.map((_, n) => n >= Math.floor(i / 2))),
-    ms: 17500 + i * 4200 + ((day + i * 17) % 40) * 100,
-  }));
-}

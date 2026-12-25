@@ -57,7 +57,7 @@ export async function saveScorecard(source: HTMLElement, invite: Invite, languag
     }
     c.fill();
   }
-  text("OneMove", 76, 125, 68, "#ffffff", 378);
+  text("ChessFive", 76, 125, 68, "#ffffff", 378);
   const when = new Date(date + "T00:00:00Z").toLocaleDateString(language === "it" ? "it-IT" : "en-US",
     {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"});
   c.textAlign = "right";
@@ -102,7 +102,7 @@ export async function saveScorecard(source: HTMLElement, invite: Invite, languag
   const url = URL.createObjectURL(await new Promise<Blob>((resolve,reject) =>
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png")));
   const link = document.createElement("a");
-  link.download = "OneMove-" + kind + "-" + date + ".png";
+  link.download = "ChessFive-" + kind + "-" + date + ".png";
   link.href = url;
   document.body.append(link);
   link.click();

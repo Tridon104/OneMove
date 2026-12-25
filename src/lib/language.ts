@@ -21,7 +21,7 @@ const italianNames: Record<string, string> = {
   "Mythic": "Mitico",
   "Legend": "Leggenda",
   "Immortal": "Immortale",
-  "OneMove Icon": "Icona OneMove",
+  "ChessFive Icon": "Icona ChessFive",
   Pawn: "Pedone", Knight: "Cavallo", Bishop: "Alfiere", Rook: "Torre", Queen: "Regina",
   King: "Re", "Club Master": "Maestro",
   "Quiet Eye": "Occhio attento", "Board Sniper": "Tiratore scelto",

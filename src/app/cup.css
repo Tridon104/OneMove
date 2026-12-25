@@ -167,7 +167,6 @@
 .cup-name [role=alert] { color:#b3384a; }
 .cup-entry > div,.cup-ranks li > div { min-width:0; overflow-wrap:anywhere; }
 .cup-place { background:#ffe47c; color:#543419; border-radius:12px; padding:2px 9px; display:inline-block; margin-left:4px; font-weight:950; }
-.cup-examples { color:#5346b2; background:#f1effe; padding:8px 12px; font-size:14px; font-weight:850; text-align:center; border-radius:12px; }
 .cup-errors { background:#fff3ec; color:#8d3c26; padding:12px 16px; border-radius:16px; }
 .cup-errors summary { font-weight:900; cursor:pointer; }
 .cup-errors p { margin-top:8px; line-height:1.35; }
@@ -179,7 +178,6 @@
 @keyframes refresh-spin { to { transform:rotate(360deg); } }
 .ranking-updated { font-size:13px; color:#38536a; min-height:18px; }
 
-.cup-examples {background:#fff3ce;color:#67460a;border:1px solid #d6aa49;border-radius:12px;padding:10px;font-size:14px;font-weight:900;text-align:center;}
 .cup-rules > div { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px; }
 .cup-rules span {
   display:flex; flex-wrap:wrap; justify-content:center; align-items:center; column-gap:6px;

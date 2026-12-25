@@ -4,7 +4,7 @@ import { createClient } from "@libsql/client";
 import { PUZZLES } from "../src/lib/puzzles";
 import { CUP_SIZE, cupPuzzles, dailyPuzzles, orientPuzzle } from "../src/lib/schedule";
 import { isWinningMove, solutionMove } from "../src/lib/rules";
-import { exampleRankings, scoreMoves, weekDates } from "../src/lib/cup";
+import { scoreMoves, weekDates } from "../src/lib/cup";
 import { CupStore, playerId } from "../src/server/cup-store";
 import { defaultProgress, recordCup, cupCrowns } from "../src/lib/progress";
 import { challengeText, inviteCode, readInvite } from "../src/lib/challenge";
@@ -139,22 +139,6 @@ test("presence counts active browsers once and never enters the rankings", async
   assert.equal(await store.presence(alice, now + 45000), 2);
   assert.equal(await store.presence(alice, now + 121000), 1);
   assert.deepEqual((await store.table(alice, date)).today, { rows: [], total: 0 });
-});
-
-test("sample rankings rotate every UTC day with distinct names and ordered scores", () => {
-  let previous = new Set<string>();
-  for (let i = 0; i < 365; i++) {
-    const day = new Date(now + i * 86400000).toISOString().slice(0, 10);
-    const rows = exampleRankings(day);
-    assert.deepEqual(rows, exampleRankings(day));
-    assert.ok(rows.length >= 5 && rows.length <= 10);
-    const names = new Set(rows.map(row => row.name));
-    assert.equal(names.size, rows.length);
-    assert.ok(rows.every((row, j) => !row.mine && row.rank === j + 1 && !previous.has(row.name)));
-    assert.ok(rows.every((row, j) => !j || row.hits < rows[j-1].hits ||
-      (row.hits === rows[j-1].hits && row.ms > rows[j-1].ms)));
-    previous = names;
-  }
 });
 
 test("the server ranks a hard solve above two easy solves and keeps legacy totals comparable", async t => {

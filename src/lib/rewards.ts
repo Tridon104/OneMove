@@ -28,7 +28,7 @@ export const RANKS: Rank[] = [
   { id: "mythic", title: "Mythic", minXp: 54000 },
   { id: "legend", title: "Legend", minXp: 63000 },
   { id: "immortal", title: "Immortal", minXp: 75000 },
-  { id: "onemove-icon", title: "OneMove Icon", minXp: 90000 },
+  { id: "onemove-icon", title: "ChessFive Icon", minXp: 90000 },
 ];
 
 export type Badge = {
