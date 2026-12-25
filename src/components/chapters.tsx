@@ -15,8 +15,12 @@ import { scheduleLesson } from "@/lib/lesson-review";
 import { todayKey } from "@/lib/schedule";
 import { ChessPiece } from "./chess-piece";
 
+function squareParts(text:string) {
+  return text.split(/(\b[a-h][1-8]\b)/g);
+}
+
 function Squares({text}:{text:string}) {
-  return text.split(/([a-h][1-8])/g).map((part,i)=>i%2?<mark key={i}>{part}</mark>:part);
+  return squareParts(text).map((part,i)=>i%2?<mark key={i}>{part}</mark>:part);
 }
 
 function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
@@ -31,6 +35,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
   const [quiz,setQuiz] = useState(false);
   const [choice,choose] = useState<string>();
   const [selected,select] = useState<string|null>(null);
+  const [reference,setReference] = useState<{position:string; square:string}|null>(null);
   const [hint,show] = useState(false);
   const [arrows,setArrows] = useState(true);
   const [message,setMessage] = useState("");
@@ -61,6 +66,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     if (!reply) complete(recall && clean);
   }
   function move(square:string | null,from=selected) {
+    setReference(null);
     if (played || promoting || theory) return;
     setMessage("");
     if (square === null) { select(null); return; }
@@ -138,6 +144,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     t(`Ripasso tra ${interval} giorni nei Capitoli.`,`Review in ${interval} days in Chapters.`);
   const memory = recall && !hint;
   const opponent = previous && pieceLabel(previous.piece,previous.color,progress.language);
+  const opponentLabel = opponent && opponent.charAt(0).toUpperCase()+opponent.slice(1);
   const piece = pieceLabel(answer.piece,orientation,progress.language);
   const moveLabel = piece.charAt(0).toUpperCase()+piece.slice(1);
   const recap = diagram ? t(...diagram.caption) : answer.isKingsideCastle() ?
@@ -146,8 +153,16 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
   const guideText = theory ? intro : played ? recap : t(...cues[lesson.id][index]);
   const recallText = theory ? intro : finished ? reminder : played ?
     t("Ora tocca all’avversario.","Your opponent moves next.") :
-    previous ? t("Ultima mossa","Last move")+" · "+opponent+" "+previous.from+" → "+previous.to :
+    previous ? t("Ultima mossa","Last move")+" · "+opponentLabel+" "+previous.from+" → "+previous.to :
     t("Gioca la prima mossa senza aiuti.","Play the first move without hints.");
+  const coachText = memory ? recallText : guideText;
+  const position = played ? after : fen;
+  const referenceKey = position + coachText;
+  // References follow the visible explanation. Recall never marks the answer.
+  const parts = squareParts(coachText);
+  const references = memory ? [] : parts.filter((_,i)=>i%2);
+  const focused = reference?.position===referenceKey && references.includes(reference.square)
+    ? reference.square : null;
   return <div className="exercise study">
     <div className="study-meter">
       <strong>{side} · {recall?t("A memoria","Recall"):t("Guida","Guided")}</strong>
@@ -155,9 +170,10 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
       <b>{theory?line.length+t(" mosse"," moves"):(index+1)+" / "+line.length}</b>
     </div>
     <div className="study-board">
-      <ChessBoard language={progress.language} fen={played?after:fen} orientation={orientation}
+      <ChessBoard language={progress.language} fen={position} orientation={orientation}
         selected={selected} lastMove={played?answer:previous??null} hint={guiding && !theory && !played && !promoting ? answer : null}
         lessonArrows={arrows && diagram ? diagram.arrows : []}
+        references={references} focusedReference={focused}
         themeId={progress.activeTheme} locked={played||promoting||theory} flash={played} onSquare={move}/>
     </div>
     <div className="study-coach">
@@ -168,7 +184,11 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
           <span className="move-chip"><ChessPiece type={answer.piece} color={orientation}/>
             {moveLabel} {answer.from} {answer.captured?"×":"→"} {answer.to}
           </span>}</strong>
-        <p><Squares text={memory ? recallText : guideText}/></p>
+        <p>{memory ? <Squares text={coachText}/> : parts.map((part,i)=>i%2?
+          <button type="button" className="study-reference" key={i} aria-pressed={focused===part}
+            aria-label={t(`Evidenzia ${part}`,`Highlight ${part}`)}
+            onClick={()=>setReference(focused===part?null:{position:referenceKey,square:part})}>{part}</button>
+          : part)}</p>
         {finished && !recall && <span className="study-reminder">{reminder}</span>}
         {message && !theory && <small role="status">{message}</small>}
       </div>

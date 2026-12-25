@@ -314,3 +314,8 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 }
 .study-reminder { display:block; font-size:14px; font-weight:800; margin-top:5px; color:#08735e; }
 .study-controls .action:last-child { gap:5px; font-size:clamp(14px,4vw,16px); }
+.study-reference {
+  background:#dcf4ff; color:#0a4d75; border-radius:5px; padding:0 .14em;
+  font-weight:850; text-decoration:underline; text-underline-offset:.14em;
+}
+.study-reference[aria-pressed=true] { background:#075985; color:white; }

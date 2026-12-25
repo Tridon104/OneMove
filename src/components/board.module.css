@@ -107,3 +107,19 @@
 @media (prefers-reduced-motion:reduce) {
   .guide[data-arrow] path { animation:none; }
 }
+
+.cell[data-reference]::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: .65cqw dashed #94eaff;
+  border-radius: 22%;
+  box-shadow: 0 0 0 .28cqw #136592;
+  pointer-events: none;
+  z-index: 1;
+}
+.cell[data-reference=focus]::before {
+  border-style: solid;
+  border-width: 1cqw;
+  box-shadow: 0 0 0 .4cqw #075985, inset 0 0 0 .3cqw #075985;
+}

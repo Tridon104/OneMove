@@ -44,6 +44,12 @@ export function studyDiagram(id:string, move:Move):Diagram|undefined {
   if (lan==="f1c4" || lan==="c4b3") return focus(["f7"],
     "Segui la diagonale fino a f7. Solo il re nero difende il pedone.",
     "Follow the diagonal to f7. Only the black king protects that pawn.");
+  if (id==="evans" && to==="b4") return focus(["c5"],
+    "Il pedone in b4 attacca l’alfiere in c5. Se l’alfiere cattura, potrai attaccarlo con il pedone in c3.",
+    "The pawn on b4 attacks the bishop on c5. If the bishop takes, you can attack it with the pawn on c3.");
+  if (id==="evans" && to==="c3") return focus(["b4","d4"],
+    "Il pedone in c3 fa due cose. Attacca l’alfiere in b4 e sostiene la spinta in d4.",
+    "The c3 pawn does two things. It attacks the bishop on b4 and supports a push to d4.");
   if (lan==="d2d4") return focus(["c5","e5"],
     "Il pedone in d4 controlla c5 ed e5.","The pawn on d4 controls c5 and e5.");
   if (id==="spanish" && move.piece==="b") return focus(["c6"],

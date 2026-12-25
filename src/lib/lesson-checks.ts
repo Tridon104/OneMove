@@ -11,7 +11,7 @@ export const checks:Record<string,{it:Check; en:Check}> = {
     it:["Che cosa apre la strada all’alfiere in f1?","Il pedone libera e2","Il cavallo libera g1"],
     en:["What opens the way for the bishop on f1?","The pawn clears e2","The knight clears g1"]},
   rook:{
-    it:["Da b7, quale casa raggiungi con la torre in una mossa?","b8, lungo la colonna","c8, lungo la diagonale"],
+    it:["Da b7, quale casa raggiungi con la torre in una mossa?","La casa b8, lungo la colonna","La casa c8, lungo la diagonale"],
     en:["Which square can the rook reach from b7 in one move?","b8, along the file","c8, along the diagonal"]},
   queen:{
     it:["Quali movimenti combina la donna?","Torre e alfiere","Torre e cavallo"],
@@ -65,7 +65,7 @@ export const checks:Record<string,{it:Check; en:Check}> = {
     it:["Quale difensore di e5 prende di mira l’alfiere in b5?","Il cavallo in c6","Il cavallo in f6"],
     en:["Which defender of e5 does the bishop on b5 target?","The knight on c6","The knight on f6"]},
   scotch:{
-    it:["Perché riprendere in d4 col cavallo?","La donna resta al riparo da attacchi con guadagno di tempo","Il cavallo dà subito scacco"],
+    it:["Perché riprendere in d4 col cavallo?","Eviti che il cavallo nero attacchi la donna","Il cavallo dà subito scacco"],
     en:["Why recapture on d4 with the knight?","The queen stays safe from attacks that gain time","The knight gives immediate check"]},
   sicilian:{
     it:["Con quale pedone il Nero contrasta d4 nella Siciliana?","Il pedone c","Il pedone g"],
@@ -89,8 +89,8 @@ export const checks:Record<string,{it:Check; en:Check}> = {
     it:["Mentre una torre dà matto in a8, cosa fa l’altra?","Impedisce la fuga in settima","Difende la torre in a8"],
     en:["While one rook mates on a8, what does the other do?","Cuts off the seventh rank","Defends the rook on a8"]},
   evans:{
-    it:["Hai sacrificato il pedone b. Come sfrutti il tempo guadagnato?","Prepari d4 con c3","Cerchi subito di riprendere il pedone b"],
-    en:["You sacrificed the b-pawn. How do you use the time gained?","Prepare d4 with c3","Try to recover the b-pawn immediately"]},
+    it:["Dopo aver attaccato l’alfiere con c3, come occupi il centro?","Spingi il pedone in d4","Cerchi subito di riprendere il pedone b"],
+    en:["After attacking the bishop with c3, how do you claim the centre?","Push the pawn to d4","Try to recover the b-pawn immediately"]},
   "sicilian-open":{
     it:["Quale colonna si apre per il Bianco dopo lo scambio in d4?","La d, verso il pedone d6","La c, verso la casa c7"],
     en:["Which file becomes half-open for White after the trade on d4?","The d-file, facing d6","The c-file, facing c7"]},

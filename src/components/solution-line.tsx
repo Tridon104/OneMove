@@ -21,6 +21,8 @@ export function SolutionLine({ puzzle, progress }: { puzzle: Puzzle; progress: P
   }, [puzzle]);
   const frame = frames[index - 1];
   const move = frame?.move;
+  const piece = move ? pieceLabel(move.piece, move.color, lang) : "";
+  const moveLabel = piece.charAt(0).toUpperCase() + piece.slice(1);
   return <>
     <ChessBoard language={lang} fen={frame?.fen ?? puzzle.fen} orientation={sideToMove(puzzle)}
       themeId={progress.activeTheme} selected={null} lastMove={move ?? null}
@@ -30,7 +32,7 @@ export function SolutionLine({ puzzle, progress }: { puzzle: Puzzle; progress: P
         onClick={() => setIndex(index - 1)}><ChevronLeft/></button>
       <div aria-live="polite">
         <small>{t("Variante", "Line")} · {index}/{frames.length}</small>
-        <b>{move ? <>{pieceLabel(move.piece, move.color, lang)} {move.from} {move.captured ? "×" : "→"} {move.to}
+        <b>{move ? <>{moveLabel} {move.from} {move.captured ? "×" : "→"} {move.to}
           {move.san.endsWith("#") ? t(" · Matto", " · Mate") : move.san.endsWith("+") ? t(" · Scacco", " · Check") : ""}</> :
           t("Posizione iniziale", "Starting position")}</b>
       </div>

@@ -34,6 +34,8 @@ type ChessBoardProps = {
   lastMove: Move | null;
   hint?: Partial<Move> | null;
   lessonArrows?: Move[];
+  references?: string[];
+  focusedReference?: string | null;
   shake?: boolean;
   flash?: boolean;
   locked?: boolean;
@@ -61,7 +63,7 @@ function Guide({ from, to, side, kind }: Move & { side: Color; kind?:"move"|"eff
 }
 
 export function ChessBoard({
-  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, shake, flash, locked, onSquare,
+  language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, shake, flash, locked, onSquare,
 }: ChessBoardProps) {
   const drag = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
@@ -195,6 +197,7 @@ export function ChessBoard({
         const active = selected === square;
         const target = targets?.has(square);
         const guided = hint?.from === square || hint?.to === square;
+        const referenced = references?.includes(square);
         const rook = castle && square===rookFile+lastMove.to[1];
         const moved = lastMove?.to === square || rook;
         const startCol = rook ? point((rookFile==="f"?"h":"a")+square[1],orientation)[0] : x0;
@@ -205,6 +208,7 @@ export function ChessBoard({
         return (
           <button type="button" key={square} data-square={square}
             disabled={locked} data-legal={target || undefined}
+            data-reference={referenced ? focusedReference===square ? "focus" : "true" : undefined}
             onContextMenu={event => event.preventDefault()}
             onPointerDown={event => startDrag(event, square)}
             onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
