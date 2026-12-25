@@ -232,7 +232,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .study-meter :is(b,strong) { white-space:nowrap; }
 .study-meter .track { height:10px; background:#d9e6ef; }
 .study-board { width:min(100%,max(260px,100dvh - 325px),800px); align-self:center; }
-.study-board > [role=group] { max-width:none; border-radius:0; border-width:0; box-shadow:0 4px #20395722; }
+.study-board [role=group] { max-width:none; border-radius:0; border-width:0; box-shadow:0 4px #20395722; }
 .study-coach { display:flex; flex-direction:column; width:min(100%,660px); gap:8px; padding:14px 14px 6px; }
 .study-coach > div:first-child { padding:12px 14px; border-radius:18px; background:white; border:1px solid #dfeaf2; }
 .study-coach strong { font:620 19px/1.2 var(--display); }
@@ -340,3 +340,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .chapter-body[data-open="true"] { grid-template-rows:1fr; }
 .chapter-body > div { min-height:0; overflow:hidden; }
 @media(max-width:580px) { .top .wallet button:nth-child(-n+2) { min-width:44px; } }
+
+.modal:has(.study) > h2 {padding-inline:50px;}
+.study-board > div {max-width:none;}
+@media(max-width:500px) { .top .identity .brand {min-height:44px;} .top .wallet {padding-bottom:2px;} .game .rating {max-width:100%;white-space:normal;} .journey-legend {font-size:13px;} }

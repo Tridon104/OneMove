@@ -10,7 +10,7 @@ import { ShareChallenge } from "./share-challenge";
 import { PicoCup } from "./pico-cup";
 import { Friends } from "./friends";
 import { DailyReview } from "./daily-review";
-import { Chapters } from "./chapters";
+import { Chapters,type ChapterSelection } from "./chapters";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
@@ -42,7 +42,12 @@ function readView() {
   const screen: Screen = section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
   const day = params.get("day") ?? "";
-  return {screen,panel,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day && day <= todayKey() ? day : ""};
+  const band=params.get("band")??undefined;
+  const lesson=params.get("lesson")??undefined;
+  const unitText=params.get("unit");
+  const unit=unitText!==null&&/^-?\d+$/.test(unitText)?Math.min(99,Math.max(-1,Number(unitText))):0;
+  const chapter:ChapterSelection={band,lesson,unit};
+  return {screen,panel,chapter,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day && day <= todayKey() ? day : ""};
 }
 
 function subscribeDay(refresh: () => void) {
@@ -180,6 +185,7 @@ export function OneMoveApp() {
     const params=new URLSearchParams(window.location.search);
     const view=params.get("view");
     const resume = loadProgress().resume;
+    if(view==="play"&&params.has("mode")&&resume?.run.mode!==params.get("mode"))return;
     if(view && view!=="play" && !(view==="archive" && params.get("playing")==="1" && resume?.archiveDay===params.get("day")))return;
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
   });
@@ -191,7 +197,10 @@ export function OneMoveApp() {
   const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
   const [archiveDate,setArchiveDate] = useState(()=>saved?.archiveDay ?? readView().day);
   const [archiveGame,setArchiveGame] = useState(!!saved?.archiveDay);
-  const [requestedMode,setRequestedMode] = useState(()=>typeof window!=="undefined"&&new URLSearchParams(location.search).get("mode")==="rush"?"rush":"daily");
+  const [chapterSelection,setChapterSelection] = useState<ChapterSelection>(()=>readView().chapter);
+  const [cupPlaying,setCupPlaying] = useState(false);
+  const [cupInterrupted,setCupInterrupted] = useState(()=>typeof window!=="undefined"&&new URLSearchParams(location.search).get("view")==="cup"&&new URLSearchParams(location.search).get("playing")==="1");
+  const [requestedMode,setRequestedMode] = useState<Run["mode"]>(()=>{const mode=typeof window!=="undefined"?new URLSearchParams(location.search).get("mode"):null;return mode==="rush"||mode==="training"?mode:"daily";});
   const routeReady = useRef(false);
   const restoring = useRef(false);
   const currentUrl = useRef("");
@@ -215,6 +224,7 @@ export function OneMoveApp() {
   }, [game]);
 
   function dismiss() {
+    if(panel==="chapters")setChapterSelection({});
     if(panel==="archive"){setArchiveDate("");setArchiveGame(false);}
     if (invite) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     setInvite(null);
@@ -234,15 +244,16 @@ export function OneMoveApp() {
   function navigate(to: Screen) {
     setArchiveGame(false);
     setArchiveDate("");
+    setCupPlaying(false);setCupInterrupted(false);
     if (to === "collection") measure("collection");
     setScreen(to);
     setGame(null);
     dismiss();
-    window.scrollTo(0, 0);
+
   }
 
   function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null, isReview = false, archiveDay = "") {
-    setRequestedMode(mode==="rush"?"rush":"daily");
+    setRequestedMode(mode);
     setReview(isReview);
     setOpponent(target);
     const draft = loadProgress();
@@ -333,22 +344,31 @@ export function OneMoveApp() {
   }
 
   useEffect(() => {
-    if (!date || raw === "__server__") return;
+    useEffect(()=>{
+    if(!date||raw==="__server__"||game||cupPlaying)return;
+    const key="one-move-page-scroll:"+screen;
+    try{window.scrollTo(0,Number(sessionStorage.getItem(key)||0));}catch{}
+    const save=()=>{try{sessionStorage.setItem(key,String(window.scrollY));}catch{}};
+    window.addEventListener("scroll",save,{passive:true});window.addEventListener("pagehide",save);
+    return()=>{window.removeEventListener("scroll",save);window.removeEventListener("pagehide",save);};
+  },[screen,date,game,cupPlaying,raw==="__server__"]);
+  if (!date || raw === "__server__") return;
     const params = new URLSearchParams(location.search);
     const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
     if (view === "home") params.delete("view"); else params.set("view",view);
     if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
     if (view === "archive" && archiveDate) params.set("day",archiveDate); else params.delete("day");
-    if (archiveGame && game) params.set("playing","1"); else params.delete("playing");
+    if (archiveGame && game || cupPlaying) params.set("playing","1"); else params.delete("playing");
+    if(view==="chapters"){if(chapterSelection.band)params.set("band",chapterSelection.band);else params.delete("band");if(chapterSelection.lesson)params.set("lesson",chapterSelection.lesson);else params.delete("lesson");if(chapterSelection.band)params.set("unit",String(chapterSelection.unit??0));else params.delete("unit");}else{params.delete("band");params.delete("lesson");params.delete("unit");}
     if(view==="play") params.set("mode",game?.mode??requestedMode); else params.delete("mode");
     const query = params.toString();
     const href = location.pathname + (query ? "?" + query : "") + location.hash;
-    if (restoring.current) { restoring.current = false; currentUrl.current = href; }
+    if (restoring.current) { restoring.current = false; if(href!==location.pathname+location.search+location.hash)history.replaceState({oneMove:true},"",href); currentUrl.current = href; }
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
     const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "OneMove · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
-  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode]);
+  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying]);
   useEffect(()=>{
     function back() {
       if (incoming()) return;
@@ -358,7 +378,9 @@ export function OneMoveApp() {
         return;
       }
       const next = readView();
-      setRequestedMode(new URLSearchParams(location.search).get("mode")==="rush"?"rush":"daily");
+      const mode=new URLSearchParams(location.search).get("mode");
+      setRequestedMode(mode==="rush"||mode==="training"?mode:"daily");
+      setChapterSelection(next.chapter);setCupPlaying(false);
       restoring.current=true;
       setGame(null); setInvite(null); setArchiveGame(false); setArchiveDate(next.day);
       setScreen(next.screen); setPanel(next.panel);
@@ -373,6 +395,7 @@ export function OneMoveApp() {
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
+  const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>OneMove</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
   const titles = {
@@ -387,7 +410,7 @@ export function OneMoveApp() {
     result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
-    {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} today={date}
+    {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
     {header}
@@ -405,10 +428,10 @@ export function OneMoveApp() {
           </div>
           <Cabinet date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
-    </main><footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>OneMove</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>{bottomNav}</>}
-    {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")}/>}
+    </main>{footer}{bottomNav}</>}
+    {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")} selection={chapterSelection} select={setChapterSelection}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
-    {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} closeLabel={t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} scrollKey={"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} closeLabel={t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
@@ -426,7 +449,7 @@ export function OneMoveApp() {
       </>}
       {panel === "archive" && <Archive progress={progress} date={date} day={archiveDate} select={setArchiveDate} play={(key,puzzles)=>key===date?start("daily",puzzles):start("training",puzzles,null,false,key)}/>}
       {panel === "basics" && <Basics progress={progress} finish={()=>setPanel(null)} chapters={()=>setPanel("chapters")}/>}
-      {panel === "play" && <><p>{requestedMode==="rush"?t("Tre vite, tanti puzzle. Inizia una nuova partita Rush.","Three lives, many puzzles. Start a new Rush run."):t("La sfida del giorno contiene cinque puzzle. Inizia o riprendi dal prossimo quesito.","Daily Five has five puzzles. Start or resume from your next puzzle.")}</p><button className="action" onClick={requestedMode==="rush"?rush:()=>start("daily",dailyPuzzles(date))}>{requestedMode==="rush"?t("Gioca Rush","Play Rush"):t("Gioca la sfida di oggi","Play today's challenge")}</button></>}
+      {panel === "play" && <><p>{requestedMode==="training"?t("Scegli un allenamento. Il link non contiene i dati privati della partita originale.","Choose a training session. The link does not include private data from the original run."):requestedMode==="rush"?t("Tre vite, tanti puzzle. Inizia una nuova partita Rush.","Three lives, many puzzles. Start a new Rush run."):t("La sfida del giorno contiene cinque puzzle. Inizia o riprendi dal prossimo quesito.","Daily Five has five puzzles. Start or resume from your next puzzle.")}</p><button className="action" onClick={requestedMode==="training"?()=>setPanel("training"):requestedMode==="rush"?rush:()=>start("daily",dailyPuzzles(date))}>{requestedMode==="training"?t("Scegli allenamento","Choose training"):requestedMode==="rush"?t("Gioca Rush","Play Rush"):t("Gioca la sfida di oggi","Play today's challenge")}</button></>}
       {panel==="xp" && <>
         <p>{t("Gli XP sono punti esperienza: risolvendo puzzle e completando missioni o aprendo forzieri sali di livello. Gli aiuti riducono soltanto i bonus, non sottraggono XP già ottenuti.","XP are experience points: solve puzzles, complete quests and open chests to level up. Hints only reduce bonuses, never earned XP.")}</p>
         <h3>{progress.xp} XP · {localName(rankForXp(progress.xp).title,language)}</h3>

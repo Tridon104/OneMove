@@ -187,3 +187,5 @@
 .loading-spin { animation:refresh-spin .8s linear infinite; }
 @keyframes refresh-spin { to { transform:rotate(360deg); } }
 .ranking-updated { font-size:13px; color:#38536a; min-height:18px; }
+
+.cup-examples {background:#fff3ce;color:#67460a;border:1px solid #d6aa49;border-radius:12px;padding:10px;font-size:14px;font-weight:900;text-align:center;}

@@ -28,6 +28,9 @@ type Props = {
   opponent: Invite | null;
   header: ReactNode;
   bottomNav: ReactNode;
+  footer: ReactNode;
+  onPlaying:(playing:boolean)=>void;
+  interrupted:boolean;
   practice: (puzzles: Puzzle[]) => void;
   clear: () => void;
 };
@@ -139,7 +142,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
   </section>;
 }
 
-export function PicoCup({ progress, today, opponent, header, bottomNav, practice, clear }: Props) {
+export function PicoCup({ progress, today, opponent, header, bottomNav, footer, onPlaying, interrupted, practice, clear }: Props) {
   const [game, setGame] = useState<CupStart | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [table, setTable] = useState<CupTable | undefined | null>();
@@ -195,6 +198,7 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, practice
       firstStart();
       measure("cup");
       setGame({ ...round, target: opponent?.round ?? best, friend: !!opponent });
+      onPlaying(true);
       setFinish(null);
       window.scrollTo(0, 0);
     } catch (reason) {
@@ -220,12 +224,12 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, practice
     if (rewards) saveProgress(draft);
     playSound(rewards?.badges.length ? "rank" : round.hits >= 4 ? "win" : "select", draft.muted);
     setFinish({ start: game, round, moves, posted, rewards });
-    setGame(null);
+    setGame(null);onPlaying(false);
     window.scrollTo(0, 0);
   }
 
   function lobby() {
-    setGame(null);
+    setGame(null);onPlaying(false);
     setFinish(null);
     setError("");
     clear();
@@ -262,6 +266,7 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, practice
                 <div><small>{t("Batti il tuo amico", "Beat your friend")}</small>
                   <strong>{rated ? cupPoints(opponent.round.marks) + t(" pt"," pts") : opponent.round.hits + "/8"} · {clock(opponent.round.ms)}</strong></div>
               </div>}
+              {interrupted && table?.played && <p role="status">{t("La Coppa ufficiale non può essere ripresa dopo una ricarica. Il tentativo di oggi è già stato utilizzato.","Ranked Cup cannot resume after a reload. Today’s attempt has already been used.")}</p>}
               {archive && <p>{t("Questa Coppa è terminata.", "This Cup has ended.")}</p>}
               {best && !opponent && <div className="cup-personal">
                 <b>{t("Il tuo record di oggi","Your best today")}</b>
@@ -291,6 +296,6 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, practice
         <WeeklyGoal date={today} progress={progress}/>
       </div>
       <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
-    </main>{bottomNav}
+    </main>{footer}{bottomNav}
   </>;
 }

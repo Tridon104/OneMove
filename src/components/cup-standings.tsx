@@ -50,7 +50,7 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
   return <section className="panel standings" id="cup-rankings" tabIndex={-1} aria-labelledby="cup-ranking-label">
     <div className="cup-section-title">
       <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
-      <button className="icon-btn" disabled={pending} onClick={refresh} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18} className={pending?"loading-spin":""}/></button>
+      <button className="icon-btn" disabled={pending} onClick={refresh} title={t("Aggiorna classifica","Refresh rankings")} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18} className={pending?"loading-spin":""}/></button>
     </div>
     <div className="options sliding-tabs">
       <button aria-pressed={period === "today"} onClick={() => setPeriod("today")}>{t("Oggi","Today")}</button>
@@ -68,7 +68,7 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
       period === "friends" ? t("Il tuo gruppo privato da lunedì.", "Your private group since Monday.") :
       t("Punti ufficiali da lunedì. A parità vince il tempo migliore.", "Ranked points since Monday. Fastest total time wins ties.")}</p>
     {board && rows?.length ? <>
-      {examples ? <div className="cup-examples">{t("Classifica di esempio · Giocatori fittizi", "Sample rankings · Fictional players")}</div> :
+      {examples ? <div className="cup-examples">{t("DATI DI ESEMPIO · Giocatori fittizi", "SAMPLE DATA · Fictional players")}</div> :
       <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>}
       <CupRows rows={rows} language={language} period={period} rated={rated}/>
     </> : <div className="cup-empty" role="status">

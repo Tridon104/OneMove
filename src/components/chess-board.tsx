@@ -186,6 +186,8 @@ export function ChessBoard({
   }
 
   return (
+    <div className={styles.frame}>
+    <div className={styles.rankRail} aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>{flipped?i+1:8-i}</span>)}</div>
     <div role="group" aria-label={t(`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}`, `Board, you play ${flipped ? "Black" : "White"}`)}
       className={[styles.board, shake && styles.shake, flash && styles.win].filter(Boolean).join(" ")}
       style={{ "--light": theme.light, "--dark": theme.dark, "--rim": theme.rim } as CSSProperties}>
@@ -227,8 +229,6 @@ export function ChessBoard({
               guided && styles.guided, (moved || lastMove?.from === square) && styles.last,
               piece?.type === "k" && piece.color === check && styles.check,
               piece?.color === orientation && styles.own].filter(Boolean).join(" ")}>
-            {col === 0 && <span className={styles.rank}>{rank}</span>}
-            {row === 7 && <span className={styles.file}>{file}</span>}
             {target && <span className={piece ? styles.capture : styles.dot} />}
             {piece && active && <span className={styles.ghost}><ChessPiece type={piece.type} color={piece.color} /></span>}
             {piece && (
@@ -246,6 +246,8 @@ export function ChessBoard({
       })}
       {hint?.from && hint.to && <Guide key={hint.from+hint.to} from={hint.from} to={hint.to} side={orientation} kind={lessonArrows?"move":undefined} />}
       {lessonArrows?.map(({from,to})=><Guide key={"effect"+from+to} from={from} to={to} side={orientation} kind="effect"/>)}
+    </div>
+    <div className={styles.fileRail} aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>{files[flipped?7-i:i]}</span>)}</div>
     </div>
   );
 }
