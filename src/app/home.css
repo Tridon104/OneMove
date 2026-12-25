@@ -254,3 +254,13 @@
 .save-match { display:flex; align-items:center; justify-content:center; gap:7px; grid-column:1/-1;
   min-height:40px; margin-block:-4px; font-size:15px; font-weight:890; color:var(--secondary-ink); }
 .challenge-share > small { grid-column:1/-1; }
+
+.section-label { font-size:19px !important; color:#38536a; margin:18px 0 8px; }
+.dashboard aside .section-label { margin:0; }
+.journey-legend { padding:0 12px 10px; text-align:center; font-size:12px; color:#38536a; }
+.wallet .language-flag span { font-size:12px; font-weight:900; }
+.wallet .language-flag svg { display:none; }
+.archive-detail { padding:14px; }
+.streak-calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+.streak-calendar span { background:#edf2f6; padding:8px 2px; text-align:center; border-radius:8px; font-size:13px; }
+.streak-calendar [data-done="true"] { background:#c5f1df; color:#075d48; }

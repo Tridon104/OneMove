@@ -137,11 +137,12 @@ export function getServerProgressSnapshot() {
 }
 
 export function parseProgress(raw: string): Progress {
-  if (!raw) return defaultProgress();
+  const browserLanguage: Language = typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("it") ? "it" : "en";
+  if (!raw) return {...defaultProgress(),language:browserLanguage};
   try {
     const saved = JSON.parse(raw);
     // Previous builds wrote Italian on every save, even without a language choice.
-    const language = saved?.languageChosen && saved.language === "it" ? "it" : "en";
+    const language: Language = saved?.languageChosen ? saved.language === "it" ? "it" : "en" : browserLanguage;
     return unlockLevels({ ...defaultProgress(), ...saved, language });
   } catch {
     return defaultProgress();

@@ -21,6 +21,7 @@ import { playSound } from "@/lib/sound";
 
 type Props = {
   initial: Run;
+  archiveDate?: string;
   progress: Progress;
   onLeave: () => void;
   onFinish: (result: Run) => void;
@@ -36,7 +37,7 @@ type Feedback = {
   level?: string;
 };
 
-export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
+export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }: Props) {
   const [run, setRun] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [hint, setHint] = useState(0);
@@ -51,7 +52,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
   const side = sideToMove(puzzle);
   const color = side === "w" ? t("Bianco", "White") : t("Nero", "Black");
   const rush = mode === "rush";
-  const title = rush ? "Rush" : mode === "daily" ? t("Sfida del giorno", "Daily Five") : t("Allenamento", "Training");
+  const title = archiveDate ? t("Archivio","Archive")+" · "+new Date(archiveDate+"T00:00:00Z").toLocaleDateString(lang,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}) : rush ? "Rush" : mode === "daily" ? t("Sfida del giorno", "Daily Five") : t("Allenamento", "Training");
   const won = feedback?.kind === "correct";
   const lost = feedback?.kind === "miss";
   // Rush has already recorded the miss and saved the next board. Replays are practice only.

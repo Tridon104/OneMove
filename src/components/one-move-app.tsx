@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Languages, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, Home, dayLabel, type Screen } from "./home";
@@ -21,9 +21,9 @@ import { Icon } from "./art/icon";
 import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
 import { getProgressSnapshot, getServerProgressSnapshot, loadProgress,
-  parseProgress, saveProgress, subscribeProgress, type Progress } from "@/lib/progress";
+  parseProgress, saveProgress, seasonDays, subscribeProgress, type Progress } from "@/lib/progress";
 import { smartCourse, accuracy, ratedPractice } from "@/lib/training";
-import { rankForXp } from "@/lib/rewards";
+import { nextRank, rankForXp } from "@/lib/rewards";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, recoverDaily, startRun, type Run } from "@/lib/session";
 import { PUZZLES } from "@/lib/puzzles";
@@ -31,7 +31,17 @@ import { measure, consent, firstStart, visit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 
-type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | null;
+type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | null;
+
+const publicPanels = ["chapters","archive","training","settings","xp","streak","trophy","info"] as const;
+function readView() {
+  const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  const view = params.get("view");
+  const screen: Screen = view === "cup" || view === "friends" || view === "collection" ? view : view === "profile" ? "awards" : "home";
+  const panel = publicPanels.find(p => p === view) ?? null;
+  const day = params.get("day") ?? "";
+  return {screen,panel,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && day <= todayKey() ? day : ""};
+}
 
 function subscribeDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 30000);
@@ -134,7 +144,7 @@ export function OneMoveApp() {
   const language = progress.language;
   const t = labels(language);
   const [saved] = useState(() => {
-    if (typeof window === "undefined" || incoming()) return;
+    if (typeof window === "undefined" || incoming() || new URLSearchParams(window.location.search).has("view")) return;
     const resume = loadProgress().resume;
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
   });
@@ -143,10 +153,16 @@ export function OneMoveApp() {
   const [chestDate, setChestDate] = useState("");
   const [note, setNote] = useState("");
   const [invite, setInvite] = useState<Invite | null>(incoming);
-  const [screen, setScreen] = useState<Screen>(invite?.kind === "cup" ? "cup" : "home");
+  const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
+  const [archiveDate,setArchiveDate] = useState(()=>readView().day);
+  const [archiveGame,setArchiveGame] = useState(false);
+  const [archiveFilter,setArchiveFilter] = useState<"all"|"done"|"todo">("all");
+  const routeReady = useRef(false);
+  const restoring = useRef(false);
+  const currentUrl = useRef("");
   const [review, setReview] = useState(saved?.review ?? false);
   const [opponent, setOpponent] = useState<Invite | null>(saved?.target ?? null);
-  const [panel, setPanel] = useState<Panel>(invite?.kind === "daily" ? "invite" : null);
+  const [panel, setPanel] = useState<Panel>(()=>invite?.kind === "daily" ? "invite" : readView().panel);
   useEffect(() => {
     function receive() {
       const match = incoming();
@@ -180,6 +196,8 @@ export function OneMoveApp() {
   }, [note]);
 
   function navigate(to: Screen) {
+    setArchiveGame(false);
+    setArchiveDate("");
     if (to === "collection") measure("collection");
     setScreen(to);
     setGame(null);
@@ -187,13 +205,13 @@ export function OneMoveApp() {
     window.scrollTo(0, 0);
   }
 
-  function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null, isReview = false) {
+  function start(mode: Run["mode"], puzzles: Run["puzzles"], target: Invite | null = null, isReview = false, archiveDay = "") {
     setReview(isReview);
     setOpponent(target);
     const draft = loadProgress();
     if (mode === "daily" && draft.daily[date])
       puzzles = dailyPuzzles(date, draft.daily[date].course ?? 1);
-    const run = startRun(mode, puzzles, draft, date);
+    const run = startRun(mode, puzzles, draft, archiveDay || date);
     if (mode === "daily" && !run.index && !draft.daily[date]) {
       draft.daily[date] = {course:3,marks:[],completed:false,chestOpened:false,started:run.started};
     }
@@ -206,6 +224,7 @@ export function OneMoveApp() {
     else delete draft.resume;
     saveProgress(draft);
     navigate("home");
+    if (archiveDay) { setArchiveDate(archiveDay); setArchiveGame(true); }
     setNote("");
     if (run.index >= puzzles.length) {
       showResult(run,target);
@@ -221,7 +240,9 @@ export function OneMoveApp() {
       draft.duels = [duel, ...draft.duels.filter(d=>JSON.stringify(d)!==JSON.stringify(duel))].slice(0,30);
       saveProgress(draft);
     }
+    const past = archiveGame;
     navigate("home");
+    if (past) { setArchiveGame(true); setArchiveDate(run.date); }
     setResult(run);
     setPanel("result");
   }
@@ -265,46 +286,49 @@ export function OneMoveApp() {
 
   function leave() {
     saveSettings({resume:undefined});
+    if (archiveGame) { setGame(null); setArchiveGame(false); setPanel("archive"); return; }
     navigate(review ? "cup" : "home");
   }
 
-  const nested = !!game || !!panel || screen !== "home";
   useEffect(() => {
-    if (!nested) {
-      if (history.state?.oneMove) history.back();
-      return;
-    }
-    if (!history.state?.oneMove) {
-      const current = location.href;
-      if (incoming()) history.replaceState(null,"",location.pathname + location.search);
-      history.pushState({oneMove:true}, "", current);
-    }
+    if (!date || raw === "__server__") return;
+    const params = new URLSearchParams(location.search);
+    const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
+    if (view === "home") params.delete("view"); else params.set("view",view);
+    if (view === "archive" && archiveDate) params.set("day",archiveDate); else params.delete("day");
+    const query = params.toString();
+    const href = location.pathname + (query ? "?" + query : "") + location.hash;
+    if (restoring.current) { restoring.current = false; currentUrl.current = href; }
+    else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
+    else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
+    const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),play:t("Sfida","Play")};
+    document.title = "OneMove · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
+  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t]);
+  useEffect(()=>{
     function back() {
       if (incoming()) return;
-      if (document.querySelector(".cup-arena, .game")) {
-        history.pushState({oneMove:true},"",location.href);
-        const button = document.querySelector<HTMLButtonElement>(".modal-x, .game-bar button");
-        button?.click();
-      } else if (panel) {
-        setPanel(null);
-        setInvite(null);
-        if (screen !== "home") history.pushState({oneMove:true},"",location.href);
-      } else {
-        setScreen("home");
-        setInvite(null);
+      if (game || document.querySelector(".cup-arena")) {
+        history.pushState({oneMove:true},"",currentUrl.current || location.href);
+        document.querySelector<HTMLButtonElement>(".game-bar button")?.click();
+        return;
       }
+      const next = readView();
+      restoring.current=true;
+      setGame(null); setInvite(null); setArchiveGame(false); setArchiveDate(next.day);
+      setScreen(next.screen); setPanel(next.panel);
     }
     window.addEventListener("popstate",back);
-    return () => window.removeEventListener("popstate",back);
-  },[nested,panel,screen]);
+    return ()=>window.removeEventListener("popstate",back);
+  },[game]);
 
   if (!date || raw === "__server__") return <main className="arena"><p className="brand">One<span>Move</span></p></main>;
-  if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} />;
+  if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? game.date : undefined} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
-  const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} />;
+  const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const toCup = () => navigate("cup");
   const titles = {
+    xp:"XP", streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),
     lessons: t("Le tue lezioni","Your lessons"),
     chapters: t("Capitoli","Chapters"),
     archive: t("Archivio sfide", "Daily archive"),
@@ -322,7 +346,7 @@ export function OneMoveApp() {
     <main className="wrap content" key={screen}>
       {screen === "home" ?
         <Home tutorial={() => start("training",[PUZZLES.find(p=>p.id === "h002")!])} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
-          archive={() => setPanel("archive")} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => navigate("awards")} chest={chest}/> :
+          archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}
@@ -353,15 +377,41 @@ export function OneMoveApp() {
         <button className="plain-btn" onClick={dismiss}>{t("Torna alla home", "Go home")}</button>
       </>}
       {panel === "archive" && <>
-        <p>{t("Ultimi 30 giorni · Allenati senza cambiare la serie di oggi.", "Last 30 days · Practise without changing today’s streak.")}</p>
-        {Array.from({length:30}, (_, i) => {
-          const key = new Date(Date.parse(date) - (i+1)*86400000).toISOString().slice(0,10);
+        <p>{t("Ultimi 30 giorni · Allenati senza cambiare la serie di oggi.","Last 30 days · Practise without changing today’s streak.")}</p>
+        <label>{t("Vai a una data","Jump to a date")} <input type="date" value={archiveDate} max={date}
+          min={new Date(Date.parse(date)-30*86400000).toISOString().slice(0,10)} onChange={e=>setArchiveDate(e.target.value)}/></label>
+        <div className="options">{(["all","done","todo"] as const).map((filter,i)=><button key={filter} aria-pressed={archiveFilter===filter} onClick={()=>setArchiveFilter(filter)}>{[t("Tutti","All"),t("Fatti","Done"),t("Da fare","To do")][i]}</button>)}</div>
+        {archiveDate && <div className="panel archive-detail">
+          <h3>{new Date(archiveDate+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</h3>
+          <p>{t("5 puzzle · difficoltà crescente · tattica mista","5 puzzles · increasing difficulty · mixed tactics")}</p>
+          <button className="action" onClick={()=>archiveDate===date?start("daily",dailyPuzzles(date)):start("training",dailyPuzzles(archiveDate,progress.daily[archiveDate]?.course??3),null,false,archiveDate)}>{t("Gioca","Play")}</button>
+          <button className="plain-btn" onClick={()=>setArchiveDate("")}>{t("Tutte le date","All dates")}</button>
+        </div>}
+        {Array.from({length:31}, (_, i) => {
+          const key = new Date(Date.parse(date) - i*86400000).toISOString().slice(0,10);
           const past = progress.daily[key];
-          return <button key={key} className="action light choice" onClick={() => start("training", dailyPuzzles(key))}>
-            {dayLabel(key,language)} {past?.completed && " · " + past.marks.filter(m => m === "first").length + "/5"}<ChevronRight/>
+          if (archiveFilter==="done"&&!past?.completed || archiveFilter==="todo"&&past?.completed || archiveDate && key!==archiveDate) return null;
+          return <button key={key} className="action light choice" onClick={()=>setArchiveDate(key)}>
+            <span>{i===0?t("Oggi","Today")+" · ":""}{new Date(key+"T00:00:00Z").toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}<small> · {past?.completed?t("Completata","Done"):past?.marks.length?t("In corso","In progress"):t("Da fare","To do")}</small></span><ChevronRight/>
           </button>;
         })}
       </>}
+      {panel==="xp" && <>
+        <p>{t("Gli XP sono punti esperienza: risolvendo puzzle e completando missioni o aprendo forzieri sali di livello. Gli aiuti riducono soltanto i bonus, non sottraggono XP già ottenuti.","XP are experience points: solve puzzles, complete quests and open chests to level up. Hints only reduce bonuses, never earned XP.")}</p>
+        <h3>{progress.xp} XP · {localName(rankForXp(progress.xp).title,language)}</h3>
+        <p>{nextRank(progress.xp)?(nextRank(progress.xp)!.minXp-progress.xp)+" XP · "+localName(nextRank(progress.xp)!.title,language):t("Livello massimo","Max level")}</p>
+      </>}
+      {panel==="streak" && <>
+        <h3>{progress.streak} {t("giorni di serie","day streak")} · {t("Record","Best")} {progress.bestStreak}</h3>
+        <p>{t("Completa tutti i cinque puzzle ogni giorno per continuare la serie. Il salva serie protegge un giorno saltato; si ricarica ogni 7 giorni di serie.","Complete all five daily puzzles to continue your streak. A freeze protects one missed day and recharges every seven streak days.")}</p>
+        <div className="streak-calendar">{Array.from({length:28},(_,i)=>{const key=new Date(Date.parse(date)-(27-i)*86400000).toISOString().slice(0,10);return <span key={key} data-done={!!progress.daily[key]?.completed} title={key} aria-label={key+" · "+(progress.daily[key]?.completed?t("Completato","Done"):t("Non completato","Not done"))}>{Number(key.slice(-2))}{progress.daily[key]?.completed?" ✓":""}</span>})}</div>
+      </>}
+      {panel==="trophy" && <>
+        <p>{t("Completa cinque sfide del giorno nello stesso mese per raggiungere il traguardo.","Complete five Daily Fives in the same month to reach the goal.")}</p>
+        <h3>{Math.min(5,seasonDays(progress,date))}/5</h3><div className="track"><span style={{width:Math.min(100,seasonDays(progress,date)*20)+"%"}}/></div>
+        <p>{t("Scadenza","Deadline")}: {new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</p>
+      </>}
+      {panel==="info" && <><p>{t("OneMove · cinque puzzle di scacchi al giorno, senza account.","OneMove · five chess puzzles a day, no account.")}</p><p>{t("I progressi sono salvati nel browser. La Coppa invia al server il nome pubblico, le mosse e i risultati; i gruppi usano un codice di invito. Le classifiche di esempio sono contrassegnate.","Progress is stored in your browser. The Cup sends your public name, moves and results to the server; groups use an invitation code. Sample rankings are labeled.")}</p><p>{t("Contatti e documenti legali definitivi non ancora pubblicati.","Final legal documents and contact details are not yet published.")}</p></>}
       {panel === "settings" && <Settings progress={progress} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
@@ -395,7 +445,7 @@ export function OneMoveApp() {
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&
             <button className="action" onClick={()=>start("daily",dailyPuzzles(date))}>{t("Vai alla sfida","Play Daily Five")}</button>}
-          {review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
+          {archiveGame ? <button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button> : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
         <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>

@@ -25,7 +25,7 @@ function LanguageFlag({ language }: { language: Language }) {
   return (
     <button className="language-flag" aria-label={label} title={label} lang={italian ? "it" : "en"}
       onClick={() => saveProgress({ ...loadProgress(), language: italian ? "it" : "en", languageChosen: true })}>
-      <svg viewBox="0 0 36 24" aria-hidden="true">
+      <span aria-hidden="true">{language.toUpperCase()}</span><svg viewBox="0 0 36 24" aria-hidden="true">
         {italian ? <>
           <path fill="#fff" d="M0 0h36v24H0z"/>
           <path fill="#00966b" d="M0 0h12v24H0z"/>
@@ -42,9 +42,9 @@ function LanguageFlag({ language }: { language: Language }) {
   );
 }
 
-export function Header({ progress, screen, navigate, settings, online }: {
+export function Header({ progress, screen, navigate, settings, online, xp, streak }: {
   online?: number;
-  progress: Progress; screen: Screen; navigate: Navigate; settings: () => void;
+  progress: Progress; screen: Screen; navigate: Navigate; settings: () => void; xp:()=>void; streak:()=>void;
 }) {
   const t = labels(progress.language);
   const links = [
@@ -71,8 +71,8 @@ export function Header({ progress, screen, navigate, settings, online }: {
             </button>)}
         </nav>
         <div className="wallet">
-          <button onClick={() => navigate("awards")} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
-          <button onClick={() => navigate("awards")}><Icon name="gem" />{progress.xp}<span>XP</span></button>
+          <button onClick={streak} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
+          <button onClick={xp} aria-label={t("Dettaglio XP","XP details")}><Icon name="gem" />{progress.xp}<span>XP</span></button>
           <LanguageFlag language={progress.language} />
           <button className="icon-btn" onClick={settings} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
         </div>
@@ -164,10 +164,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   tutorial: () => void; progress: Progress; date: string; daily: () => void; rush: () => void;
-  archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; claim: (mission: Mission) => void;
+  archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim }: Props) {
+export function Home({ tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -202,7 +202,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
               <button className="action start" onClick={ready ? chest : daily}>
                 {ready ? <Chest /> : <Play fill="currentColor" />}
                 {ready ? t("Apri il forziere", "Open chest") : done ? t("Risultati", "Results") :
-                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : t("Gioca ora", "Play now")}
+                 steps.length===5 ? t("Lezioni","Lessons") : steps.length ? t("Riprendi", "Resume") + " · " + steps.length + "/5" : t("Gioca la sfida di oggi", "Play today’s challenge")}
               </button>
             </div>
           </div>
@@ -214,10 +214,12 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
+          {steps.length>0 && <p className="journey-legend">✓ {t("Risolto","Solved")} · {t("Libro: da ripassare","Book: review")} · {t("Cerchio verde: corrente","Green ring: current")}</p>}
         </section>
-        {!progress.seenTutorial && !progress.solves && <button className="learn" onClick={tutorial}>
-          <Icon name="star"/>{t("Prima volta? Prova una mossa con Pico","New here? Try one move with Pico")}<ChevronRight size={18}/>
-        </button>}
+        <button className="learn" onClick={tutorial}>
+          <Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/>
+        </button>
+        <h2 className="section-label">{t("Altri modi di giocare","More ways to play")}</h2>
         <button className="cup-entry" onClick={cup}>
           <CupArt/>
           <div>
@@ -243,6 +245,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
         <button className="archive" onClick={archive}><CalendarDays size={20}/>{t("Archivio sfide", "Daily archive")}<ChevronRight size={18}/></button>
       </div>
       <aside>
+        <h2 className="section-label">{t("I tuoi progressi","Your progress")}</h2>
         <Profile progress={progress} compact />
         <Missions progress={progress} date={date} claim={claim} />
         <button className="panel month-goal" onClick={profile}>
@@ -250,6 +253,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
             <small>{t("Completa 5 sfide del giorno","Complete 5 Daily Fives")}</small></span>
           <b>{Math.min(5,seasonDays(progress,date))}/5</b>
         </button>
+        <button className="plain-btn" onClick={info}>{t("Informazioni e regole","Information & rules")}</button>
       </aside>
     </div>
   );
