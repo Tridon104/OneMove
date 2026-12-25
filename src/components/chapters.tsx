@@ -139,9 +139,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
       {lesson.source && <a href={lesson.source} target="_blank" rel="noreferrer">{t("Approfondisci","Further reading")} ↗</a>}
     </section>
   </div>;
-  const interval = Math.max(1,((progress.lessonReviews?.[lesson.id]?.due ?? 0)-Date.parse(todayKey()))/86400000);
-  const reminder = interval===1 ? t("Ripasso domani nei Capitoli.","Review tomorrow in Chapters.") :
-    t(`Ripasso tra ${interval} giorni nei Capitoli.`,`Review in ${interval} days in Chapters.`);
+  const reminder = t("Puoi ripetere la lezione quando vuoi.", "You can replay this lesson anytime.");
   const memory = recall && !hint;
   const opponent = previous && pieceLabel(previous.piece,previous.color,progress.language);
   const opponentLabel = opponent && opponent.charAt(0).toUpperCase()+opponent.slice(1);
@@ -234,10 +232,6 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
   const list = band?.units.flatMap(u=>u.lessons)??[];
   const target = lesson ? list[list.indexOf(lesson)+1] : undefined;
   const [review,setReview] = useState(false);
-  const due = Object.entries(progress.lessonReviews??{}).filter(([,r])=>r.due<=Date.parse(todayKey()))
-    .sort((a,b)=>a[1].due-b[1].due);
-  const reviewBand = course.find(b=>b.units.some(u=>u.lessons.some(l=>l.id===due[0]?.[0])));
-  const reviewLesson = reviewBand?.units.flatMap(u=>u.lessons).find(l=>l.id===due[0]?.[0]);
   function complete(remembered:boolean) {
     const draft = loadProgress();
     if (!lesson) return;
@@ -272,12 +266,6 @@ export function Chapters({progress,close,training}:{progress:Progress;close:()=>
         </section>)}
       </div>
     </> : <>
-      {reviewLesson && reviewBand && <button className="action review-due" onClick={()=>{
-        setReview(true);
-        setBand(reviewBand);
-        setChapter(reviewBand.units.findIndex(u=>u.lessons.includes(reviewLesson)));
-        setLesson(reviewLesson);
-      }}><Brain/>{t("Ripassa a memoria","Recall practice")} · {t(...reviewLesson.title)}</button>}
       <p>{t("Scegli il tuo livello. Segui le mosse, rispondi a una domanda e riprova a memoria.","Choose a level. Follow the moves, answer a question and try again from memory.")}</p>
       <div className="ratings">
         {course.map((b,i)=>{

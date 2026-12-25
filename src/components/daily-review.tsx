@@ -5,7 +5,7 @@ import type { Square } from "chess.js";
 import type { Puzzle } from "@/lib/puzzles";
 import { ChessBoard } from "./chess-board";
 import { Modal } from "./modal";
-import { labels } from "@/lib/language";
+import { dailyDifficulty, labels } from "@/lib/language";
 import { coaching, explainMiss } from "@/lib/coach";
 import { isWinningMove, loadPuzzle, type MoveAttempt } from "@/lib/rules";
 import type { Run } from "@/lib/session";
@@ -26,7 +26,7 @@ export function DailyReview({run,progress,close,solve}:{
     <p>{t("Riparti dalle posizioni più difficili. Risolvi quelle saltate per completare la sfida. Il punteggio al primo tentativo resta invariato.",
       "Revisit tricky positions. Solve the skipped ones to complete your daily set. Your first-try score stays the same.")}</p>
     {run.puzzles.map((p,i)=>run.marks[i]!=="first" && <button className="duel-row" key={p.id} onClick={()=>select(i)}>
-      <BookOpen/><span>{i+1} · {title[p.theme]} {p.rating && " · "+p.rating}
+      <BookOpen/><span>{i+1} · {title[p.theme]} · {dailyDifficulty(i, progress.language)}
         <strong>{run.marks[i]==="study"?t("Da risolvere","Unsolved"):t("Ripasso","Review")}</strong></span>
       <ChevronRight/>
     </button>)}

@@ -9,7 +9,7 @@ import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
 import { Modal } from "./modal";
 import { coaching, explainMiss } from "@/lib/coach";
-import { labels, localName } from "@/lib/language";
+import { dailyDifficulty, labels, localName } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { Medal } from "./art/medal";
 import { badgeInfo } from "@/lib/achievements";
@@ -205,7 +205,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "wave"} /></div>
           <div className="bubble">
             <div className={`your-side ${side}`}><ChessPiece type="p" color={side} /><span>{t("Giochi con il", "You play")}</span> {color}</div>
-            {puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
+            {mode === "daily" ? <span className="rating">{dailyDifficulty(index, lang)}</span> : puzzle.rating && <span className="rating">{puzzle.rating}{puzzle.tactic && ` · ${baseXp(puzzle)} XP`}</span>}
             <h1>{coach.objective}</h1>
           </div>
         </div>
@@ -254,7 +254,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish }: Props) {
       </div>
       {dialog && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
-          {puzzle.tactic ? <p>{t("Il numero indica la difficoltà del puzzle su Lichess. Gli XP base aumentano con la difficoltà. Gioca solo la prima mossa, poi usa le frecce per esplorare la variante.",
+          {mode === "daily" ? <p>{t("I cinque puzzle diventano progressivamente più impegnativi. Gioca la prima mossa e, quando disponibile, esplora la variante.", "The five puzzles get progressively more challenging. Play the first move and explore the line when available.")}</p> : puzzle.tactic ? <p>{t("Il numero indica la difficoltà del puzzle su Lichess. Gli XP base aumentano con la difficoltà. Gioca solo la prima mossa, poi usa le frecce per esplorare la variante.",
             "The number is the Lichess puzzle rating. Harder puzzles earn more base XP. Play the first move, then use the arrows to explore the line.")}</p> :
           puzzle.rating && <p>{t("Da 300 a 2000, i valori indicano la difficoltà stimata da OneMove.", "Values from 300 to 2000 show estimated OneMove difficulty.")}</p>}
           <ol className="steps">

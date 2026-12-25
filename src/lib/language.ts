@@ -35,3 +35,11 @@ const italianNames: Record<string, string> = {
 export function localName(value: string, language: Language) {
   return language === "it" ? italianNames[value] ?? value : value;
 }
+
+// Friendly labels for the five progressively harder daily stages.
+export function dailyDifficulty(index: number, language: Language) {
+  const names = language === "it"
+    ? ["Base", "Facile", "Medio", "Difficile", "Esperto"]
+    : ["Starter", "Easy", "Medium", "Hard", "Expert"];
+  return names[index] ?? labels(language)("Puzzle", "Puzzle");
+}

@@ -10,11 +10,10 @@ import { badgeInfo } from "@/lib/achievements";
 import { Chest } from "./art/chest";
 import { Landscape } from "./art/landscape";
 import { Crest, RushArt, BookArt } from "./art/modes";
-import { labels, localName, type Language } from "@/lib/language";
+import { dailyDifficulty, labels, localName, type Language } from "@/lib/language";
 import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
 import { seasonDays, loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { LEVEL_BOARDS, RANKS, nextRank, rankForXp } from "@/lib/rewards";
-import { dailyPuzzles } from "@/lib/schedule";
 import { dailySteps } from "@/lib/session";
 
 export type Screen = "home" | "cup" | "friends" | "awards" | "collection";
@@ -187,7 +186,6 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
     return ()=>{clearInterval(timer);window.removeEventListener("focus",refresh);controller.abort();};
   },[date]);
   const mine = board?.date === date && board.today.rows.find(row=>row.mine);
-  const dailySet = dailyPuzzles(date, today ? today.course ?? 1 : 3);
   const steps = dailySteps(progress, date);
   const done = !!today?.completed;
   const ready = done && !today.chestOpened;
@@ -211,7 +209,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
           <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
             {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n]==="study" ? "deferred" : steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
               <span>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
-              {(!today || today.course) && <small>{dailySet[n].rating}</small>}
+              <small>{dailyDifficulty(n, progress.language)}</small>
             </div>)}
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
