@@ -344,8 +344,7 @@ export function OneMoveApp() {
     navigate(review ? "cup" : "home");
   }
 
-  useEffect(() => {
-    useEffect(()=>{
+  useEffect(()=>{
     if(!date||raw==="__server__"||game||cupPlaying)return;
     const key="one-move-page-scroll:"+screen;
     try{window.scrollTo(0,Number(sessionStorage.getItem(key)||0));}catch{}
@@ -353,7 +352,9 @@ export function OneMoveApp() {
     window.addEventListener("scroll",save,{passive:true});window.addEventListener("pagehide",save);
     return()=>{window.removeEventListener("scroll",save);window.removeEventListener("pagehide",save);};
   },[screen,date,game,cupPlaying,raw==="__server__"]);
-  if (!date || raw === "__server__") return;
+
+  useEffect(() => {
+    if (!date || raw === "__server__") return;
     const params = new URLSearchParams(location.search);
     const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
     if (view === "home") params.delete("view"); else params.set("view",view);
