@@ -86,7 +86,7 @@ test("optional Meta delivery is off by default and strips URLs and account data"
   assert.ok(sent[0].includes("CompleteRegistration")&&!sent[0].includes("private"));
 });
 
-import {permitsAd,publisherId,publisher,placement} from "../src/lib/advertising";
+import {consentScript,homeUnit,permitsAd,publisherId,publisher,placement} from "../src/lib/advertising";
 import {GET as adsTxt} from "../src/app/ads.txt/route";
 
 test("ChessFive verifies its publisher without enabling ad delivery",async t=>{
@@ -96,7 +96,18 @@ test("ChessFive verifies its publisher without enabling ad delivery",async t=>{
   assert.equal(res.status,200);
   assert.match(res.headers.get("content-type")??"",/^text\/plain/);
   assert.equal(await res.text(),"google.com, pub-3394497759215986, DIRECT, f08c47fec0942fa0\n");
-  assert.equal(placement,null);
+  if(process.env.NEXT_PUBLIC_ADSENSE_CMP!=="true")assert.equal(consentScript,null);
+  if(!consentScript||process.env.NEXT_PUBLIC_ADSENSE_ENABLED!=="true")assert.equal(placement,null);
+});
+
+test("ChessFive Home slot is scoped to its publisher",()=>{
+  const id="ca-pub-3394497759215986";
+  assert.deepEqual(homeUnit(id),{client:id,slot:"2292300309"});
+  assert.equal(homeUnit(id,""),null);
+  assert.equal(homeUnit(id,"22bad"),null);
+  assert.equal(homeUnit("ca-pub-1234567890123456"),null);
+  assert.equal(homeUnit(undefined,"2292300309"),null);
+  assert.equal(homeUnit("bad","2292300309"),null);
 });
 
 test("no ad request without explicit ad purposes and vendor consent",()=>{

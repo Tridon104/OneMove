@@ -3,11 +3,19 @@ export function publisherId(value?:string) {
   return value&&/^ca-pub-\d{16}$/.test(value)?value:undefined;
 }
 // ChessFive's public verification record. An explicit empty override disables it.
-const client=process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
-export const publisher=publisherId(client ?? "ca-pub-3394497759215986");
-const slot=process.env.NEXT_PUBLIC_ADSENSE_SLOT;
-export const placement=process.env.NEXT_PUBLIC_ADSENSE_ENABLED==="true"&&client&&publisher&&slot&&/^\d{10}$/.test(slot)
-  ?{client:publisher,slot}:null;
+const chessFiveClient="ca-pub-3394497759215986";
+export const publisher=publisherId(process.env.NEXT_PUBLIC_ADSENSE_CLIENT ?? chessFiveClient);
+
+// Never pair the ChessFive Home unit with a different publisher.
+export function homeUnit(client:string|undefined,slot?:string) {
+  const id=slot ?? (client===chessFiveClient?"2292300309":undefined);
+  return client&&publisherId(client)&&id&&/^\d{10}$/.test(id)?{client,slot:id}:null;
+}
+const unit=homeUnit(publisher,process.env.NEXT_PUBLIC_ADSENSE_SLOT);
+// Consent-only rollout for testing the published Google message before delivery.
+export const consentScript=process.env.NEXT_PUBLIC_ADSENSE_CMP==="true"&&unit
+  ?"https://fundingchoicesmessages.google.com/i/"+unit.client.slice(3)+"?ers=1":null;
+export const placement=consentScript&&process.env.NEXT_PUBLIC_ADSENSE_ENABLED==="true"?unit:null;
 
 export type ConsentSignal={
   listenerId?:number;eventStatus?:string;cmpStatus?:string;gdprApplies?:boolean;

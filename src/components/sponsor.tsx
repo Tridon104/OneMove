@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
+import Script from "next/script";
+import {consentScript,permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
 
 type AdWindow=Window & {
@@ -10,10 +11,23 @@ type AdWindow=Window & {
 };
 let requested=false;
 
+function GoogleConsent(){
+  return consentScript?<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>:null;
+}
+
 export function Sponsor({language}:{language:Language}){
+  if(!consentScript)return null;
+  return <>
+    <GoogleConsent/>
+    {placement&&<HomeAd language={language}/>}
+  </>;
+}
+
+function HomeAd({language}:{language:Language}){
   const [allowed,allow]=useState(false);
   const [failed,fail]=useState(false);
   const slot=useRef<HTMLModElement>(null);
+  const consent=useRef(false);
   const t=labels(language);
   useEffect(()=>{
     if(!placement||requested)return;
@@ -32,7 +46,10 @@ export function Sponsor({language}:{language:Language}){
           if(id!=null)w.__tcfapi?.("removeEventListener",2,()=>{},id);
           return;
         }
-        allow(ok&&permitsAd(data));
+        const granted=ok&&permitsAd(data);
+        consent.current=granted;
+        allow(granted);
+        if(!granted&&requested)fail(true);
       });
     }
     listen();
@@ -47,7 +64,7 @@ export function Sponsor({language}:{language:Language}){
     if(!allowed||failed||!config||!node||requested)return;
     let active=true;
     const observer=new IntersectionObserver(entries=>{
-      if(!active||requested||!entries.some(e=>e.isIntersecting)||document.hidden)return;
+      if(!active||!consent.current||requested||!entries.some(e=>e.isIntersecting)||document.hidden||!node.clientWidth)return;
       observer.disconnect();
       requested=true;
       const script=document.createElement("script");
@@ -57,7 +74,8 @@ export function Sponsor({language}:{language:Language}){
       script.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+config.client;
       script.onerror=()=>{if(active)fail(true);};
       script.onload=()=>{
-        if(!active||!node.isConnected)return;
+        if(!active||!consent.current||!node.isConnected)return;
+        if(document.hidden){fail(true);return;}
         try{
           const w=window as AdWindow;
           const ads=w.adsbygoogle??(w.adsbygoogle=[] as object[]);
@@ -73,6 +91,7 @@ export function Sponsor({language}:{language:Language}){
   if(!allowed||failed||!placement)return null;
   return <section className="cf-sponsor" aria-label={t("Pubblicità","Advertisement")}>
     <small>{t("Pubblicità","Advertisement")}</small>
+    {/* Responsive width and explicit height keep the banner in the layout at all breakpoints. */}
     <ins className="adsbygoogle" ref={slot} style={{display:"block",width:"100%",height:100}}
       data-ad-client={placement.client} data-ad-slot={placement.slot}/>
   </section>;
@@ -81,8 +100,11 @@ export function Sponsor({language}:{language:Language}){
 export function AdChoices({language}:{language:Language}){
   const [unavailable,show]=useState(false);
   const t=labels(language);
-  if(!placement)return null;
+  if(!consentScript)return null;
   return <>
+    <GoogleConsent/>
+    <p>{t("Google gestisce le preferenze per gli annunci. Puoi rifiutare o cambiare la tua scelta senza perdere l’accesso al gioco.",
+      "Google manages ad preferences. You can decline or change your choice and keep playing.")}</p>
     <p>{t("Con il consenso pubblicitario, Google AdSense può usare cookie e dati del dispositivo per erogare e misurare annunci. Le preferenze pubblicitarie sono separate dalle statistiche del gioco.",
       "With advertising consent, Google AdSense may use cookies and device data to deliver and measure ads. Advertising choices are separate from game analytics.")} <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google Privacy</a></p>
     <button className="plain-btn" onClick={()=>{
