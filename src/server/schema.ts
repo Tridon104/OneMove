@@ -1,4 +1,5 @@
 export const schema=[
+  "CREATE TABLE IF NOT EXISTS mail_delivery(at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS report(id TEXT PRIMARY KEY, created INTEGER, type TEXT, context TEXT, note TEXT, release TEXT)",
   "CREATE TABLE IF NOT EXISTS rejected_name(name TEXT PRIMARY KEY COLLATE NOCASE)",
   "CREATE TABLE IF NOT EXISTS funnel(day TEXT,cohort TEXT,source TEXT,event TEXT,total INTEGER,PRIMARY KEY(day,cohort,source,event))",

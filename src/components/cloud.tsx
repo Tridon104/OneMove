@@ -123,7 +123,7 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
   if(!link&&!user?.enabled&&!user?.id&&!offline)return null;
   if(compact&&(!user?.enabled||user?.reminder||user?.id&&!user.reminders))return null;
   return <section className="cf-account">
-    <h3>{user?.id?t("Il tuo account","Your account"):t("Salva i progressi","Save your progress")}</h3>
+    <h3>{user?.id?t("Il tuo account","Your account"):compact?t("Salva i progressi","Save your progress"):t("Accedi con email","Sign in with email")}</h3>
     {offline&&<p role="status">{t("Sincronizzazione in pausa. Puoi continuare sul dispositivo.","Sync paused. You can keep playing on this device.")}</p>}
     {link&&link[1]==="unsubscribe"?<button className="action" disabled={busy} onClick={()=>submit("unsubscribe")}>{t("Disattiva i promemoria","Unsubscribe")}</button>:user?.id?<><p>{user.email}</p>
       {(user.reminders||user.reminder)&&progress.lastDailyDate&&<label>{t("Email se non hai ancora giocato","Email if you haven’t played yet")}
@@ -134,12 +134,12 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
         <button className="plain-btn danger-action" onClick={()=>setConfirm(!confirm)}>{t("Elimina account","Delete account")}</button>
         {confirm&&<button className="action" disabled={busy} onClick={()=>submit("delete")}>{t("Confermo di eliminare account, progressi e Coppa","Permanently delete account, progress and Cup")}</button>}</>}
     </>:user?.enabled&&<>
-      <p>{t("Usa la tua email per ritrovare i progressi su altri dispositivi. Le partite salvate qui verranno unite all’account.","Use email to play across devices. This browser’s progress will be merged into your account.")}</p>
+      <p>{t("Non serve una password. Al primo accesso crei un account e unisci i progressi di questo dispositivo.","No password needed. Your first sign-in creates an account and merges the progress on this device.")}</p>
       {link&&link[1]==="login"&&<button className="action" disabled={busy} onClick={()=>submit("verify")}>{t("Conferma accesso e unisci","Confirm sign-in and merge")}</button>}
-      <form onSubmit={e=>{e.preventDefault();void submit("request");}}>
-        <input aria-label="Email" placeholder="Email" autoComplete="email" type="email" required value={email} onChange={e=>setEmail(e.target.value)}/>
+      {!(link&&link[1]==="login"&&!message)&&<form onSubmit={e=>{e.preventDefault();void submit("request");}}>
+        <input aria-label="Email" placeholder="Email" autoComplete="email" type="email" maxLength={254} required value={email} onChange={e=>setEmail(e.target.value)}/>
         <button disabled={busy} className="action light">{t("Invia link di accesso","Email me a sign-in link")}</button>
-      </form>
+      </form>}
     </>}
     {message&&<p role="status">{message}</p>}
   </section>;

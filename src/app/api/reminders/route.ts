@@ -1,3 +1,4 @@
+import {reserveMail} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {authorized} from "@/server/http";
 import {mailReady,send} from "@/server/mail";
@@ -14,6 +15,7 @@ export async function POST(req:Request){
     if(sent+failed>=25)break;
     const hour=Number(new Intl.DateTimeFormat("en",{timeZone:String(row.zone),hour:"2-digit",hourCycle:"h23"}).format(now));
     if(hour!==row.reminder)continue;
+    if(!await reserveMail(db,"reminder"))break;
     const claim=await db.execute({sql:"UPDATE account SET sent=? WHERE player=? AND unsub=? AND (sent IS NULL OR sent<>?)",args:[date,row.player,row.unsub,date]});
     if(!claim.rowsAffected)continue;
     const it=row.language==="it";

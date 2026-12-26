@@ -4,7 +4,7 @@ import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
-import { ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import { Mail, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
@@ -122,6 +122,7 @@ function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progres
     finally {setBusy(false);}
   }
   return <div className="settings-list">
+    <Account cloud={cloud} progress={progress}/>
     <div className="setting language-setting"><div className="setting-label"><Languages/>{t("Lingua", "Language")}</div>
       <div className="language-options" role="group" aria-label={t("Lingua","Language")}>{(["it","en"] as const).map(lang =>
         <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({ language: lang, languageChosen: true })}>
@@ -145,7 +146,6 @@ function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progres
       <p>{t("Come ospite puoi trasferire i progressi esportando e importando un file.","Guests can move progress using a backup file.")}</p>
       <p>{t("Nuove sfide e missioni alle ","New puzzles and quests at ")}<b>{resetTime}</b> {t("(ora locale).","(local time).")}</p>
     </div>
-    <Account cloud={cloud} progress={progress}/>
     <PublicScores key={cloud.user?.id} progress={progress}/>
     <Transfer progress={progress}/>
     {!cloud.user?.id&&<>
@@ -446,6 +446,9 @@ export function OneMoveApp() {
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
+          {(cloud.user?.enabled||cloud.user?.id)&&<button className="action light profile-login" onClick={()=>setPanel("settings")}>
+            <Mail size={21}/>{cloud.user?.id?t("Il tuo account","Your account"):t("Accedi con email","Sign in with email")}<ChevronRight size={20}/>
+          </button>}
           <div className="options profile-tabs sliding-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>

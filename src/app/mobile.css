@@ -375,3 +375,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .cf-info details {border-top:1px solid #dfeaf1}
 .cf-info summary {font-weight:850;cursor:pointer;min-height:44px;padding:12px 0}
 .cf-info a:not(.action){color:#006550;text-decoration:underline}
+
+.profile-login {width:100%;max-width:440px;margin:0 auto 18px;min-height:48px}
+.cf-account form button {width:100%}
+.cf-account [role="status"] {font-weight:750;color:#164b64}

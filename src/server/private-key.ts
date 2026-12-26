@@ -3,7 +3,7 @@ import {isAbsolute} from "node:path";
 
 // Read only operator-configured paths, never a request parameter. Reopen on
 // each use so rotating a key doesn't require a redeploy or restarting Node.
-export function privateKey(name: "ADMIN_SECRET" | "CRON_SECRET") {
+export function privateKey(name: "ADMIN_SECRET" | "CRON_SECRET" | "MAIL_API_TOKEN") {
   const path = process.env[name + "_FILE"];
   if (path === undefined) {
     const key = process.env[name];
@@ -15,7 +15,8 @@ export function privateKey(name: "ADMIN_SECRET" | "CRON_SECRET") {
     try {
       const file = fstatSync(fd);
       if (!file.isFile() || (file.mode & 0o077) || file.size > 4096) return;
-      const key = readFileSync(fd, "utf8").trim();
+      const raw = readFileSync(fd, "utf8").trim();
+      const key = name === "MAIL_API_TOKEN" ? raw.replace(/^MAIL_API_TOKEN=/, "") : raw;
       if (/^[!-~]{32,4096}$/.test(key)) return key;
     } finally {
       closeSync(fd);

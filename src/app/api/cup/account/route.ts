@@ -1,3 +1,4 @@
+import {reserveMail} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {NextRequest, NextResponse} from "next/server";
 import {z} from "zod";
@@ -37,6 +38,7 @@ export async function POST(req:NextRequest){
         if(!parsed.success)return fail();
         const email=parsed.data.toLowerCase();
         if(!await limit(db,"mail:"+email,3,900)||!await limit(db,"all-mail",100,900))return fail(429);
+        if(!await reserveMail(db,"login"))return fail(503);
         const key=secret(),challenge=secret();
         await db.batch([
           {sql:"DELETE FROM magic WHERE expires<?",args:[now]},
