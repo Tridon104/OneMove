@@ -86,7 +86,19 @@ test("optional Meta delivery is off by default and strips URLs and account data"
   assert.ok(sent[0].includes("CompleteRegistration")&&!sent[0].includes("private"));
 });
 
-import {permitsAd,publisherId} from "../src/lib/advertising";
+import {permitsAd,publisherId,publisher,placement} from "../src/lib/advertising";
+import {GET as adsTxt} from "../src/app/ads.txt/route";
+
+test("ChessFive verifies its publisher without enabling ad delivery",async t=>{
+  if(process.env.NEXT_PUBLIC_ADSENSE_CLIENT!==undefined)return t.skip("custom publisher");
+  const res=await adsTxt();
+  assert.equal(publisher,"ca-pub-3394497759215986");
+  assert.equal(res.status,200);
+  assert.match(res.headers.get("content-type")??"",/^text\/plain/);
+  assert.equal(await res.text(),"google.com, pub-3394497759215986, DIRECT, f08c47fec0942fa0\n");
+  assert.equal(placement,null);
+});
+
 test("no ad request without explicit ad purposes and vendor consent",()=>{
   assert.equal(publisherId("ca-pub-123"),undefined);
   assert.equal(publisherId("ca-pub-1234567890123456"),"ca-pub-1234567890123456");

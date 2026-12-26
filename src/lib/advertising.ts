@@ -2,9 +2,11 @@
 export function publisherId(value?:string) {
   return value&&/^ca-pub-\d{16}$/.test(value)?value:undefined;
 }
-export const publisher=publisherId(process.env.NEXT_PUBLIC_ADSENSE_CLIENT);
+// ChessFive's public verification record. An explicit empty override disables it.
+const client=process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+export const publisher=publisherId(client ?? "ca-pub-3394497759215986");
 const slot=process.env.NEXT_PUBLIC_ADSENSE_SLOT;
-export const placement=process.env.NEXT_PUBLIC_ADSENSE_ENABLED==="true"&&publisher&&slot&&/^\d{10}$/.test(slot)
+export const placement=process.env.NEXT_PUBLIC_ADSENSE_ENABLED==="true"&&client&&publisher&&slot&&/^\d{10}$/.test(slot)
   ?{client:publisher,slot}:null;
 
 export type ConsentSignal={
