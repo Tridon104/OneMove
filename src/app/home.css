@@ -219,18 +219,7 @@
 [aria-checked=true] .switch { background:var(--accent-green); }
 [aria-checked=true] .switch::before { transform:translateX(22px); }
 .plain-btn { color:var(--teal); min-height:42px; font-weight:900; }
-.summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
-.summary div { background:#e9f8ff; color:#216794; padding:12px 4px; border-radius:15px; font-size:13px; font-weight:900; }
-.summary div:first-child { background:#e1f8f0; color:#05755d; }
-.summary div:last-child { background:#fff3d9; color:#915107; }
-.result-time { color:var(--secondary-ink); font-size:15px; }
-@media(max-height:760px) {
-  .modal .finish-bird { width:82px; margin:0 auto; }
-  .modal:has(.finish-bird) { gap:12px; }
-  .modal:has(.finish-bird) > .action { min-height:46px; }
-}
-.summary strong { font:600 25px var(--display); display:block; }
-.finish-bird, .treasure { width:128px; margin:4px auto; }
+.treasure { width:128px; margin:4px auto; }
 .treasure { padding:24px 0 12px; }
 .prize { padding:10px 16px; border-radius:18px; background:#dcf7ee; color:#00745a; animation:rise .3s ease-out both; }
 .notice { position:fixed; z-index:12; left:50%; bottom:102px; translate:-50%; border-radius:20px; color:white; background:var(--ink); padding:13px 22px; animation:rise .26s; font-weight:900; pointer-events:none; text-align:center; }

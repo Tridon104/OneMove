@@ -26,7 +26,20 @@ function Reward({ reward, lang }: { reward: ChestReward; lang: Language }) {
   }
 }
 
+// Claim only on a user action, never on a render or a URL visit.
+export function claimChest(date:string,language:Language){
+  const draft=loadProgress();
+  const before=rankForXp(draft.xp);
+  const loot=openDailyChest(draft,date);
+  if(!loot.length)return;
+  saveProgress(draft);
+  playSound("chest",draft.muted);
+  const after=rankForXp(draft.xp);
+  return {date,loot,level:after.id!==before.id?localName(after.title,language):""};
+}
+
 type Props = {
+  initial?: ReturnType<typeof claimChest>;
   progress: Progress;
   date: string;
   play: () => void;
@@ -35,9 +48,9 @@ type Props = {
   cup: () => void;
 };
 
-export function Treasure({ progress, date, play, collection, close, cup }: Props) {
-  const [loot, setLoot] = useState<ChestReward[]>([]);
-  const [level, setLevel] = useState("");
+export function Treasure({ progress, date, play, collection, close, cup, initial }: Props) {
+  const [opened,setOpened]=useState(initial);
+  const {loot,level}=opened??{loot:[],level:""};
   const record = progress.daily[date];
   const ready = record?.completed && !record.chestOpened;
   const lang = progress.language;
@@ -46,15 +59,7 @@ export function Treasure({ progress, date, play, collection, close, cup }: Props
   const revealLabel = t("Scopri i premi", "Reveal rewards");
 
   function reveal() {
-    const draft = loadProgress();
-    const before = rankForXp(draft.xp);
-    const rewards = openDailyChest(draft, date);
-    if (!rewards.length) return;
-    saveProgress(draft);
-    playSound("chest", draft.muted);
-    setLoot(rewards);
-    const after = rankForXp(draft.xp);
-    if (after !== before) setLevel(localName(after.title, lang));
+    setOpened(claimChest(date,lang));
   }
 
   function equip() {
@@ -72,18 +77,23 @@ export function Treasure({ progress, date, play, collection, close, cup }: Props
       <button className="treasure" aria-label={t("Tocca il forziere", "Tap the chest")} onClick={reveal} disabled={!ready}>
         <Chest open={!!record?.chestOpened} />
       </button>
-      {loot.length > 0 && <Confetti/>}
+      {loot.length>0&&<><Confetti/><div className="loot-head">
+        <h3>{t("Premi sbloccati!", "Rewards unlocked!")}</h3>
+        <strong><Icon name="gem"/>{loot[0].kind==="xp"&&loot[0].label}</strong>
+      </div></>}
     </div>
     {loot.length ? <>
       <div className="rewards" role="status">
-        <h3>{level ? t("Nuovo livello", "Level up") + " · " + level : t("Premi sbloccati!", "Rewards unlocked!")}</h3>
-        {loot.map((reward, i) => <div key={i} style={{animationDelay: `${.38 + i * .17}s`}} className="prize">
+        {level&&<h3>{t("Nuovo livello","Level up")} · {level}</h3>}
+        {loot.slice(1).map((reward, i) => <div key={i} style={{animationDelay: `${.38 + i * .17}s`}} className="prize">
           <Reward reward={reward} lang={lang}/><Check/>
         </div>)}
       </div>
-      {cosmetic && <button className="action" onClick={equip}>{t("Usa subito", "Equip now")}</button>}
-      <button className="action cup-link" onClick={cup}><Icon name="trophy"/>{t("Prova la Coppa Pico", "Play the Pico Cup")}</button>
-      <button className="plain-btn" onClick={close}>{t("Torna alla home", "Go home")}</button>
+      {cosmetic?<button className="action" onClick={equip}><Check size={20}/>{t("Usa subito", "Equip now")}</button>:<button className="action" onClick={close}>{t("Continua","Continue")}</button>}
+      <div className="result-actions">
+        <button onClick={close}><Icon name="house"/>Home</button>
+        <button onClick={cup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>
+      </div>
     </> : record?.chestOpened ? <>
       <p className="center">{t("Hai già raccolto i premi di oggi.", "You already claimed today's rewards.")}</p>
       <button className="action" onClick={collection}>{t("Vai alla collezione", "See collection")}</button>

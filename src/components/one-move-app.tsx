@@ -4,7 +4,7 @@ import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
-import { ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,AccountLink,SavePrompt,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
@@ -18,7 +18,8 @@ import { Chapters,type ChapterSelection } from "./chapters";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
-import { Treasure } from "./treasure";
+import { Chest } from "./art/chest";
+import { Treasure, claimChest } from "./treasure";
 import { Confetti } from "./art/medal";
 import { Pico } from "./art/pico";
 import { Icon } from "./art/icon";
@@ -37,7 +38,7 @@ import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 import { RELEASE } from "@/lib/release";
 
-type Panel = "account" | "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | "basics" | "play" | null;
+type Panel = "share" | "account" | "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | "basics" | "play" | null;
 
 const publicPanels = ["account","chapters","archive","training","settings","xp","streak","trophy","info","privacy","terms","contact","basics","play","chest"] as const;
 function readView() {
@@ -203,7 +204,7 @@ export function OneMoveApp() {
   const [game, setGame] = useState<Run | null>(saved?.run ?? null);
   const [newResult,setNewResult]=useState(false);
   const [result, setResult] = useState<Run | null>(null);
-  const [chestDate, setChestDate] = useState("");
+  const [opened,setOpened]=useState<ReturnType<typeof claimChest>>();
   const [note, setNote] = useState("");
   const [invite, setInvite] = useState<Invite | null>(incoming);
   const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
@@ -218,10 +219,17 @@ export function OneMoveApp() {
   const currentUrl = useRef("");
   const [review, setReview] = useState(saved?.review ?? false);
   const [opponent, setOpponent] = useState<Invite | null>(saved?.target ?? null);
+  const [linkRevision,setLinkRevision]=useState(0);
   const [accountReturn,setAccountReturn]=useState<Panel>(null);
   const [panel, setPanel] = useState<Panel>(()=>invite?.kind === "daily" ? "invite" : readView().panel);
   useEffect(() => {
     function receive() {
+      // Pasting a magic link into the waiting tab may only change the fragment.
+      if(!game&&/^#(login|unsubscribe)=[a-f0-9]{64}$/.test(location.hash)){
+        setLinkRevision(revision=>revision+1);
+        setPanel("account");
+        return;
+      }
       const match = incoming();
       if (!match || game) return;
       setInvite(match);
@@ -242,6 +250,7 @@ export function OneMoveApp() {
   }
 
   function dismiss() {
+    if(panel==="share"){setPanel("result");return;}
     if(panel==="account"){
       if(/^#(login|unsubscribe)=/.test(location.hash))history.replaceState(history.state,"",location.pathname+location.search);
       setPanel(accountReturn);
@@ -355,7 +364,7 @@ export function OneMoveApp() {
   const day = panel === "result" && result ? result.date : date;
   const record = progress.daily[day];
   function chest() {
-    setChestDate(day);
+    setOpened(claimChest(day,language));
     setPanel("chest");
   }
 
@@ -392,7 +401,7 @@ export function OneMoveApp() {
       queueMicrotask(()=>openDaily(lang));
       return;
     }
-    const view = archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
+    const view = panel==="account" ? "account" : archiveGame ? "archive" : game ? "play" : panel && publicPanels.some(p=>p===panel) ? panel : panel ? "play" : screen === "awards" ? "profile" : screen;
     if (view === "home") params.delete("view"); else params.set("view",view);
     if(panel && screen!=="home") params.set("section",screen==="awards"?"profile":screen); else params.delete("section");
     if(view!=="archive"||params.get("day")!==archiveDate){params.delete("position");params.delete("course");}
@@ -417,6 +426,12 @@ export function OneMoveApp() {
         return;
       }
       const next = readView();
+      if(panel==="account"&&accountReturn==="result"&&result&&next.panel===(archiveGame?"archive":"play")){
+        restoring.current=true;
+        setAccountReturn(null);
+        setPanel("result");
+        return;
+      }
       const mode=new URLSearchParams(location.search).get("mode");
       setRequestedMode(mode==="rush"||mode==="training"?mode:"daily");
       setChapterSelection(next.chapter);setCupPlaying(false);
@@ -426,7 +441,7 @@ export function OneMoveApp() {
     }
     window.addEventListener("popstate",back);
     return ()=>window.removeEventListener("popstate",back);
-  },[game]);
+  },[game,panel,accountReturn,result,archiveGame]);
 
   if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand"><Brand/></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
@@ -438,6 +453,7 @@ export function OneMoveApp() {
   const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
+  const backPanel=panel==="share"||panel==="account"&&!!accountReturn;
   const titles = {
     basics:t("Impara le basi con Pico","Learn the basics with Pico"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
     lessons: t("Le tue lezioni","Your lessons"),
@@ -448,6 +464,7 @@ export function OneMoveApp() {
     settings: t("Impostazioni","Settings"),
     training: t("Allenamento","Training"),
     chest: t("Forziere del giorno", "Daily chest"),
+    share: t("Condividi risultato","Share result"),
     result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
@@ -473,7 +490,7 @@ export function OneMoveApp() {
     </main>{footer}{bottomNav}</>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")} selection={chapterSelection} select={setChapterSelection}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
-    {panel && panel !== "lessons" && panel !== "chapters" && <Modal key={panel} title={titles[panel]} scrollKey={["account","result","chest","settings"].includes(panel)?undefined:"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} back={panel==="account"&&!!accountReturn} closeLabel={panel==="account"&&accountReturn?t("Indietro","Back"):t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel && panel !== "lessons" && panel !== "chapters" && <Modal key={panel} title={titles[panel]} scrollKey={["account","share","result","chest","settings"].includes(panel)?undefined:"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} back={backPanel} closeLabel={backPanel?t("Indietro","Back"):t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
@@ -541,50 +558,54 @@ export function OneMoveApp() {
         <Information page={panel} language={language}/>
         <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
       </>}
-      {panel==="account"&&<Account cloud={cloud} progress={progress} close={dismiss}/>}
+      {panel==="account"&&<Account key={linkRevision} cloud={cloud} progress={progress} close={dismiss}/>}
       {panel === "settings" && <Settings access={openAccount} cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
+      {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}
       {panel === "result" && result && <>
-        <div className="finish-bird">
-          <Pico mood={countWins(result) ? "cheer" : "think"} />
-          {countWins(result) >= 5 && <Confetti/>}
-        </div>
         <div className="summary">
-          <div><strong>{countWins(result)}</strong>{t("Risolti", "Solved")}</div>
-          <div><strong>{result.xp}</strong>XP</div>
-          <div><strong>{result.mode === "rush" ? result.score : result.marks.filter(m => m === "first").length}</strong>
-            {result.mode === "rush" ? t("Punti", "Score") : t("Al primo colpo", "First try")}</div>
+          <div className="finish-bird">
+            <Pico mood={countWins(result) ? "cheer" : "think"} />
+            {countWins(result) >= 5 && <Confetti/>}
+          </div>
+          <div className="result-stats">
+            <div className="result-solved"><strong>{countWins(result)}<small>/{result.marks.length}</small></strong> {t("Risolti","Solved")}</div>
+            <div className="result-breakdown">
+              <span><Icon name="gem"/>+{result.xp} XP</span>
+              {!!result.ms&&<span><Timer size={16}/>{clock(result.ms)}</span>}
+            </div>
+            <div className="result-first">{result.mode==="rush"?t("Punti","Score"):t("Al primo colpo","First try")} · {result.mode==="rush"?result.score:result.marks.filter(m=>m==="first").length}</div>
+          </div>
         </div>
         {newResult&&saveOffer}
         {dailyScore ? <>
-          {result.mode==="daily" && result.marks.some(mark=>mark!=="first") &&
-            <button className="action" onClick={()=>setPanel("lessons")}>
-              {result.marks.includes("study") ? t("Completa la sfida","Finish the challenge") : t("Ripassa le mosse","Review moves")}
-            </button>}
-          {!!dailyScore.round.ms && <strong className="center result-time">{t("Tempo","Time")} · {clock(dailyScore.round.ms)}</strong>}
           {opponent && <div className="challenge-ribbon">
             <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>
             <strong>{t("Tu", "You")} {dailyScore.round.hits} · {t("Amico", "Friend")} {opponent.round.hits} {opponent.round.ms ? "· "+clock(opponent.round.ms) : ""}</strong>
             <span>{duelMargin(dailyScore.round,opponent.round) === 0 ? t("Pareggio!", "It’s a tie!") :
               duelMargin(dailyScore.round,opponent.round) > 0 ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins")}</span></div>
           </div>}
-          {result.mode === "daily" && record?.completed && !record.chestOpened && <button className="action" onClick={chest}>{t("Apri il forziere", "Open chest")}</button>}
-          <button className="action cup-link" onClick={toCup}>
-            <Icon name="trophy"/>{t("Vai alla Coppa Pico","Go to Pico Cup")}
-          </button>
+          {result.mode==="daily"&&result.marks.includes("study")&&<button className="action" onClick={()=>setPanel("lessons")}>
+            <BookOpen size={20}/>{t("Completa la sfida","Finish the challenge")}</button>}
+          {result.mode==="daily"&&record?.completed&&!record.chestOpened&&<button className="action open-chest" onClick={chest}>
+            <Chest/>{t("Apri il forziere","Open chest")}<ChevronRight size={20}/></button>}
+          <div className="result-actions">
+            {result.mode==="daily"&&!result.marks.includes("study")&&result.marks.some(mark=>mark!=="first")&&
+              <button onClick={()=>setPanel("lessons")} aria-label={t("Ripassa le mosse","Review moves")}><BookOpen/>{t("Ripassa","Review")}</button>}
+            <button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>
+            <button onClick={toCup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>
+          </div>
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
-          <ShareChallenge invite={dailyScore} language={language}/>
-
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&
             <button className="action" onClick={()=>start("daily",dailyPuzzles(date))}>{t("Vai alla sfida","Play Daily Five")}</button>}
-          {archiveGame ? null : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
+          {archiveGame||result.mode==="training"&&result.puzzles.length===1&&!review ? null : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
-        {archiveGame ? <button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button> : <button className="plain-btn" onClick={() => navigate("home")}>{t("Torna alla home", "Go home")}</button>}
+        {archiveGame&&<button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button>}
       </>}
-      {panel === "chest" && <Treasure progress={progress} date={chestDate || date}
+      {panel === "chest" && <Treasure progress={progress} date={opened?.date || date} initial={opened}
         cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}

@@ -60,6 +60,8 @@ try {
     await shot(page,"settings-"+width);
     await page.getByRole("button",{name:"Chiudi",exact:true}).click();
 
+    // A guest can save after play, without an account form in the recap.
+    await page.route("**/api/cup/account",route=>route.fulfill({json:{enabled:true,reminders:true,minimum:"18"}}));
     // A deterministic legal but incorrect move, with a saved training session.
     await page.evaluate(()=>{
       const k="one-move-progress-v1";
@@ -102,6 +104,25 @@ try {
     await page.getByRole("button",{name:"Chiudi",exact:true}).click();
     await stable("reward details");
     await shot(page,"correct-"+width);
+    await page.locator("button.advance").click();
+    await page.locator(".save-offer").waitFor();
+    assert.equal(await page.locator(".modal input[type=email]").count(),0);
+    await page.getByRole("button",{name:"Accedi gratis"}).click();
+    await page.locator(".account-page input[type=email]").waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("view"),"account");
+    assert.equal(await page.locator(".settings-list").count(),0);
+    await shot(page,"sign-in-"+width);
+    if(width===320){
+      await page.locator(".account-page input").fill("player@example.org");
+      await page.locator(".account-page form button").click();
+      await page.locator(".mail-stage").waitFor();
+      await page.evaluate(()=>{location.hash="login="+"a".repeat(64);});
+      await page.getByRole("button",{name:"Conferma accesso e unisci"}).waitFor();
+    }
+    if(width===360)await page.goBack();
+    else await page.locator(".modal-x").click();
+    await page.locator(".summary").waitFor();
+    assert.equal(await page.locator(".save-offer").count(),0);
 
     await page.evaluate(()=>{
       const k="one-move-progress-v1", p=JSON.parse(localStorage.getItem(k)||"{}");
@@ -125,15 +146,34 @@ try {
     await page.getByRole("button",{name:"Completa la sfida",exact:true}).waitFor();
     await assertNoOverflow(page,"results "+width);
     await shot(page,"results-"+width);
+    await page.locator(".result-share").click();
+    await page.locator(".share-sheet a[href^='https://wa.me/']").waitFor();
+    await page.locator(".modal-x").click();
+    await page.locator(".summary").waitFor();
+    await page.evaluate(()=>{
+      const k="one-move-progress-v1", p=JSON.parse(localStorage.getItem(k));
+      const today=p.daily[new Date().toISOString().slice(0,10)];
+      today.marks[1]="retry";today.completed=true;today.chestOpened=false;
+      localStorage.setItem(k,JSON.stringify(p));
+    });
+    await open(page);
+    await page.locator(".start").click();
+    await page.locator(".loot-head").waitFor();
+    assert.equal(await page.locator(".modal").evaluate(el=>el.scrollHeight>el.clientHeight+1),false);
+    await shot(page,"chest-"+width);
+    await page.locator(".modal-x").click();
+    await page.locator(".start").click();
+    await page.locator(".summary").waitFor();
+    assert.equal(await page.locator(".open-chest,.save-offer,.account-page").count(),0);
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.8");
+  assert.equal((await response.json()).release,"Beta 1.3.9");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.8",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.9",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();

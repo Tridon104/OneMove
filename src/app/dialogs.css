@@ -66,3 +66,60 @@
 .save-offer button {min-height:44px;font-size:15px;font-weight:900;padding:6px 10px;color:#425b74;border-radius:13px}
 .save-offer button:first-child {display:flex;align-items:center;justify-content:center;gap:4px;flex:1;background:#3755ad;color:white}
 @media(max-height:650px){.save-offer {gap:4px;padding:10px 12px}.save-offer p,.modal .save-offer p{font-size:14px}}
+
+/* Round recap, rewards and their secondary actions */
+.modal:has(.summary,.treasure-stage,.share-sheet) {gap:14px;padding-bottom:18px}
+.summary {
+  display:flex;gap:14px;align-items:center;justify-content:center;overflow:hidden;
+  padding:18px 10px;border-radius:22px;background:linear-gradient(115deg,#cff6e9,#e7faff);
+}
+.summary .finish-bird {width:29%;max-width:96px;flex-shrink:0}
+.result-stats {display:grid;gap:5px}
+.result-solved {display:flex;align-items:baseline;gap:8px;color:#056859;font:600 19px/1.1 var(--display)}
+.result-solved strong {font-size:38px;line-height:1}
+.result-solved small {font-size:24px}
+.result-breakdown {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.result-breakdown span,.loot-head strong {display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;border-radius:10px;font-size:15px;font-weight:900;background:#ffffffdc;font-variant-numeric:tabular-nums}
+.result-breakdown span:first-child,.loot-head strong {color:#116699}
+.result-breakdown .art-icon {width:18px}
+.result-first {font-size:15px;color:#2e5166;font-weight:850}
+.open-chest .chest {width:32px}
+.result-actions {display:flex;gap:8px;align-items:stretch}
+.result-actions button {flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;line-height:1.15;min-height:70px;font-size:15px;font-weight:900;padding:8px 3px;border-radius:16px;background:#edf5fc;color:#255589}
+.result-actions button svg {width:23px;height:23px;stroke-width:2.5}
+.result-actions .result-share {color:#006d59;background:#e2f8f0}
+.result-actions .result-cup {color:#5141ae;background:#f0edff}
+.result-actions .result-cup .art-icon {width:27px;height:27px;margin-top:-4px}
+.result-actions button:active,.account-link:active {transform:translateY(2px)}
+.modal .challenge-share.share-sheet {grid-template-columns:1fr;gap:10px}
+.share-sheet .save-match,.share-sheet .action {justify-content:flex-start;display:flex;gap:12px;border:0;margin:0;padding:12px 16px;box-shadow:none;background:#eef5fb;color:var(--ink);font-size:16px;min-height:52px;border-radius:16px}
+.share-sheet .action:first-child {color:white;background:#007f65}
+.share-sheet a.save-match {color:#096853;background:#e3f8f0}
+.treasure-stage.revealed {display:flex;align-items:center;justify-content:center;gap:16px;padding:20px 14px;min-height:135px}
+.treasure-stage.revealed .treasure {width:32%;max-width:112px;padding:14px 0 0;margin:0}
+.treasure-stage.revealed .rays {left:-53%;top:50%;translate:0 -50%}
+.loot-head {display:grid;gap:9px;justify-items:start;max-width:58%}
+.loot-head h3 {font:620 23px/1.1 var(--display);color:#754214}
+.loot-head strong {padding:5px 9px;gap:6px;font-size:18px}
+.loot-head .art-icon {width:22px}
+.modal .rewards h3 {font-size:18px;margin:0}
+.modal .prize {font-size:17px;padding:10px 12px;gap:10px;line-height:1.25}
+.modal .prize .swatch {width:62px}
+.modal .prize > svg:last-child {width:20px;flex:none}
+.modal .prize small {margin-bottom:3px}
+.account-id strong {font-size:15px;text-wrap:balance}
+@media(max-width:365px),(max-height:650px) {
+  .modal:has(.summary,.treasure-stage,.share-sheet) {gap:10px;padding-bottom:14px}
+  .summary {gap:8px;padding:12px 8px}
+  .summary .finish-bird {width:26%}
+  .result-solved strong {font-size:32px}
+  .result-breakdown {gap:4px}
+  .result-breakdown span {font-size:13px;padding:4px 5px}
+  .result-actions button {min-height:62px;font-size:14px}
+  .result-actions {gap:5px}
+  .treasure-stage.revealed {min-height:112px;gap:12px;padding:12px}
+  .loot-head h3 {font-size:20px}
+  .modal .prize {font-size:15px}
+  .modal .prize .swatch {width:50px}
+  .modal .summary ~ .action {min-height:46px;padding:8px 10px;font-size:17px}
+}
