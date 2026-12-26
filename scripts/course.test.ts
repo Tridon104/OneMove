@@ -174,3 +174,26 @@ test("every guided transition has an explanation and notes refer to real moves",
   }
   for(const key in notes)assert.ok(studies.some(s=>s.id===key));
 });
+
+test("every lesson and practical starts legally and keeps both kings safe after each player's turn",()=>{
+  for(const task of [...studies,...Object.values(practicals)])for(const step of steps(task)){
+    for(const fen of [step.fen,step.after]){
+      const board=new Chess(fen);
+      const waiting=board.turn()==="w"?"b":"w";
+      assert.equal(board.isAttacked(board.findPiece({color:waiting,type:"k"})[0],board.turn()),false,task.id+" "+fen);
+    }
+  }
+});
+
+test("Philidor keeps the rook safe and Lucena survives a rook exchange",()=>{
+  const get=(id:string)=>steps(studies.find(s=>s.id===id)!);
+  const position=new Chess(get("philidor")[1].after);
+  assert.equal(position.isAttacked("b2","w"),false);
+  const bridge=new Chess(get("lucena").at(-1)!.after);
+  bridge.move("Rxc4+");bridge.move("Kxc4");
+  for(const reply of bridge.moves()){
+    bridge.move(reply);
+    assert.ok(bridge.moves().some(m=>m.startsWith("c8=Q")));
+    bridge.undo();
+  }
+});

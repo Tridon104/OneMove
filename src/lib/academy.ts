@@ -3,6 +3,18 @@ import type {Progress} from "./progress";
 
 type Pair=[string,string];
 export const outcomes:Record<string,Pair>={
+  "lab-00cfq":["Riconoscere una torre che può dare matto.","Spot a rook that can deliver mate."],
+  "lab-005n7":["Seguire uno scacco anche dopo un blocco.","Follow a check through an interposition."],
+  "lab-008p4":["Colpire una torre mentre il re deve muoversi.","Attack a rook while the king must move."],
+  "lab-003jb":["Usare la donna per dare scacco e vincere una torre.","Check with the queen and win a rook."],
+  "lab-008y3":["Liberare una colonna con una cattura forzante.","Clear a file with a forcing capture."],
+  "lab-0068b":["Allontanare la donna dalla difesa di una torre.","Draw the queen away from a rook."],
+  "lab-00jr7":["Coordinare donna e alfiere per restringere le fughe.","Coordinate queen and bishop to cut off escapes."],
+  "lab-00nhk":["Aprire la colonna h per la donna.","Open the h-file for the queen."],
+  "lab-04ndo":["Eliminare il difensore prima di far entrare il cavallo.","Remove the defender before the knight enters."],
+  "lab-08gve":["Deviare una torre con un sacrificio di donna.","Deflect a rook with a queen sacrifice."],
+  "lab-037d4":["Distinguere due mosse di torre sulla stessa casa.","Choose which rook should reach the same square."],
+  "lab-07llu":["Sospingere il re con tre tipi di pezzi.","Drive the king with three kinds of pieces."],
   pawn:["Distinguere avanzata, cattura e controllo delle case.","Separate forward moves, captures and control."],
   knight:["Prevedere dove atterra il cavallo anche con la strada chiusa.","Find a knight’s landing squares through traffic."],
   bishop:["Aprire una diagonale e mantenere la pressione su f7.","Open a diagonal and keep pressure on f7."],

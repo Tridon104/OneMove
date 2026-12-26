@@ -2,6 +2,64 @@
 // arrow alone does not explain. Move keys include the promotion piece.
 type Pair=[string,string];
 export const notes:Record<string,Record<string,Pair>>={
+  "lab-00cfq":{
+    c7c8:["La torre taglia l’ottava traversa. Il Nero può solo mettere la sua torre in d8.","Your rook covers the back rank. Black can only block with the rook on d8."],
+    c8d8:["Il re non ha vie di fuga. I pedoni occupano f7 e g7, il cavallo bianco controlla h7.","The king has no escape. Pawns occupy f7 and g7, and the white knight covers h7."]
+  },
+  "lab-005n7":{
+    a4a8:["La torre attacca il re in h8. La donna nera deve lasciare c7 per chiudere la strada.","The rook attacks the king on h8. The black queen must leave c7 to block the attack."],
+    a8b8:["I pedoni g7 e h7 impediscono al re di scendere. La torre sorveglia g8 e dà matto.","The pawns on g7 and h7 stop the king from stepping down. The rook covers g8 and delivers mate."]
+  },
+  "lab-008p4":{
+    d4b3:["Il cavallo dà scacco al re d2 e attacca la torre a1. Il re deve rispondere per primo.","The knight checks the king on d2 and attacks the rook on a1. White must deal with the check first."],
+    b3a1:["La torre cade perché il re non poteva salvarla e uscire dallo scacco con la stessa mossa.","The rook falls because the king could not save it and escape check with a single move."]
+  },
+  "lab-003jb":{
+    e7g5:["Lo scacco passa per f4, e3 e d2. Nella direzione opposta la donna punta alla torre in h6.","The check runs through f4, e3 and d2. In the opposite direction the queen targets the rook on h6."],
+    g5h6:["Hai guadagnato la torre senza esporre la donna a una ripresa immediata.","You won the rook without exposing your queen to an immediate recapture."]
+  },
+  "lab-008y3":{
+    d5f6:["Lo scacco costringe il Nero a reagire. La torre in d1 ora vede la torre in d7.","Black must answer the check. Your rook on d1 now has a clear line to d7."],
+    d1d7:["Lo scambio dei cavalli ha liberato la colonna d con guadagno di tempo.","The knight exchange cleared the d-file with tempo."]
+  },
+  "lab-0068b":{
+    d2d7:["La donna in c8 difende la torre a8. Se riprende in d7, smette di proteggerla.","The queen on c8 guards the rook on a8. Recapturing on d7 abandons that duty."],
+    f3a8:["La donna cattura la torre con scacco. Per una torre hai ottenuto un cavallo e una torre.","The queen captures the rook with check. You traded a rook for a knight and a rook."]
+  },
+  "lab-00jr7":{
+    d3h7:["L’alfiere c2 protegge h7 lungo la diagonale appena liberata. Il re si sposta verso il centro.","The bishop on c2 protects h7 along the newly opened diagonal. The king steps towards the centre."],
+    c2g6:["La donna protegge g6 e l’alfiere toglie al re la casa f7.","The queen covers g6 and the bishop takes f7 away from the king."],
+    h7h8:["La donna controlla l’ottava traversa e l’alfiere impedisce la fuga in f7.","The queen controls the back rank while the bishop prevents an escape to f7."]
+  },
+  "lab-00nhk":{
+    h1h8:["La torre costringe il re ad andare nell’angolo e lascia aperta la colonna h.","The rook draws the king into the corner and clears the h-file."],
+    d1h5:["Il re deve lasciare h8. Il pedone in g6 controlla già h7.","The king must leave h8. The pawn on g6 already controls h7."],
+    h5h7:["Il re non può prendere la donna. La torre in f8 e il pedone in g7 ostacolano la fuga.","The king cannot capture the queen. His own rook on f8 and pawn on g7 block the escape."]
+  },
+  "lab-04ndo":{
+    h2h8:["L’alfiere viene attirato in h8. La seconda torre ora ha tutta la colonna libera.","The bishop is drawn to h8. The second rook now has a clear file."],
+    h1h8:["Il re prende la seconda torre. Ora nessun alfiere può catturare un cavallo in f6.","The king takes the second rook. There is no longer a bishop that can take a knight on f6."],
+    d2h6:["La donna scaccia il re dall’angolo e copre la casa g7.","The queen drives the king out of the corner and covers g7."],
+    e4f6:["Il cavallo dà uno scacco che non si può bloccare. La donna chiude l’uscita sul lato h.","The knight gives a check that cannot be blocked. The queen closes the h-file exits."]
+  },
+  "lab-08gve":{
+    g5f6:["Il cavallo è sparito. L’alfiere nero deve sostituirlo in f6 per fermare lo scacco.","The knight is gone. Black’s bishop takes its place on f6 to stop the check."],
+    e6f6:["La torre nera da f8 è costretta a riprendere. La torre e8 ha perso la sua difesa.","The rook on f8 has to recapture. The e8 rook has lost its defender."],
+    e1e8:["La torre superstite torna in f8, ma deve bloccare lo scacco davanti al proprio re.","The surviving rook returns to f8, forced to interpose in front of its king."],
+    e8f8:["Il pedone h6 chiude g7. La torre bianca ha l’ultima traversa tutta per sé.","The h6 pawn covers g7. The white rook has the back rank to itself."]
+  },
+  "lab-037d4":{
+    e7f8:["Il re entra sulla colonna delle due torri. Il pedone in f7 diventa il prossimo bersaglio.","The king steps onto the file of the doubled rooks. The pawn on f7 becomes the next target."],
+    f4f7:["La torre in f1 sostiene l’attaccante. Il re deve spostarsi in e8.","The rook on f1 supports the attacker. The king moves to e8."],
+    f7f8:["Ora la torre controlla l’ottava traversa. Il re scende in d7.","The rook now controls the back rank. The king steps down to d7."],
+    f1f7:["Le due torri chiudono due traverse diverse. Il pedone d5 copre anche c6 ed e6.","The rooks seal two different ranks. The pawn on d5 also covers c6 and e6."]
+  },
+  "lab-07llu":{
+    g4h2:["Il cavallo apre la strada al re verso g3, ma gli vieta il ritorno in f3.","The knight lets the king reach g3 but denies a retreat to f3."],
+    f5f4:["Il pedone controlla g3. Il re si espone sulla colonna h.","The pawn covers g3. The king is exposed on the h-file."],
+    e8h8:["La torre scaccia il re dalla colonna h. Il re bianco avanza in g5.","The rook drives the king off the h-file. White steps to g5."],
+    h8h5:["Il pedone in g6 protegge la torre. Il cavallo in h2 impedisce la fuga in g4.","The pawn on g6 guards the rook. The knight on h2 prevents an escape to g4."]
+  },
   rook:{
     a1a7:["La torre controlla tutta la settima traversa. Il re nero può muoversi solo sull’ottava.","The rook controls the entire seventh rank. Black’s king can only move along the eighth."],
     a7b7:["Cambiando colonna mantieni la barriera. Aspetta che il re si allontani dalla casa in cui darai scacco.","Switching files preserves the barrier. Wait until the king is far from the square where you plan to check."]
@@ -61,11 +119,12 @@ export const notes:Record<string,Record<string,Pair>>={
     d1d4:["La quarta traversa servirà da riparo. Prepararla adesso evita di dover trovare il tempo più tardi, sotto scacco.","The fourth rank will shelter your king. Preparing it now saves having to find a spare move under check later."],
     c8b7:["Il pedone ha la strada libera. Il Nero deve cercare scacchi laterali o da dietro per tenere occupato il re.","Your pawn has a clear path. Black needs checks from the side or rear to keep your king busy."],
     b7c6:["Il re scende verso la torre senza abbandonare il pedone c7. Ogni scacco lo avvicina al riparo.","The king approaches the rook without abandoning c7. Each check brings it nearer to shelter."],
-    c6b5:["Ora il re difende b4. Al prossimo scacco la torre potrà interporsi senza essere persa.","Your king now guards b4. On the next check your rook can block safely."]
+    c6b6:["Il pedone è ancora difeso. Per continuare gli scacchi da dietro il Nero deve cambiare colonna.","The pawn is still defended. Black must switch files to keep checking from behind."],
+    b6c5:["Ora il re difende c4. Al prossimo scacco la torre potrà interporsi senza essere persa.","Your king now guards c4. On the next check your rook can block safely."]
   },
   philidor:{
     a6b6:["Finché la torre controlla la sesta traversa, il re bianco non può avanzare. Il Bianco dovrà spingere prima il pedone.","As long as the rook controls the sixth rank, White’s king cannot advance. White will have to push the pawn first."],
-    b6b1:["Il pedone ha occupato e6, quindi il re non può ripararsi lì. La torre si tiene lontana per dare scacchi da dietro.","The pawn now occupies e6, denying its king shelter there. The rook keeps its distance to check from behind."]
+    b6b2:["Il pedone ha occupato e6, quindi il re non può ripararsi lì. La torre si tiene lontana per dare scacchi da dietro.","The pawn now occupies e6, denying its king shelter there. The rook keeps its distance to check from behind."]
   },
   "reti-chase":{
     h8g7:["Il passo diagonale avvicina il re a entrambi i pedoni. Scendendo solo sulla colonna h arriveresti troppo tardi.","A diagonal step brings the king closer to both pawns. A straight run down the h-file would be too slow."],

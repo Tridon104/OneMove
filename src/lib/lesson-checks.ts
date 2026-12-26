@@ -1,6 +1,42 @@
 // Each question tests the reason for a decision, independently of move notation.
 type Check = [question:string, answer:string, distractor:string];
 export const checks:Record<string,{it:Check; en:Check}> = {
+  "lab-00cfq":{
+    it:["Chi controlla la casa h7?","Il cavallo in g5","La torre in d8"],
+    en:["Which piece controls h7?","The knight on g5","The rook on d8"]},
+  "lab-005n7":{
+    it:["Perché il re non scende in h7?","La casa è occupata da un suo pedone","La torre controlla la colonna h"],
+    en:["Why can’t the king step down to h7?","One of its own pawns occupies it","The rook covers the h-file"]},
+  "lab-008p4":{
+    it:["Quali case attaccava insieme il cavallo in b3?","La casa d2 e la casa a1","La casa d2 e la casa b1"],
+    en:["Which squares did the knight on b3 attack together?","The squares d2 and a1","The squares d2 and b1"]},
+  "lab-003jb":{
+    it:["Quale pezzo era il secondo bersaglio dello scacco in g5?","La torre in h6","L’alfiere in b3"],
+    en:["What was the second target of the check on g5?","The rook on h6","The bishop on b3"]},
+  "lab-008y3":{
+    it:["Perché il cavallo doveva lasciare d5?","Per liberare la colonna della torre","Per impedire l’arrocco corto"],
+    en:["Why did the knight need to leave d5?","To clear the rook’s file","To prevent short castling"]},
+  "lab-0068b":{
+    it:["Che cosa ha perso la torre a8 dopo la ripresa in d7?","La difesa della donna","La protezione di un pedone"],
+    en:["What did the rook on a8 lose after the recapture on d7?","Protection from the queen","Protection from a pawn"]},
+  "lab-00jr7":{
+    it:["Chi protegge la donna quando arriva in h7?","L’alfiere in c2","Il pedone in h5"],
+    en:["Who protects the queen when she reaches h7?","The bishop on c2","The pawn on h5"]},
+  "lab-00nhk":{
+    it:["Che cosa rende sicura la casa h7 per la donna?","Il pedone bianco in g6","La torre bianca in a1"],
+    en:["What makes h7 safe for the queen?","The white pawn on g6","The white rook on a1"]},
+  "lab-04ndo":{
+    it:["Perché era importante eliminare l’alfiere g7?","Poteva catturare il cavallo in f6","Poteva bloccare lo scacco di cavallo"],
+    en:["Why remove the bishop on g7?","It could capture the knight on f6","It could block the knight check"]},
+  "lab-08gve":{
+    it:["Quale obbligo ha costretto la torre a lasciare f8?","Rispondere allo scacco in f6","Proteggere il pedone h7"],
+    en:["What forced the rook to leave f8?","Answering the check on f6","Protecting the h7 pawn"]},
+  "lab-037d4":{
+    it:["Perché non spostare la torre da f8 alla fine?","Deve controllare l’ottava traversa","Deve proteggere il pedone h2"],
+    en:["Why leave the f8 rook in place at the end?","It must guard the back rank","It must guard the pawn on h2"]},
+  "lab-07llu":{
+    it:["Che cosa impedisce al re di catturare la torre h5?","Il pedone nero in g6","Il cavallo nero in h2"],
+    en:["What keeps the king from capturing the rook on h5?","The black pawn on g6","The black knight on h2"]},
   pawn:{
     it:["Quando può avanzare di due case un pedone?","Alla prima mossa, se entrambe le case sono libere","Ogni volta che entrambe le case sono libere"],
     en:["When can a pawn advance two squares?","On its first move if both squares are clear","Whenever both squares are clear"]},
@@ -125,8 +161,8 @@ export const checks:Record<string,{it:Check; en:Check}> = {
     it:["Qual è lo scopo del sacrificio in g8?","La torre nera toglie al re l’ultima fuga","Il re nero è costretto a prendere la donna"],
     en:["What is the point of sacrificing on g8?","Black’s rook blocks the king’s last escape","Black’s king is forced to take the queen"]},
   lucena:{
-    it:["Perché il ponte in b4 funziona quando il re è in b5?","Il re protegge la torre che blocca lo scacco","La torre dà scacco al re nero"],
-    en:["Why does the bridge on b4 work once the king reaches b5?","The king guards the rook that blocks the check","The rook checks the black king"]},
+    it:["Perché il ponte in c4 funziona quando il re è in c5?","Il re protegge la torre che blocca lo scacco","La torre dà scacco al re nero"],
+    en:["Why does the bridge on c4 work once the king reaches c5?","The king guards the rook that blocks the check","The rook checks the black king"]},
   philidor:{
     it:["Quando passi dalla difesa sulla sesta agli scacchi da dietro?","Quando il pedone avanza in e6","Appena il re avversario arriva in quinta"],
     en:["When do you switch from sixth-rank defence to rear checks?","When the pawn advances to e6","As soon as the enemy king reaches the fifth rank"]},

@@ -78,7 +78,7 @@ export function studyDiagram(id:string, move:Move):Diagram|undefined {
   if (id==="byrne-opening" && to==="e4") return focus(["c3","f2"],
     "Da e4 il cavallo crea due minacce, una in c3 e una in f2.",
     "From e4 the knight creates two threats, one on c3 and one on f2.");
-  if (id==="lucena" && to==="b4") return from("b5",["b4"],
-    "Il re protegge la torre in b4. Il ponte è completo.",
-    "Your king guards the rook on b4. The bridge is complete.");
+  if (id==="lucena" && to==="c4") return from("c5",["c4"],
+    "Il re protegge la torre in c4. Il ponte è completo.",
+    "Your king guards the rook on c4. The bridge is complete.");
 }

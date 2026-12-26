@@ -13,6 +13,64 @@ const open:Text[] = [
 ];
 
 export const cues:Record<string,Text[]> = {
+  "lab-00cfq":[
+    ["Porta la torre da c7 a c8 e dai scacco.","Move the rook from c7 to c8 with check."],
+    ["Cattura la torre in d8 per riaprire la linea.","Capture the rook on d8 to reopen the line."]
+  ],
+  "lab-005n7":[
+    ["Sali da a4 ad a8 e cattura la torre nera.","Go from a4 to a8 and capture the black rook."],
+    ["Ora muoviti in orizzontale. Prendi la donna in b8.","Now move horizontally. Take the queen on b8."]
+  ],
+  "lab-008p4":[
+    ["Salta da d4 a b3. Controlla dove può andare il cavallo da lì.","Jump from d4 to b3. Look at the squares the knight can reach from there."],
+    ["Il re è in c3. Cattura la torre in a1.","The king has moved to c3. Capture the rook on a1."]
+  ],
+  "lab-003jb":[
+    ["Porta la donna da e7 a g5. Segui la linea fino a c1.","Move the queen from e7 to g5. Trace the line to c1."],
+    ["Il re si è spostato in b1. Prendi la torre in h6.","The king has stepped to b1. Take the rook on h6."]
+  ],
+  "lab-008y3":[
+    ["Cattura il cavallo in f6 con quello in d5.","Take the f6 knight with your knight from d5."],
+    ["Dopo la ripresa del pedone, cattura la torre in d7.","After the pawn recaptures, take the rook on d7."]
+  ],
+  "lab-0068b":[
+    ["Prendi il cavallo in d7 con la torre da d2.","Take the knight on d7 with your rook from d2."],
+    ["Ora sfrutta la diagonale da f3 ad a8 con la donna.","Now use the f3 to a8 diagonal with your queen."]
+  ],
+  "lab-00jr7":[
+    ["Dai scacco portando la donna da d3 a h7.","Check by moving your queen from d3 to h7."],
+    ["Fai entrare l’alfiere da c2 in g6 con scacco.","Bring the bishop from c2 to g6 with check."],
+    ["Porta la donna in h8 per chiudere la rete.","Move the queen to h8 to close the net."]
+  ],
+  "lab-00nhk":[
+    ["Dai scacco con la torre da h1 a h8.","Give check with the rook from h1 to h8."],
+    ["Porta la donna da d1 a h5 per dare un altro scacco.","Move the queen from d1 to h5 for another check."],
+    ["Entra con la donna in h7, appoggiata dal pedone.","Move the queen to h7 with support from the pawn."]
+  ],
+  "lab-04ndo":[
+    ["Sali con la prima torre da h2 a h8.","Lift your front rook from h2 to h8."],
+    ["Con la torre da h1 cattura l’alfiere in h8.","Use the rook from h1 to capture the bishop on h8."],
+    ["Dai scacco portando la donna da d2 a h6.","Give check with the queen from d2 to h6."],
+    ["Salta da e4 a f6 con il cavallo.","Jump from e4 to f6 with the knight."]
+  ],
+  "lab-08gve":[
+    ["Prendi in f6 con l’alfiere da g5.","Capture on f6 with the bishop from g5."],
+    ["Sacrifica la donna catturando in f6.","Sacrifice the queen by capturing on f6."],
+    ["Entra con la torre da e1 in e8 con scacco.","Bring the rook from e1 to e8 with check."],
+    ["Cattura in f8 e concludi.","Capture on f8 to finish."]
+  ],
+  "lab-037d4":[
+    ["Sacrifica la donna in f8 con scacco.","Sacrifice your queen on f8 with check."],
+    ["Cattura in f7 con la torre da f4.","Take on f7 with the rook from f4."],
+    ["Sali con la torre da f7 a f8.","Advance the rook from f7 to f8."],
+    ["Dai matto in f7 con la torre da f1, lasciando ferma quella in f8.","Mate on f7 with the rook from f1, leaving the f8 rook in place."]
+  ],
+  "lab-07llu":[
+    ["Con il Nero salta da g4 a h2 con scacco.","As Black jump from g4 to h2 with check."],
+    ["Spingi il pedone da f5 a f4 con scacco.","Push the pawn from f5 to f4 with check."],
+    ["Sposta la torre da e8 a h8 con scacco.","Slide the rook from e8 to h8 with check."],
+    ["Fai scendere la torre in h5 per il matto.","Bring the rook down to h5 for mate."]
+  ],
   pawn:[centre,["Il Nero gioca a6. Il tuo pedone si è già mosso. Ora può avanzare di una sola casa, fino a e5.","Black plays a6. Your pawn has already moved. Now it can only advance one square, to e5."]],
   knight:[
     ["Salta da g1 a f3 sopra la fila di pedoni. Conta due case avanti e una a sinistra.","Jump from g1 to f3 over the pawns. Count two squares forward and one left."],
@@ -116,12 +174,13 @@ export const cues:Record<string,Text[]> = {
     ["Il cavallo controlla g8. Sacrifica lì la donna per obbligare la torre a chiudere il re.","Your knight controls g8. Sacrifice the queen there to force the rook to box in its king."],
     ["Ora ogni fuga è occupata. Ripeti il primo salto per il matto.","Every escape is now occupied. Repeat your first jump for mate."]],
   lucena:[["Prima di uscire col re prepara il ponte. Porta la torre sulla quarta traversa.","Before moving the king, prepare the bridge. Lift your rook to the fourth rank."],
-    ["Il re in e6 lascia b7 disponibile. Libera la casa di promozione spostandoti lì.","The king on e6 leaves b7 available. Clear the promotion square by stepping there."],
+    ["Il re in f6 è lontano dal pedone. Libera la casa di promozione spostandoti lì.","The king on f6 is far from the pawn. Clear the promotion square by stepping there."],
     ["Sotto scacco sulla colonna b, scendi davanti al pedone in c6.","In check on the b-file, step down in front of the pawn to c6."],
-    ["La torre cambia colonna. Raggiungi b5 per controllare la casa di blocco.","The rook switches files. Reach b5 to control the blocking square."],
-    ["Il re ora protegge b4. Metti la torre in b4 per bloccare lo scacco. Il tuo re la difende.","Your king now guards b4. Interpose your rook to stop the checks."]],
+    ["Spostati in b6. Da qui difendi ancora il pedone in c7.","Step to b6. You still protect the pawn on c7."],
+    ["Scendi in c5. Ora puoi proteggere la torre in d4 e la casa c4.","Step down to c5. You can now guard your rook on d4 and the c4 square."],
+    ["Blocca lo scacco con la torre in c4. Se il Nero cambia le torri, il pedone va a promozione.","Block the check with the rook on c4. If Black exchanges rooks, your pawn promotes."]],
   philidor:[["Vieta al re bianco la sesta traversa. Muovi la torre lateralmente in b6.","Deny the white king the sixth rank. Shift the rook sideways to b6."],
-    ["Il pedone è avanzato in e6. Abbandona la barriera e porta la torre in b1.","The pawn has advanced to e6. Leave the barrier and swing the rook to b1."],
+    ["Il pedone è avanzato in e6. Porta la torre in b2. In b1 la torre bianca potrebbe catturarla.","The pawn has advanced to e6. Swing the rook to b2. On b1 the white rook could take it."],
     ["Il pedone non può più coprire il re in f5. Inizia gli scacchi da dietro.","The pawn can no longer shelter the king on f5. Start checking from behind."]],
   "reti-chase":[["Scendi in diagonale verso il centro. Devi avvicinarti a entrambi i pedoni.","Move diagonally towards the centre. You need to approach both pawns."],
     ["La spinta in h4 sembra decisiva. Continua fino a f6 mantenendo due minacce.","The push to h4 looks decisive. Continue to f6 to keep two threats alive."],

@@ -12,6 +12,41 @@ function problem(id:string,title:Text,start:string,line:string,decisions:Decisio
 // Each reference line models one opponent response, not every possible defence.
 // Key by the first lesson's stable ID so old saves and deep links remain valid.
 export const practicals:Record<string,Practical>={
+  "lab-00cfq":problem("lab-00cfq",["Apri la strada alla donna","Make way for the queen"],
+    "3br1kr/7p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 w - - 2 36","Rf8+ Rxf8 Qxf8#",[
+    {"prompt":["Quale scacco attira una torre avversaria sulla stessa casa dove vuoi dare matto?","Which check lures an enemy rook onto the square where you want to mate?"],"hint":["Segui la colonna f fino in fondo.","Follow the f-file to the very end."],"explanation":["La torre in f8 dà scacco. Se la torre da e8 cattura, la donna può raggiungere la stessa casa.","The rook on f8 checks. If the rook from e8 captures, the queen can reach that same square."]},
+    {"prompt":["Concludi il matto sostituendo la torre sacrificata.","Replace the sacrificed rook and deliver mate."],"hint":["Guarda la diagonale che parte da h6.","Look along the diagonal from h6."],"explanation":["La donna su f8 controlla anche g7. La torre nera in h8 toglie al suo re l’ultima via di fuga.","The queen on f8 also covers g7. The black rook on h8 blocks its own king’s last escape."]}
+  ]), // lichess.org/training/009uB
+  "lab-008p4":problem("lab-008p4",["Un attacco alla donna","A threat to the queen"],
+    "r2qr1k1/ppp2ppp/4P3/8/1nP2Q2/2N2N1P/PP3KP1/R4R2 b - - 0 15","Nd3+ Kg1 Nxf4",[
+    {"prompt":["Trova il salto che dà scacco e attacca la donna bianca.","Find a jump that checks the king and attacks the white queen."],"hint":["Il cavallo in b4 può entrare in una casa della terza traversa vicino al centro.","The knight on b4 can land on the third rank near the centre."],"explanation":["Da d3 il cavallo attacca f2 e f4. Il re bianco deve muoversi.","From d3 the knight attacks f2 and f4. The white king must move."]},
+    {"prompt":["Incassa il vantaggio prima che la donna possa fuggire.","Collect the material before the queen escapes."],"hint":["Il secondo bersaglio è ancora in f4.","The second target is still on f4."],"explanation":["Il cavallo cattura la donna. Lo scacco precedente ha impedito al Bianco di salvarla.","The knight takes the queen. The previous check stopped White from saving her."]}
+  ]), // lichess.org/training/003r5
+  "lab-008y3":problem("lab-008y3",["Il re davanti alla donna","King in front of queen"],
+    "8/4R3/p4kpp/3B4/5q2/8/5P1P/6K1 w - - 6 41","Rf7+ Ke5 Rxf4",[
+    {"prompt":["Dai scacco lungo la colonna che contiene anche la donna nera.","Check along the file that also holds the black queen."],"hint":["La torre può dare scacco dalla settima traversa su una casa protetta dall’alfiere.","Check from a square on the seventh rank covered by your bishop."],"explanation":["La torre su f7 è difesa dall’alfiere d5. Il re nero deve lasciare libera la linea verso la donna.","The bishop on d5 protects f7. The black king has to clear the line towards the queen."]},
+    {"prompt":["Ora trasforma l’infilata in un guadagno di materiale.","Now turn the skewer into a material gain."],"hint":["Segui la colonna f fino alla quarta traversa.","Follow the f-file down to the fourth rank."],"explanation":["Hai preso la donna. Anche se il re cattura la torre in f4, resta al Bianco un alfiere in più.","You took the queen. Even if the king captures the rook on f4, White has an extra bishop."]}
+  ]), // lichess.org/training/001xl
+  "lab-00jr7":problem("lab-00jr7",["Due alfieri e un sacrificio","Two bishops and a sacrifice"],
+    "r2q3k/5P2/2n3Bp/3p2pP/pp1b2Q1/6B1/1PP5/6K1 w - - 0 40","Qxd4+ Nxd4 Be5+ Qf6 Bxf6#",[
+    {"prompt":["Elimina con scacco il pezzo nero che controlla e5.","Capture the black piece controlling e5 with check."],"hint":["La donna può raggiungere d4 sulla quarta traversa.","The queen can reach d4 along the fourth rank."],"explanation":["Dopo la ripresa del cavallo l’alfiere nero non può più impedire l’ingresso in e5.","Once the knight recaptures, the black bishop can no longer cover e5."]},
+    {"prompt":["Dai scacco sfruttando la diagonale verso h8.","Check along the diagonal towards h8."],"hint":["L’alfiere in g3 può raggiungere la casa appena liberata dal controllo nemico.","The bishop on g3 can reach the square you just cleared of enemy control."],"explanation":["L’alfiere da e5 punta verso h8. Il Nero interpone la donna.","The bishop on e5 aims at h8. Black blocks with the queen."]},
+    {"prompt":["Rimuovi l’ultimo ostacolo con matto.","Remove the final obstacle with mate."],"hint":["Il pezzo che dà scacco può prendere in f6.","The checking piece can capture on f6."],"explanation":["L’alfiere f6 dà matto. L’altro alfiere in g6 controlla h7 e il pedone f7 controlla g8.","The f6 bishop mates. The other bishop on g6 covers h7 and the f7 pawn covers g8."]}
+  ]), // lichess.org/training/00rw0
+  "lab-04ndo":problem("lab-04ndo",["L’ingresso dalla prima","Enter from the first rank"],
+    "r1bq1r1k/2p1b2p/p1np2p1/1p4P1/n3Pp2/P1PP1Q2/BP3P2/RNB1K2R w KQ - 0 16","Rxh7+ Kxh7 Qh1+ Bh3 Qxh3+ Kg7 Qh6#",[
+    {"prompt":["Apri la colonna del re avversario con un sacrificio.","Open the enemy king’s file with a sacrifice."],"hint":["Guarda il pedone davanti al re in h8.","Look at the pawn in front of the king on h8."],"explanation":["Dopo la cattura della torre il re è esposto. La torre ha liberato anche la casa h1.","After taking the rook the king is exposed. The rook has also cleared h1."]},
+    {"prompt":["Quale scacco sfrutta entrambe le case liberate?","Which check takes advantage of both cleared squares?"],"hint":["Raggiungi la prima traversa con la donna.","Bring the queen to the first rank."],"explanation":["La donna entra da h1 con scacco. Il Nero può cercare riparo interponendo l’alfiere.","The queen checks from h1. Black can try to shelter behind the bishop."]},
+    {"prompt":["Elimina il blocco con scacco.","Eliminate the blockade with check."],"hint":["La donna può raggiungere h3.","Your queen can reach h3."],"explanation":["Il re deve abbandonare la colonna h. Ora diventa importante il pedone bianco in g5.","The king has to leave the h-file. The white pawn on g5 now matters."]},
+    {"prompt":["Dai matto su una casa difesa dal pedone.","Mate on a square guarded by the pawn."],"hint":["Cerca la casa sulla sesta traversa.","Look on the sixth rank."],"explanation":["Il pedone protegge h6. L’alfiere in a2 controlla g8, quindi il re non può risalire.","The pawn guards h6. The bishop on a2 covers g8, preventing the king from escaping."]}
+  ]), // lichess.org/training/03CZE
+  "lab-037d4":problem("lab-037d4",["La cattura invisibile","The hidden capture"],
+    "8/4R1pp/5pk1/1p1b4/2p2PPP/8/2r2B2/6K1 w - - 0 38","f5+ Kh6 Be3+ g5 fxg6+ Kxg6 h5#",[
+    {"prompt":["Dai scacco con il pedone che libera la diagonale di un alfiere.","Check with the pawn that clears a bishop’s diagonal."],"hint":["Il pedone della colonna f può attaccare il re in g6.","The f-pawn can attack the king on g6."],"explanation":["La spinta in f5 fa arretrare il re verso h6 e libera f4 per la diagonale dell’alfiere.","Pushing to f5 drives the king to h6 and clears f4 for the bishop’s diagonal."]},
+    {"prompt":["Attiva l’alfiere dando un nuovo scacco sulla diagonale.","Activate the bishop with another diagonal check."],"hint":["Da e3 puoi raggiungere h6 attraverso f4 e g5.","From e3 you can reach h6 through f4 and g5."],"explanation":["Il Nero chiude la diagonale con una spinta di due case. La risposta speciale è possibile solo ora.","Black blocks the diagonal with a double pawn push. Your special reply is only available now."]},
+    {"prompt":["Come riapri la diagonale dando scacco di scoperta?","How can you reopen the diagonal with discovered check?"],"hint":["Pensa alla cattura en passant con il pedone in f5.","Consider an en passant capture with the f5 pawn."],"explanation":["La cattura in g6 rimuove il pedone da g5. Lo scacco viene dall’alfiere e3.","Capturing on g6 removes the pawn on g5. The bishop on e3 gives check."]},
+    {"prompt":["Dai matto con un altro pedone.","Use another pawn to deliver mate."],"hint":["Il re in g6 è a un passo dalla colonna h.","The king on g6 is one file away from the h-pawn."],"explanation":["Il pedone h5 dà matto, protetto dal pedone g4. La torre in e7 impedisce al re di risalire.","The pawn on h5 mates, guarded by g4. The rook on e7 cuts off the king’s retreat."]}
+  ]), // lichess.org/training/062e9
   "pawn":problem("pawn",["Il salto giusto","Find the jump"],
     "7k/8/8/8/4r3/2N5/8/6K1 w - - 0 1","Nxe4",[
     {prompt:["Cattura la torre in una mossa.","Capture the rook in one move."],
@@ -130,7 +165,7 @@ export const practicals:Record<string,Practical>={
      explanation:["Il re entra in f6 per prendere g6 e poi f5. Hai scambiato un passato lontano per l’accesso a due pedoni.","The king enters f6 to take g6 and then f5. You traded a distant passer for access to two pawns."]}
   ]),
   "minority":problem("minority",["Il bloccatore","The blockader"],
-    "r2q1rk1/pp2nppp/4p3/8/3P4/2NB1N2/PP3PPP/R2Q1RK1 b - - 0 1","Nd5",[
+    "r2q1rk1/pp1bnppp/4p3/8/3P4/3B1N2/PP3PPP/R2Q1RK1 b - - 0 1","Nd5",[
     {prompt:["Il Bianco vorrebbe liberarsi del pedone isolato spingendolo. Bloccalo con un pezzo leggero difeso.","White wants to liquidate the isolated pawn by advancing it. Block it with a protected minor piece."],
      hint:["Un cavallo resta attivo anche se il pedone davanti a lui non si muove.","A knight remains active even when the pawn in front cannot move."],
      explanation:["Il cavallo d5 blocca d4 e controlla c3 ed e3. Il pedone e6 lo sostiene. Senza pedoni c ed e, il Bianco non può scacciarlo con un pedone vicino.","The d5 knight blocks d4 and controls c3 and e3. The e6 pawn supports it. With no c- or e-pawn, White cannot drive it away with a neighbouring pawn."]}
@@ -187,7 +222,7 @@ export const practicals:Record<string,Practical>={
      explanation:["La torre chiude la colonna, il cavallo controlla g6 e g8, il pedone nero occupa g7. Verificare tutte e tre le case rende possibile il sacrificio.","The rook closes the file, the knight covers g6 and g8, and Black’s pawn occupies g7. Accounting for all three squares justifies the sacrifice."]}
   ]),
   "byrne-opening":problem("byrne-opening",["Il mulinello","The windmill"],
-    "5nk1/1p3pp1/7p/1q4BQ/8/6R1/8/6K1 w - - 0 1","Bf6 Qxh5 Rxg7+ Kh8 Rxf7+ Kg8 Rg7+ Kh8 Rxb7+ Kg8 Rg7+ Kh8 Rg5+ Kh7 Rxh5",[
+    "5nk1/1p3pp1/7p/1q4BQ/8/6R1/5P1P/6K1 w - - 0 1","Bf6 Qxh5 Rxg7+ Kh8 Rxf7+ Kg8 Rg7+ Kh8 Rxb7+ Kg8 Rg7+ Kh8 Rg5+ Kh7 Rxh5",[
     {prompt:["La donna bianca è schermata dall’alfiere. Offrila per preparare uno scacco di scoperta sulla grande diagonale.","Your bishop shields the white queen. Offer her to set up a discovered check on the long diagonal."],
      hint:["Cerca una casa da cui l’alfiere difenda l’ingresso della torre in g7 e punti verso h8.","Find a square from which the bishop guards the rook’s entry on g7 and aims at h8."],
      explanation:["In f6 l’alfiere protegge g7. Se la donna nera prende in h5, la torre entra con guadagno di tempo.","On f6 the bishop protects g7. If Black takes on h5 your rook gets in with tempo."]},
