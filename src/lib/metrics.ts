@@ -21,6 +21,12 @@ export function consent(enabled:boolean,meta=false) {
   } catch { /* Storage is optional. */ }
 }
 
+// Attribute only this reminder visit, preserving the original acquisition source.
+export function reminderVisit(event:"returnLink"|"returnMove"|"returnFinish"){
+  if(typeof location!=="undefined"&&campaign(new URLSearchParams(location.search))==="newsletter/email/daily/return-d1")
+    measure(event);
+}
+
 export function measure(event:string, once=false) {
   try {
     if(!choice()?.enabled)return;
@@ -39,7 +45,7 @@ export function measure(event:string, once=false) {
     void fetch("/api/metrics",{method:"POST",body:JSON.stringify({event,source:state.source,cohort:state.first,...(meta?{meta,page:location.pathname}:{})}),credentials:"omit",referrerPolicy:"no-referrer",
       headers:{"Content-Type":"application/json"},keepalive:true}).catch(()=>undefined);
     if(firstFinish)measure("completedFirst",true);
-    if(event==="dailyDone")measure("firstDailyFinish",true);
+    if(event==="dailyDone"){measure("firstDailyFinish",true);reminderVisit("returnFinish");}
     if(event==="share"||event==="whatsapp")measure("firstShare",true);
     if((event==="solved"||event==="mistake")&&state.completedFirst){
       const day=(Date.parse(date)-Date.parse(state.first))/86400000;

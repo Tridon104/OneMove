@@ -80,3 +80,9 @@ Disattivata per impostazione predefinita. Prima di attivarla verificare l'inform
 1. Configurare lato server APP_ORIGIN=https://chessfive.com, META_DATASET_ID e META_ACCESS_TOKEN_FILE (file privato contenente solo il token) oppure META_ACCESS_TOKEN. Configurare META_IP_HEADER solo se il proxy fidato sovrascrive sempre quel campo con un unico indirizzo client e l'origine non è esposta direttamente. Altrimenti lasciare spento.
 2. Impostare META_TEST_EVENT_CODE da Gestione eventi e NEXT_PUBLIC_META_CONVERSIONS=true durante build ed esecuzione. Ricostruire. Provare rifiuto, solo statistiche, consenso separato e revoca. Verificare DemoSolved, FirstDailyComplete, CompleteRegistration e ReturnedToPlayD1 negli eventi di test prima di togliere il codice di test. Non c'è un pixel browser da deduplicare.
 3. Il server comunica IP, user agent, orario, evento e percorso senza query o frammenti. Nessun identificativo di click, codice, nickname o email. L'attribuzione Meta può essere parziale. Le metriche interne continuano anche in caso di indisponibilità del fornitore.
+
+### Promemoria di rientro
+
+Il job esistente esegue il controllo ogni dieci minuti. Serve un account con scelta esplicita, data del consenso, orario e link di disiscrizione attivo. Chi ha finito ieri e non ha ancora iniziato la sfida di oggi riceve il messaggio di rientro al posto del promemoria ordinario. La verifica si basa sull’ultima sincronizzazione, con data di gioco UTC e orario nel fuso scelto. Chi ha già finito oggi viene escluso. Nessun recupero automatico di invii falliti o oltre quota. Verificare la disponibilità in /admin prima di aumentare il traffico.
+
+Il link di rientro usa gli stessi parametri di campagna per tutti. Con il consenso alle statistiche si contano la visita dal link, una mossa legale e il completamento. Sono azioni del browser, non una conferma di consegna o apertura del messaggio. Nessun pixel nelle email.

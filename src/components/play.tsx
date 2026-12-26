@@ -19,7 +19,7 @@ import { badgeInfo } from "@/lib/achievements";
 import { rankForXp } from "@/lib/rewards";
 import { isWinningMove, loadPuzzle, parseMove, sideToMove, type MoveAttempt } from "@/lib/rules";
 import { baseXp, assistedRun, deferDaily, commitStep, countWins, finished, type Run } from "@/lib/session";
-import { measure } from "@/lib/metrics";
+import { measure,reminderVisit } from "@/lib/metrics";
 import { playSound } from "@/lib/sound";
 
 type Props = {
@@ -119,7 +119,11 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     }
     const move = { from, to: square, promotion: "q" };
     const verdict = isWinningMove(puzzle, move);
-    if(verdict.reason!=="illegal"){measure("firstMove",true);measure(verdict.ok?"solved":"mistake");}
+    if(verdict.reason!=="illegal"){
+      if(mode==="daily")reminderVisit("returnMove");
+      measure("firstMove",true);
+      measure(verdict.ok?"solved":"mistake");
+    }
     if (verdict.reason === "illegal") {
       setFeedback({ kind: "invalid", message: t(
         `${from} → ${square} non è consentita. Scegli una casella evidenziata o un altro pezzo.`,

@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {Download,Timer} from "lucide-react";
+import {Bell,Download,Timer} from "lucide-react";
 import {labels,type Language} from "@/lib/language";
 import {Icon} from "./art/icon";
 import {measure} from "@/lib/metrics";
@@ -29,7 +29,7 @@ export function useInstallPrompt(){
   }:null;
 }
 
-export function NextDaily({date,streak,language,install}:{date:string;streak:number;language:Language;install?:(()=>void)|null}){
+export function NextDaily({date,streak,language,install,reminder}:{reminder?:()=>void;date:string;streak:number;language:Language;install?:(()=>void)|null}){
   const [now,setNow]=useState(()=>Date.now());
   const reset=Date.parse(date+"T00:00:00Z")+86400000;
   const seconds=Math.max(0,Math.ceil((reset-now)/1000));
@@ -50,6 +50,7 @@ export function NextDaily({date,streak,language,install}:{date:string;streak:num
       {Array.from({length:7},(_,i)=><i key={i} className={i<(streak%7|| (streak?7:0))?"lit":""}/>)}
     </div>
     <small>{t("Domani","Tomorrow")} · +50 XP {t("nel forziere","in the chest")} · {target===3?t("Medaglia al giorno 3","Day 3 badge"):t("Salvaserie al giorno ","Freeze on day ")+target}</small>
+    {reminder&&<button className="home-install" onClick={reminder}><Bell size={17}/>{t("Scegli un promemoria email","Choose an email reminder")}</button>}
     {install&&<button className="home-install" onClick={install}><Download size={18}/>{t("Aggiungi alla schermata Home","Add to home screen")}</button>}
   </div>;
 }

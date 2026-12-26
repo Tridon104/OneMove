@@ -73,6 +73,9 @@ export function Dashboard(){
           <strong>Giocano {r.plays} · {rate(r.plays,r.eligible)}</strong>
           <small>{r.pending?r.pending+" in attesa, costo non definitivo":"Costo per rientro in gioco "+price(r.plays)}</small>
         </article>)}</div>
+        <h3>Rientri dal promemoria del giorno dopo</h3>
+        <p>Visite dal link {totals.returnLink??0} · Con una mossa {totals.returnMove??0} · Sfide completate {totals.returnFinish??0}</p>
+        <small>Conteggi giornalieri per browser con consenso, raggruppati per campagna di acquisizione. Il link non misura le aperture della casella email.</small>
         <h3>Dettaglio per data di adesione</h3>
         <div style={{overflowX:"auto"}}><table style={{whiteSpace:"nowrap",borderSpacing:12,borderCollapse:"separate"}}>
           <thead><tr><th>Giorno · campagna</th>{Object.values(columns).map(name=><th key={name}>{name}</th>)}</tr></thead>

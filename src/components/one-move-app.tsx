@@ -34,7 +34,7 @@ import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/sche
 import { countWins, recoverDaily, startRun, type Run } from "@/lib/session";
 import { Basics } from "./basics";
 import { Archive } from "./archive";
-import { measure, consent, firstStart, visit } from "@/lib/metrics";
+import { measure, consent, firstStart, visit, reminderVisit } from "@/lib/metrics";
 import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 import { RELEASE } from "@/lib/release";
@@ -179,6 +179,7 @@ export function OneMoveApp() {
   useEffect(() => {
     void prepareOffline().catch(() => undefined);
     visit();
+    reminderVisit("returnLink");
     const installed = () => measure("install",true);
     window.addEventListener("appinstalled",installed);
     window.addEventListener("focus",visit);
@@ -477,7 +478,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home install={install} tutorial={basics} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} tutorial={basics} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
