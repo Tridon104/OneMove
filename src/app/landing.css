@@ -18,3 +18,26 @@
 .cf-guide summary{padding:14px 0;border-top:1px solid #dfeaf1;font-weight:850;cursor:pointer}
 .cf-guide details p{margin-bottom:12px}
 @media(max-width:640px){.cf-guide .cf-intro{grid-template-columns:1fr;gap:18px}.cf-guide figure{max-width:200px}.cf-guide{font-size:16px}}
+.cf-guide .instant { grid-template-areas:"heading board" "footer board"; gap:12px 30px; grid-template-columns:1fr 1.1fr; }
+.demo-heading {grid-area:heading; align-self:end}
+.instant h1 {margin:5px 0 0;text-wrap:balance}
+.demo-board {grid-area:board; width:100%;margin:auto}
+.demo-footer {grid-area:footer;align-self:start;display:grid;gap:14px}
+.demo-footer p {font-weight:800;line-height:1.35}
+.demo-actions {display:flex;align-items:center;gap:12px}
+.demo-actions .action {margin:0;flex:1;padding:8px;font-size:17px}
+.demo-help {display:flex;align-items:center;gap:4px;min-height:44px;font-weight:900;color:#125670}
+.demo-footer small {font-size:13px;font-weight:800}
+.cf-guide .demo-win {background:linear-gradient(145deg,#fff1ad,#b9fade)}
+@media(max-width:720px){
+  .cf-guide:has(.instant){padding:6px 10px 40px}
+  .cf-guide:has(.instant) header{margin:0 6px 6px}
+  .cf-guide .instant {grid-template-columns:1fr;grid-template-areas:"heading" "board" "footer";padding:14px 10px;gap:14px;text-align:center}
+  .instant h1 {font-size:clamp(23px,6.6vw,32px)}
+  .instant strong {font-size:12px}
+  .demo-board {max-width: min(440px,max(280px,100dvh - 325px))}
+  .demo-actions {justify-content:center}
+  .demo-footer {gap:10px;font-size:16px}
+  .demo-footer small {font-size:12px}
+  .demo-actions .action {font-size:16px}
+}

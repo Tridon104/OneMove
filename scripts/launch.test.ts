@@ -33,3 +33,12 @@ test("private dashboard, report queue and aggregate counters",async t=>{
   assert.equal((await (await admin(req({action:"close",id},true))).json()).reports.length,0);
   assert.equal((await (await status(new NextRequest("https://example.org/api/cup/account"))).json()).enabled,false);
 });
+
+test("creatives are allowlisted without breaking historical source buckets",()=>{
+  const base="utm_source=instagram&utm_medium=paid&utm_campaign=launch";
+  const name=campaign(new URLSearchParams(base+"&utm_content=Reel-A&fbclid=private"));
+  assert.equal(name,"instagram/paid/launch/reel-a");
+  assert.ok(validBucket(name));
+  assert.ok(!validBucket(name+"/x"));
+  assert.equal(campaign(new URLSearchParams(base+"&utm_content=guest@example.com")),"instagram/paid/launch");
+});

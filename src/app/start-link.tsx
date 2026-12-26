@@ -1,15 +1,22 @@
 "use client";
 import type { Language } from "@/lib/language";
+import {campaignQuery} from "@/lib/campaign";
+import {measure} from "@/lib/metrics";
 
-export function StartLink({language}:{language:Language}){
+function carry(link:HTMLAnchorElement){
+  const target=new URL(link.href);
+  for(const [key,value] of campaignQuery(new URLSearchParams(location.search))) target.searchParams.set(key,value);
+  link.href=target.href;
+}
+
+export function LandingLanguage({language}:{language:Language}){
+  return <a href={language==="it"?"/play":"/gioca"} onClick={e=>carry(e.currentTarget)}>{language==="it"?"English":"Italiano"}</a>;
+}
+
+export function StartLink({language,solved}:{language:Language;solved?:boolean}){
   const href="/?start=daily&lang="+language;
   return <a className="action" href={href} onClick={event=>{
-    const params=new URLSearchParams(location.search);
-    const target=new URL(href,location.origin);
-    for(const key of ["utm_source","utm_campaign","utm_medium"]) {
-      const value=params.get(key);
-      if(value&&/^[a-z0-9_-]{1,48}$/i.test(value)) target.searchParams.set(key,value);
-    }
-    event.currentTarget.href=target.href;
-  }}>{language==="it"?"Gioca ora →":"Play now →"}</a>;
+    carry(event.currentTarget);
+    if(solved!==undefined)measure(solved?"demoContinue":"demoSkip");
+  }}>{language==="it"?"Gioca la sfida →":"Play Daily Five →"}</a>;
 }

@@ -2,11 +2,11 @@ import { Brand } from "@/components/brand";
 import {Consent} from "@/components/consent";
 import { Chess } from "chess.js";
 import { ChessPiece } from "@/components/chess-piece";
-import { Pico } from "@/components/art/pico";
+import {FirstMove} from "./first-move";
 import Link from "next/link";
 import {GameLink} from "./game-link";
 import { labels, type Language } from "@/lib/language";
-import { StartLink } from "./start-link";
+import { LandingLanguage } from "./start-link";
 import "./landing.css";
 
 export function Diagram({fen}:{fen:string}) {
@@ -20,16 +20,8 @@ export function Diagram({fen}:{fen:string}) {
 export function Landing({language}:{language:Language}) {
   const t=labels(language);
   return <main className="cf-guide" lang={language}>
-    <header><Brand/><Link href={t("/play","/gioca")}>{t("English","Italiano")}</Link></header>
-    <section className="cf-intro">
-      <div>
-        <strong>{t("LA SFIDA DEL GIORNO","DAILY FIVE")}</strong>
-        <h1>{t("5 quesiti di scacchi. Una mossa per ciascuno.","5 chess puzzles. One move each.")}</h1>
-        <p>{t("Due minuti al giorno. Inizia senza registrarti.","Two minutes a day. No sign-up needed.")}</p>
-        <StartLink language={language}/>
-      </div>
-      <figure><Diagram fen="6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1"/><Pico mood="wave"/></figure>
-    </section>
+    <header><Brand/><LandingLanguage language={language}/></header>
+    <FirstMove language={language}/>
     <Consent language={language} landing/>
     <section>
       <h2>{t("Come si gioca","How to play")}</h2>
