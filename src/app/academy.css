@@ -31,8 +31,6 @@
 .lesson-feature b {font:610 clamp(23px,6.6vw,32px)/1.08 var(--display)}
 .lesson-feature small {color:#edf7ff;font-size:15px;font-weight:650;max-width:44ch}
 .course-cta {margin-top:7px;display:inline-flex;align-items:center;gap:14px;font-weight:900;color:#07364a;background:#79f1d0;box-shadow:0 3px #23b997;padding:10px 18px;border-radius:13px}
-.hero-man {position:absolute;width:25%;max-width:158px;right:2%;top:50%;transform:translateY(-50%) rotate(9deg);filter:drop-shadow(0 6px 0 #142e4f) drop-shadow(0 10px 8px #082a4240)}
-.hero-man svg {display:block;width:100%}
 .catalog-heading,.due-strip,.lesson-row,.pathways button,.tier-copy>span {display:flex;align-items:center;gap:10px}
 .catalog-heading {justify-content:space-between;margin:9px 0 -3px}
 .academy h3 {font:600 21px/1.1 var(--display)}
@@ -47,8 +45,6 @@
 .pathways [data-band="3"] {--accent:#8150ac}
 .pathways [data-band="4"] {--accent:#a13b6b}
 .pathways [data-band="5"] {--accent:#915609}
-.tier-piece {flex:none;width:48px;display:grid;place-items:center;aspect-ratio:1;border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent),white 33%),var(--accent));box-shadow:inset 0 -3px #14335638}
-.tier-piece svg {width:85%;filter:drop-shadow(0 2px 1px #163c5633)}
 .tier-copy {display:grid;gap:4px;flex:1;min-width:0}
 .pathways b,.lesson-row b {font:600 19px/1.13 var(--display)}
 .tier-copy>span {justify-content:space-between}
@@ -85,7 +81,6 @@
 }
 @media(max-width:380px){
   .pathways button {padding:12px 9px;gap:8px}
-  .tier-piece {width:39px;border-radius:12px}
   .pathways b {font-size:17px}
   .tier-copy>span {gap:4px}
   .lesson-feature {padding:16px 29% 17px 15px}
@@ -110,3 +105,24 @@
 .course-switch button[aria-pressed=true] {background:white;color:#006e5e;box-shadow:0 2px 4px #1337541a}
 .course-switch span {font-size:12px;font-variant-numeric:tabular-nums}
 .course-switch button[aria-pressed=true] span {background:#ddf7ef;padding:2px 6px;border-radius:6px}
+.path-art {position:relative;display:block;width:clamp(78px,24vw,106px);aspect-ratio:120/114;flex:none;border-radius:20%;overflow:hidden;isolation:isolate}
+.path-art svg {width:100%;display:block}
+.path-art>span {position:absolute;width:66%;left:17%;bottom:18%;filter:drop-shadow(0 3px 1px #17244130)}
+.hero-man {position:absolute;width:27%;max-width:155px;right:3.5%;top:50%;transform:translateY(-50%) rotate(5deg);filter:drop-shadow(0 7px 0 #09274775)}
+.hero-man>svg {width:100%}
+.hero-man>span {position:absolute;width:40%;left:-6%;bottom:-1%;background:linear-gradient(145deg,#fff09e,#fda828);border-radius:50%;border:2px solid #fff9d6;transform:rotate(-13deg);box-shadow:0 3px #a95f20}
+.hero-man>span svg {width:100%}
+.lesson-feature {padding-right:33%}
+.pathways button {background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 10%,white),white 78%);padding:10px;gap:14px;border:1px solid color-mix(in srgb,var(--accent) 18%,white)}
+.pathways button>svg {color:var(--accent);margin-left:-7px}
+.tier-copy>span:first-child {justify-content:start;color:var(--accent)}
+.pathways em {background:color-mix(in srgb,var(--accent) 11%,white);font-size:11px}
+.pathways b {font-size:20px;line-height:1.04}
+.pathways progress {height:7px;background:#dce7ef}
+.pathways small {line-height:1.25}
+@media(max-width:390px){
+  .pathways button {gap:9px;padding:8px}
+  .pathways b {font-size:18px}
+  .pathways small {font-size:13px}
+
+}

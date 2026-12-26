@@ -64,7 +64,7 @@ Ranked play sets an HTTP-only browser cookie to recognise returning players. The
 
 ## Checks
 
-The release marker `Beta 1.3.19` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
+The release marker `Beta 1.3.20` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
 
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.
@@ -82,4 +82,4 @@ Analytics are off by default. Settings can opt a browser in or out. The client s
 
 The final unit in each rating band uses two guided positions and one independent test from the Lichess puzzle database (CC0, https://database.lichess.org/#puzzles). The lesson source links and practical comments identify the original positions. Instruction, decision prompts and questions are bilingual. Existing lesson IDs and unit numbers are preserved.
 
-For Beta 1.3.19 all 66 guides and 24 tests were replayed with chess.js and python-chess. Stockfish 15.1 (classical evaluation, depth 11) screened both sides. Each of the 18 additions was also checked at depth 13. Guided variations teach a plan against a specific reply. They do not assert that every move is uniquely optimal. The test suite checks the legality of starting positions and replies, the side to move, checkmates, explanations, questions and the endgame regressions.
+In the December 2026 audit, all 66 guides and 24 tests were replayed with chess.js and python-chess. Stockfish 15.1 (classical evaluation, depth 11) screened both sides. Each of the 18 additions was also checked at depth 13. Guided variations teach a plan against a specific reply. They do not assert that every move is uniquely optimal. The test suite checks the legality of starting positions and replies, the side to move, checkmates, explanations, questions and the endgame regressions.

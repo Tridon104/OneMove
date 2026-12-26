@@ -6,7 +6,9 @@ import {course,type Study} from "@/lib/course";
 import type {Progress} from "@/lib/progress";
 import {labels} from "@/lib/language";
 import {todayKey} from "@/lib/schedule";
+import {Pico} from "./art/pico";
 import {ChessPiece} from "./chess-piece";
+import {PathArt} from "./path-art";
 
 type Entry=typeof catalogue[number];
 type Band=Entry["band"];
@@ -29,6 +31,7 @@ export function Academy({progress,band,chapter,open,openTest,chooseBand,chooseUn
   const done=new Set(progress.lessons);
   const count=(lessons:Study[])=>lessons.filter(l=>done.has(l.id)).length;
   const levels=course.map(b=>t(...b.title));
+  const heroLevel=course.indexOf(band??next?.band??course[0]);
   const themes=t("Movimento, catture, scacco|Sviluppo, doppi, inchiodature|Italiana, Siciliana, opposizione|Gambetti, deviazioni, passati|Strutture, Lucena, Philidor|Fischer, Capablanca, Saavedra",
     "Movement, captures, check|Development, forks, pins|Italian, Sicilian, opposition|Gambits, deflections, passers|Structures, Lucena, Philidor|Fischer, Capablanca, Saavedra").split("|");
   const piecesInBand=band?.units.flatMap(u=>u.lessons)??[];
@@ -78,7 +81,7 @@ export function Academy({progress,band,chapter,open,openTest,chooseBand,chooseUn
         <b>{t(...recommendation.lesson.title)}</b>
         <small>{t(...outcomes[recommendation.lesson.id])}</small>
         <span className="course-cta">{t("Inizia","Start")}<ArrowRight size={17}/></span>
-        <span className="hero-man"><ChessPiece type={subject[recommendation.lesson.id]??"n"} color="w"/></span>
+        <span className="hero-man" aria-hidden="true"><Pico mood="wave"/><span><ChessPiece type={subject[recommendation.lesson.id]??pieces[heroLevel]} color="w"/></span></span>
       </button>}
       {ready&&(!band||chapter!==ready.i)&&<div className="test-ready">{testRow(ready.band,ready.i)}</div>}
       {review&&<button className="due-strip" onClick={()=>open(review.lesson,true)}>
@@ -101,8 +104,8 @@ export function Academy({progress,band,chapter,open,openTest,chooseBand,chooseUn
         <div className="ratings pathways">{course.map((b,i)=>{
           const items=b.units.flatMap(u=>u.lessons),n=count(items);
           return <button key={b.rating} data-band={i} onClick={()=>chooseBand(b)}>
-            <span className="tier-piece"><ChessPiece type={pieces[i]} color="w"/></span>
-            <span className="tier-copy"><span><b>{levels[i]}</b><em>{b.rating}</em></span>
+            <PathArt level={i} piece={pieces[i]}/>
+            <span className="tier-copy"><span><em>{b.rating}</em>{n===items.length&&<Check size={17}/>}</span><b>{levels[i]}</b>
               <small>{themes[i]}</small>
               <span><progress max={items.length} value={n} aria-label={levels[i]}/><strong>{n}/{items.length}</strong></span>
             </span>
