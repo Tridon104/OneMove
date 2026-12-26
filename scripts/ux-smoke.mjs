@@ -57,7 +57,15 @@ try {
     await page.locator(".language-options button").filter({hasText:"Italiano"}).click();
     await page.getByRole("heading",{name:"Impostazioni"}).waitFor();
     await assertNoOverflow(page,"settings "+width);
+    const accept=width!==320;
+    await page.locator(".settings-list").getByRole("button",{name:accept?"Accetta":"Rifiuta",exact:true}).click();
+    const preference=page.getByRole("switch",{name:"Statistiche facoltative",checked:accept});
+    await preference.waitFor();
+    assert.equal(await page.locator(".cf-choice").count(),0);
     await shot(page,"settings-"+width);
+    await page.reload();
+    await preference.waitFor();
+    assert.equal(await page.locator(".cf-choice").count(),0);
     await page.getByRole("button",{name:"Chiudi",exact:true}).click();
 
     // A guest can save after play, without an account form in the recap.
@@ -168,12 +176,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.10");
+  assert.equal((await response.json()).release,"Beta 1.3.11");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.10",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.11",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -251,11 +259,17 @@ try {
   await page.getByRole("button",{name:"Prova la posizione"}).click();
   await page.locator(".play-board").waitFor();
   await open(page,"?view=settings&utm_source=meta&utm_medium=paid&utm_campaign=unique");
+  const analytics=page.getByRole("switch",{name:"Statistiche facoltative"});
+  await analytics.waitFor();
+  assert.equal(await analytics.getAttribute("aria-checked"),"false");
   const joined=page.waitForResponse(r=>r.url().endsWith("/api/metrics")&&r.request().postDataJSON().event==="joined");
-  await page.getByRole("button",{name:"Accetta",exact:true}).click();
+  await analytics.click();
   assert.equal((await joined).status(),204);
   assert.ok(metrics.every(m=>m.source==="meta/paid/unique"));
-  await page.getByRole("button",{name:"Rifiuta",exact:true}).click();
+  assert.equal(await analytics.getAttribute("aria-checked"),"true");
+  await analytics.click();
+  assert.equal(await analytics.getAttribute("aria-checked"),"false");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("one-move-metrics")),null);
   await open(page,"?view=friends#group="+code);
   assert.equal(await page.getByRole("textbox",{name:"Codice gruppo"}).inputValue(),code);
   await context.close();
