@@ -1,3 +1,4 @@
+import {issueTicket,login,secret} from "../src/server/account";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {NextRequest} from "next/server";
@@ -37,6 +38,8 @@ test("email sign-in, session isolation, conflicts, reminders and erasure with a 
   const request=await post({action:"request",email:"guest@example.org"});
   assert.equal(request.status,200);
   const challenge="cf_challenge="+request.cookies.get("cf_challenge")!.value;
+  assert.match(text,/code is [0-9]{6}/);
+  assert.equal((await get(challenge)).pending,true);
   const verify={action:"verify",key:text.split("#login=")[1]};
   assert.equal((await post(verify)).status,400);
   const guest="87b16943-73f2-4c8f-b350-53e338c962f4";
@@ -97,4 +100,29 @@ test("hiding a player filters public standings before ranking and preserves thei
     assert.equal(result.today.rows[0].rank,1);
     assert.equal(result.friends?.total,2);
   }finally{db.close();}
+});
+
+test("code and link share attempts, browser, expiry and redemption, including concurrent submissions",async()=>{
+  const {db}=await cupStore();
+  const email="pin@example.org";
+  const a=await issueTicket(db,email);
+  const wrong=a.code==="000000"?"000001":"000000";
+  assert.equal(await login(db,a.code,secret(),""),null);
+  for(let i=0;i<5;i++)assert.equal(await login(db,i%2?secret():wrong,a.challenge,""),null);
+  assert.equal(await login(db,a.key,a.challenge,""),null);
+  assert.equal(await login(db,a.code,a.challenge,""),null);
+  const b=await issueTicket(db,email);
+  const outcomes=await Promise.all([b.code,b.key].map(k=>login(db,k,b.challenge,"")));
+  assert.equal(outcomes.filter(Boolean).length,1);
+  const c=await issueTicket(db,email);
+  assert.ok(await login(db,c.code,c.challenge,""));
+  assert.equal(await login(db,c.key,c.challenge,""),null);
+  const d=await issueTicket(db,email);
+  await db.execute({sql:"UPDATE login_ticket SET expires=0 WHERE email=?",args:[email]});
+  assert.equal(await login(db,d.code,d.challenge,""),null);
+  assert.equal(await login(db,d.key,d.challenge,""),null);
+  const legacy=secret();
+  await db.execute({sql:"INSERT INTO magic VALUES(?,?,?)",args:[playerId(legacy+d.challenge),email,Date.now()+50000]});
+  assert.ok(await login(db,legacy,d.challenge,""));
+  assert.equal(await login(db,legacy,d.challenge,""),null);
 });

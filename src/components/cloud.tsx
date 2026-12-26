@@ -7,7 +7,7 @@ import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
 import {measure} from "@/lib/metrics";
 
-type Identity={enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
+type Identity={pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
 const ownerKey="cf_owner";
 export function clearLocalSync(){
@@ -120,7 +120,8 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const [confirm,setConfirm]=useState<"logout"|"delete"|null>(null);
-  const [sent,setSent]=useState(false);
+  const [sent,setSent]=useState<boolean>();
+  const [pin,setPin]=useState("");
   const [verified,setVerified]=useState(false);
   const [unsubscribed,setUnsubscribed]=useState(false);
   const [chosen,setChosen]=useState<number|null>();
@@ -141,7 +142,7 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
         if(JSON.stringify(progress)!==JSON.stringify(remote.progress))await call({action:"sync",id:remote.id,revision:remote.revision,progress});
       }
       const payload=await call({action,club:action==="verify"?progress.club:undefined,id:user?.id,email:email.trim(),language:progress.language,hour,
-        zone:Intl.DateTimeFormat().resolvedOptions().timeZone,key:link?link[2]:undefined});
+        zone:Intl.DateTimeFormat().resolvedOptions().timeZone,key:link?link[2]:action==="verify"?pin:undefined});
       if(action==="request")setSent(true);
       if(action==="verify"||action==="unsubscribe"){
         history.replaceState(history.state,"",location.pathname+location.search);
@@ -162,14 +163,15 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
     }catch(error){
       setFailed(true);
       setMessage(String(error).includes("429")?t("Troppi tentativi. Attendi 15 minuti.","Too many attempts. Wait 15 minutes."):
-        action==="verify"?t("Link scaduto o browser diverso. Richiedi un nuovo link.","Link expired or different browser. Request another link."):t("Operazione non riuscita. Riprova.","Could not complete the request. Try again."));
+        action==="verify"&&!link?t("Codice errato o scaduto. Dopo 5 tentativi richiedine uno nuovo.","Incorrect or expired code. Request a new one after 5 attempts."):
+        action==="verify"?t("Torna al gioco nel browser originale e inserisci il codice ricevuto. Se è scaduto, richiedine uno nuovo.","Enter your email code in the original browser. Request a new code if it expired."):t("Operazione non riuscita. Riprova.","Could not complete the request. Try again."));
     }finally{setBusy(false);}
   }
   const reminder=chosen===undefined?user?.reminder:chosen;
   const notice=message&&<p className={failed?"account-error":"account-notice"} role={failed?"alert":"status"}>{message}</p>;
   const resetLink=()=>{
     history.replaceState(history.state,"",location.pathname+location.search);
-    setSent(false);setMessage("");setFailed(false);
+    setPin("");setSent(false);setMessage("");setFailed(false);
   };
   if(unsubscribed||link&&link[1]==="unsubscribe")return <div className="account-page centered">
     <Bell size={38}/><h3>{unsubscribed?t("Promemoria disattivati","Reminders turned off"):t("Vuoi interrompere le email della sfida?","Stop daily challenge emails?")}</h3>
@@ -209,11 +211,18 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
   </section>;
   const confirming=link&&link[1]==="login";
   return <section className="account-page">
-    {sent?<div className="mail-stage">
+    {!confirming&&(sent??user.pending)?<div className="mail-stage">
       <MailCheck size={44}/><h3>{t("Controlla la posta","Check your inbox")}</h3>
-      <p role="status">{t("Link inviato a","Link sent to")} <b>{email.trim()}</b></p>
-      <p>{t("Aprilo in questo browser entro 15 minuti. Se l’app di posta lo apre altrove, copia il link e incollalo nella barra degli indirizzi di questo browser.","Open it in this browser within 15 minutes. If your mail app opens it elsewhere, copy the link into this browser’s address bar.")}</p>
-      <button className="action light" onClick={resetLink}>{t("Cambia email o riprova","Change email or try again")}</button>
+      <p role="status">{t("Inserisci il codice ricevuto via email entro 15 minuti.","Enter the code from your email within 15 minutes.")}{email&&<b>{email.trim()}</b>}</p>
+      <form onSubmit={e=>{e.preventDefault();if(!busy&&pin.length===6)void submit("verify")}}>
+        <input aria-label={t("Codice a sei cifre","Six-digit code")} type="text" inputMode="numeric"
+          autoComplete="one-time-code" placeholder="000000" pattern="[0-9]{6}" required value={pin}
+          onChange={e=>{setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setMessage("")}}/>
+        {notice}
+        <button className="action" disabled={busy||pin.length!==6}><Check/>{t("Accedi e unisci i progressi","Sign in and merge progress")}</button>
+      </form>
+      <p>{t("Puoi anche aprire il link nello stesso browser.","You can also open the link in this browser.")}</p>
+      <button className="action light" disabled={busy} onClick={resetLink}>{t("Cambia email o riprova","Change email or try again")}</button>
     </div>:<>
       <div className="account-hero"><Pico mood={confirming?"cheer":"wave"}/><div>
         <h3>{confirming?t("Un ultimo passo","One last step"):t("Porta con te i tuoi progressi","Take your progress with you")}</h3>
@@ -224,12 +233,12 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
         {failed&&<button className="action" onClick={resetLink}>{t("Richiedi un altro link","Request a new link")}</button>}</>:
         <form onSubmit={e=>{e.preventDefault();void submit("request");}}>
           <label>Email<input placeholder={t("La tua email","Your email")} autoComplete="email" type="email" maxLength={254} required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-          <button disabled={busy} className="action">{busy?<span className="loading-wheel"/>:<Send size={20}/>}{t("Invia link di accesso","Email me a sign-in link")}</button>
+          <button disabled={busy} className="action">{busy?<span className="loading-wheel"/>:<Send size={20}/>}{t("Invia codice e link","Email me a code and link")}</button>
         </form>}
       <div className="account-legal"><ShieldCheck size={16}/>{user.minimum==="18"&&<span>18+</span>}
         <a href="/?view=terms" target="_blank" rel="noopener noreferrer">{t("Termini","Terms")}</a> · <a href="/?view=privacy" target="_blank" rel="noopener noreferrer">Privacy</a></div>
+      {notice}
     </>}
-    {notice}
   </section>;
 }
 

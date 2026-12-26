@@ -1,4 +1,4 @@
-import {randomBytes} from "node:crypto";
+import {randomBytes,randomInt} from "node:crypto";
 import type {NextRequest} from "next/server";
 import type {Client} from "@libsql/client";
 import {playerId, cupStore} from "./cup-store";
@@ -24,9 +24,30 @@ export async function current(req:NextRequest){
   return (await db.execute({sql:"SELECT account.* FROM account JOIN session USING(player) WHERE token=? AND expires>?",args:[playerId(token),Date.now()]})).rows[0];
 }
 
-export async function login(db:Client,token:string,challenge:string,guest:string){
+export async function issueTicket(db:Client,email:string){
+  const key=secret(),challenge=secret(),code=String(randomInt(1000000)).padStart(6,"0");
   const now=Date.now();
-  const found=(await db.execute({sql:"DELETE FROM magic WHERE token=? AND expires>? RETURNING email",args:[playerId(token+challenge),now]})).rows[0];
+  await db.batch([
+    ...["magic","login_ticket","session"].map(table=>({sql:"DELETE FROM "+table+" WHERE expires<=?",args:[now]})),
+    {sql:"INSERT INTO login_ticket(challenge,token,pin,email,expires) VALUES (?,?,?,?,?)",
+      args:[playerId(challenge),playerId(key+challenge),playerId(code+challenge),email,now+900000]},
+  ],"write");
+  return {key,challenge,code};
+}
+
+export async function login(db:Client,token:string,challenge:string,guest:string){
+  const pin=/^[0-9]{6}$/.test(token);
+  if(!/^[a-f0-9]{64}$/.test(challenge)||(!pin&&!/^[a-f0-9]{64}$/.test(token)))return null;
+  const now=Date.now();
+  const id=playerId(challenge),digest=playerId(token+challenge);
+  // One transaction serializes concurrent link/code submissions. Only an
+  // unsuccessful request leaves a ticket whose attempt count can increase.
+  const [ticket,,legacy]=await db.batch([
+    {sql:"DELETE FROM login_ticket WHERE challenge=? AND "+(pin?"pin":"token")+"=? AND expires>? AND attempts<5 RETURNING email",args:[id,digest,now]},
+    {sql:"UPDATE login_ticket SET attempts=attempts+1 WHERE challenge=? AND attempts<5",args:[id]},
+    {sql:"DELETE FROM magic WHERE token=? AND expires>? AND ?=0 RETURNING email",args:[digest,now,Number(pin)]},
+  ],"write");
+  const found=ticket.rows[0]??legacy.rows[0];
   if(!found)return null;
   const email=String(found.email);
   const session=secret();

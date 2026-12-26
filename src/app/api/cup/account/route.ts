@@ -3,7 +3,7 @@ import {privateKey} from "@/server/private-key";
 import {NextRequest, NextResponse} from "next/server";
 import {z} from "zod";
 import {cupStore, playerId} from "@/server/cup-store";
-import {current,limit,secret,sessionCookie,authCookie,cookieFlags,lifetime,login,exported} from "@/server/account";
+import {current,limit,issueTicket,secret,sessionCookie,authCookie,cookieFlags,lifetime,login,exported} from "@/server/account";
 import {jsonBody} from "@/server/http";
 import {mailReady,send} from "@/server/mail";
 import {portable} from "@/lib/sync";
@@ -15,7 +15,11 @@ const token=/^[a-f0-9]{64}$/;
 export async function GET(req:NextRequest){
   try{
     const user=await current(req);
-    return answer({enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
+    const challenge=req.cookies.get(authCookie)?.value;
+    const pending=!user&&challenge&&token.test(challenge)&&!!(await (await cupStore()).db.execute({
+      sql:"SELECT 1 FROM login_ticket WHERE challenge=? AND expires>? AND attempts<5",args:[playerId(challenge),Date.now()]
+    })).rows.length;
+    return answer({pending,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}
@@ -39,22 +43,18 @@ export async function POST(req:NextRequest){
         const email=parsed.data.toLowerCase();
         if(!await limit(db,"mail:"+email,3,900)||!await limit(db,"all-mail",100,900))return fail(429);
         if(!await reserveMail(db,"login"))return fail(503);
-        const key=secret(),challenge=secret();
-        await db.batch([
-          {sql:"DELETE FROM magic WHERE expires<?",args:[now]},
-          {sql:"DELETE FROM session WHERE expires<?",args:[now]},
-          {sql:"INSERT INTO magic VALUES (?,?,?)",args:[playerId(key+challenge),email,now+900000]},
-        ],"write");
+        const {key,challenge,code}=await issueTicket(db,email);
         const link=process.env.APP_ORIGIN+"/?view=account#login="+key;
         const it=body.language==="it";
         await send(email,it?"Accedi a ChessFive":"Sign in to ChessFive",
-          (it?"Apri questo link nello stesso browser entro 15 minuti. Se non hai richiesto l’accesso, ignora il messaggio.":"Open this link in the same browser within 15 minutes. If you did not request it, ignore this message.")+"\n\n"+link);
+          (it?`Il tuo codice ChessFive è ${code}. Inseriscilo nel gioco entro 15 minuti. Non condividerlo. Se non hai richiesto l’accesso, ignora questa email. In alternativa apri questo link nello stesso browser:`
+            :`Your ChessFive code is ${code}. Enter it in the game within 15 minutes. Do not share it. If you did not request this, ignore this email. Alternatively, open this link in the same browser:`)+"\n\n"+link);
         const r=answer({ok:true});
         r.cookies.set(authCookie,challenge,{...cookieFlags,maxAge:900});
         return r;
       }
       const challenge=req.cookies.get(authCookie)?.value;
-      if(!challenge||typeof body.key!=="string"||!token.test(body.key))return fail();
+      if(!challenge||typeof body.key!=="string"||(!token.test(body.key)&&!/^\d{6}$/.test(body.key)))return fail();
       const session=await login(db,body.key,challenge,guest);
       if(!session)return fail(401);
       if(session.created&&guest&&typeof body.club==="string"&&/^[a-f0-9]{32}$/.test(body.club))
@@ -92,7 +92,7 @@ export async function POST(req:NextRequest){
     }
     if(action==="delete"||action==="logout"){
       if(action==="delete"){
-        await db.execute({sql:"DELETE FROM magic WHERE email=?",args:[String(user.email)]});
+        await db.batch(["magic","login_ticket"].map(table=>({sql:"DELETE FROM "+table+" WHERE email=?",args:[String(user.email)]})),"write");
         await store.deletePlayer(player,true);
       }else await db.execute({sql:"DELETE FROM session WHERE token=?",args:[playerId(req.cookies.get(sessionCookie)!.value)]});
       const r=answer({ok:true});

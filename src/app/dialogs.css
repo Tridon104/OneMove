@@ -123,3 +123,5 @@
   .modal .prize .swatch {width:50px}
   .modal .summary ~ .action {min-height:46px;padding:8px 10px;font-size:17px}
 }
+.mail-stage form { width:100%; }
+.mail-stage input[autocomplete="one-time-code"] { font-size:26px; font-weight:900; letter-spacing:.35em; padding-left:.35em; text-align:center; font-variant-numeric:tabular-nums; }
