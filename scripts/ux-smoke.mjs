@@ -183,12 +183,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.17");
+  assert.equal((await response.json()).release,"Beta 1.3.18");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.17",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.18",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -206,6 +206,18 @@ try {
   await page.locator(".study").waitFor();
   await page.getByRole("button",{name:"Torna alle lezioni",exact:true}).click();
   await page.locator(".book").waitFor();
+  await page.locator('[data-test="test-pawn"]').click();
+  await page.locator(".practical .test-help").click();
+  const playJump=async()=>{
+    for(const square of ["c3","e4"])await page.locator('[data-square="'+square+'"]').click();
+    await page.locator(".test-finish").waitFor();
+    return page.evaluate(()=>JSON.parse(localStorage["one-move-progress-v1"]).unitResults["test-pawn"]);
+  };
+  assert.equal(await playJump(),1);
+  await page.locator(".test-finish .light").click();
+  assert.equal(await playJump(),2);
+  await page.locator(".test-finish .action:not(.light)").click();
+  await page.locator('[data-test="test-pawn"] [data-done="true"]').waitFor();
   await open(page,"?view=archive");
   const days=page.locator(".archive-row");
   await days.first().waitFor();

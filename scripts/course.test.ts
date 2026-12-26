@@ -157,3 +157,20 @@ test("a perfect practical result survives older backups and assisted replays in 
   }
   assert.equal(mergeProgress(a,portable(defaultProgress())).unitResults?.["test-italian"],2);
 });
+
+import {notes} from "../src/lib/study-notes";
+
+test("every guided transition has an explanation and notes refer to real moves",()=>{
+  for(const study of studies){
+    const sequence=steps(study);
+    for(const step of sequence){
+      if(!step.reply)continue;
+      const explanation=notes[study.id]?.[step.answer.lan]??studyDiagram(study.id,step.answer)?.caption;
+      assert.ok(explanation?.every(s=>s.length>10),study.id+" "+step.answer.san);
+    }
+    for(const key of Object.keys(notes[study.id]??{})){
+      assert.ok(sequence.some(s=>s.answer.lan===key),study.id+" "+key);
+    }
+  }
+  for(const key in notes)assert.ok(studies.some(s=>s.id===key));
+});

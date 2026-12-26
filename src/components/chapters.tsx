@@ -14,7 +14,8 @@ import { checks } from "@/lib/lesson-checks";
 import { scheduleLesson } from "@/lib/lesson-review";
 import { todayKey } from "@/lib/schedule";
 import { practicals } from "@/lib/practicals";
-import { outcomes } from "@/lib/academy";
+import { outcomes, plan } from "@/lib/academy";
+import { notes } from "@/lib/study-notes";
 import { PracticalBoard } from "./practical";
 import { Academy } from "./academy";
 import { ChessPiece } from "./chess-piece";
@@ -143,17 +144,20 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
       {lesson.source && <a href={lesson.source} target="_blank" rel="noreferrer">{t("Approfondisci","Further reading")} ↗</a>}
     </section>
   </div>;
-  const reminder = t(...outcomes[lesson.id]);
+  const due=progress.lessonReviews?.[lesson.id]?.due;
+  const reminder=due?t("Prossimo ripasso","Next review")+" · "+new Date(due).toLocaleDateString(
+    progress.language==="it"?"it-IT":"en-GB",{day:"numeric",month:"long",timeZone:"UTC"}):t(...outcomes[lesson.id]);
   const memory = recall && !hint;
   const opponent = previous && pieceLabel(previous.piece,previous.color,progress.language);
   const opponentLabel = opponent && opponent.charAt(0).toUpperCase()+opponent.slice(1);
   const piece = pieceLabel(answer.piece,orientation,progress.language);
   const moveLabel = piece.charAt(0).toUpperCase()+piece.slice(1);
-  const recap = diagram ? t(...diagram.caption) : answer.isKingsideCastle() && orientation==="w" ?
+  const note=notes[lesson.id]?.[answer.lan];
+  const recap = note?t(...note):diagram ? t(...diagram.caption) : answer.isKingsideCastle() && orientation==="w" ?
     t("Il re è al sicuro in g1 e la torre è entrata in gioco in f1.","Your king is safe on g1 and your rook is active on f1.") :
-    finished ? summary : t(`${moveLabel} da ${answer.from} a ${answer.to}.`,`${moveLabel} from ${answer.from} to ${answer.to}.`);
+    summary;
   const guideText = theory ? intro : played ? recap : t(...cues[lesson.id][index]);
-  const recallText = theory ? intro : finished ? reminder : played ?
+  const recallText = theory ? intro : finished ? summary : played ?
     t("Ora tocca all’avversario.","Your opponent moves next.") :
     previous ? t("Ultima mossa","Last move")+" · "+opponentLabel+" "+previous.from+" → "+previous.to :
     t("Gioca la prima mossa senza aiuti.","Play the first move without hints.");
@@ -179,9 +183,9 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
         themeId={progress.activeTheme} locked={played||promoting||theory} flash={played} onSquare={move}/>
     </div>
     <div className="study-coach">
-      <div aria-live="polite">
+      <div aria-live="polite" data-solved={played}>
         <strong>{finished ? recall && clean ? t("A memoria, senza aiuti!","Perfect recall!") : t("Lezione completata!","Lesson complete!") :
-          theory?t("L’idea","The idea"):played?t("Ottima mossa!","Great move!"):
+          theory?t("L’idea","The idea"):played?notation(answer.san)+" · "+t("Perché funziona","Why it works"):
           promoting?t("Scegli il pezzo","Choose a piece"):memory?t("Tocca a te","Your move"):
           <span className="move-chip"><ChessPiece type={answer.piece} color={orientation}/>
             {moveLabel} {answer.from} {answer.captured?"×":"→"} {answer.to}
@@ -191,7 +195,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
             aria-label={t(`Evidenzia ${part}`,`Highlight ${part}`)}
             onClick={()=>setReference(focused===part?null:{position:referenceKey,square:part})}>{part}</button>
           : part)}</p>
-        {finished && !recall && <span className="study-reminder">{reminder}</span>}
+        {finished && <span className="study-reminder">{reminder}</span>}
         {message && !theory && <small role="status">{message}</small>}
       </div>
     {promoting && <div className="choose-piece">
@@ -263,9 +267,12 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
     reviews[lesson.id] = scheduleLesson(reviews[lesson.id],todayKey(),remembered);
     saveProgress(draft);
   }
+  const nextReview=review?plan(progress,todayKey()).due.find(x=>x.lesson!==lesson):undefined;
   const endOfUnit=lesson&&unit&&lesson===unit.lessons.at(-1);
   function next() {
+    if(nextReview){open(nextReview.lesson,true);return;}
     setReview(false);
+    if(review){setBand();return;}
     if(endOfUnit&&band)openTest(band,chapter);
     else setLesson(target);
   }
@@ -274,7 +281,7 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
     scrollKey={"chapters:"+(band?.rating??"all")+":"+(active?.id??"list")} closeLabel={active?t("Torna alle lezioni","Back to lessons"):band?t("Torna ai livelli","Back to levels"):t("Chiudi","Close")} onClose={active?()=>setLesson(undefined):band?()=>setBand(undefined):close} back={!!band}>
     {practical?<PracticalBoard task={practical} progress={progress} back={()=>setLesson()}/>:lesson ? <>
       <StudyBoard review={review} lesson={lesson} progress={progress} complete={complete} next={next}
-        nextLabel={endOfUnit?t("Prova pratica","Practical test"):target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
+        nextLabel={review?(nextReview?t("Prossimo ripasso","Next review"):t("Torna ai percorsi","Back to paths")):endOfUnit?t("Prova pratica","Practical test"):target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
     </> : <Academy progress={progress} band={band} chapter={chapter} chooseBand={setBand} chooseUnit={setChapter} open={open} openTest={openTest} training={training}/>}
   </Modal>;
 }

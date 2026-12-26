@@ -97,8 +97,6 @@
 .test-row em {color:#465797}
 .test-row small {margin-bottom:0}
 .test-ready {border:1px solid #dfe5ff;overflow:hidden;border-radius:17px}
-.exam-count {display:flex;align-items:center;gap:8px;font-size:15px;color:#365472;font-weight:800}
-.exam-count b {margin-left:auto}
 .study-coach [data-solved=true] {border-color:#9ddaca;background:#effdf8}
 .study-coach [data-solved=true] strong {color:#056751}
 .test-clue,.test-error {display:block;padding:7px 10px;margin-top:8px;border-radius:10px;font-size:15px;font-weight:700;line-height:1.35}
@@ -107,3 +105,8 @@
 .test-finish {display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .test-finish .action {font-size:16px;gap:5px}
 .practical .test-help {font-size:16px}
+.course-switch {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#e7eef5;border-radius:16px}
+.course-switch button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border-radius:12px;color:#425c75;font-weight:900;font-size:15px}
+.course-switch button[aria-pressed=true] {background:white;color:#006e5e;box-shadow:0 2px 4px #1337541a}
+.course-switch span {font-size:12px;font-variant-numeric:tabular-nums}
+.course-switch button[aria-pressed=true] span {background:#ddf7ef;padding:2px 6px;border-radius:6px}
