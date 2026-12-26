@@ -124,6 +124,10 @@ try {
       await page.locator(".account-page input").fill("player@example.org");
       await page.locator(".account-page form button").click();
       await page.locator(".mail-stage").waitFor();
+      const code=page.locator('input[autocomplete="one-time-code"]');
+      await code.fill("012 345");
+      assert.equal(await code.inputValue(),"012345");
+      assert.equal(await page.locator(".mail-stage form button").isEnabled(),true);
       await page.evaluate(()=>{location.hash="login="+"a".repeat(64);});
       await page.getByRole("button",{name:"Conferma accesso e unisci"}).waitFor();
     }
@@ -173,15 +177,18 @@ try {
     await page.locator(".start").click();
     await page.locator(".summary").waitFor();
     assert.equal(await page.locator(".open-chest,.save-offer,.account-page").count(),0);
+    await page.locator(".modal .next-daily time").waitFor();
+    assert.match(await page.locator(".invite-now").getAttribute("href"),/^https:\/\/wa\.me\//);
+    await assertNoOverflow(page,"completed daily "+width);
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.14");
+  assert.equal((await response.json()).release,"Beta 1.3.15");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.14",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.15",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -246,13 +253,17 @@ try {
   // Follow a real campaign visit through consent and a deep link while a daily is in progress.
   const metrics=[];
   page.on("request",r=>{if(new URL(r.url()).pathname==="/api/metrics")metrics.push(r.postDataJSON());});
-  await open(page,"gioca?utm_source=meta&utm_medium=paid&utm_campaign=unique");
+  await open(page,"gioca?utm_source=meta&utm_medium=paid&utm_campaign=unique&utm_content=reel-b&fbclid=discard");
   await page.locator("header .brand .art-rook").waitFor();
   await page.getByRole("button",{name:"Rifiuta",exact:true}).click();
   await page.locator(".cf-choice").waitFor({state:"hidden"});
+  for(const sq of ["e1","e4","e1","e8"])await page.locator('.demo-board [data-square="'+sq+'"]').click();
+  await page.locator(".demo-win").waitFor();
   await page.locator(".cf-intro a").click();
   await page.locator(".play-board").waitFor();
   assert.equal(metrics.length,0);
+  assert.equal(new URL(page.url()).searchParams.get("utm_content"),"reel-b");
+  assert.ok(!page.url().includes("discard"));
   await open(page,"tattiche");
   await page.locator("summary").first().click();
   await page.getByRole("link",{name:"Gioca questa posizione"}).first().click();

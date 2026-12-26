@@ -26,5 +26,5 @@ export async function POST(req:Request){
     "SELECT day,event,total FROM daily_metric WHERE day>=date('now','-30 days') ORDER BY day DESC,event",
     {sql:"SELECT COUNT(*) AS used FROM mail_delivery WHERE at>?",args:[Date.now()-86400000]},
   ],"read");
-  return Response.json({mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+  return Response.json({today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
 }

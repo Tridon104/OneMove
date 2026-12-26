@@ -38,6 +38,6 @@ export function challengeText(invite: Invite, language: Language, base: string, 
   const score = round.hits + "/" + round.marks.length +
     (cup && date >= RATED_CUP_START ? " · " + cupPoints(round.marks) + t(" pt", " pts") : "");
   const result = round.ms ? score + " · " + clock(round.ms) : score + t(" al primo colpo", " first try");
-  return ["ChessFive · " + name + " · " + date, grid, result + (streak ? " · 🔥 " + streak : ""),
+  return ["♟ ChessFive · " + name + " · " + date, grid, result + (streak ? " · 🔥 " + streak : ""),
     t("Stesse posizioni. Riesci a battermi?", "Same boards. Can you beat me?"), base + inviteCode(invite)].join("\n");
 }

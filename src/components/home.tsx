@@ -1,3 +1,4 @@
+import {NextDaily} from "./next-daily";
 import { Brand } from "@/components/brand";
 import {Notice} from "./report";
 import {Consent} from "./consent";
@@ -162,10 +163,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   tutorial: () => void; progress: Progress; date: string; daily: () => void; rush: () => void;
-  archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
+  install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ install,tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -213,6 +214,7 @@ export function Home({ tutorial, progress, date, daily, rush, archive, chapters,
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
+          {done&&<NextDaily key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
         </section>
         <Consent language={progress.language}/>
         <button className="learn" onClick={tutorial}>

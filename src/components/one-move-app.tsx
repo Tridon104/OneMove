@@ -1,15 +1,16 @@
 "use client";
 
+import {NextDaily,useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
-import { BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import { MessageCircle, BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,AccountLink,SavePrompt,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
-import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
+import { challengeText, duelMargin, readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
 import { PicoCup } from "./pico-cup";
 import { Friends } from "./friends";
@@ -59,8 +60,9 @@ function readView() {
 
 function subscribeDay(refresh: () => void) {
   const timer = window.setInterval(refresh, 30000);
+  const midnight=window.setTimeout(refresh,86400000-Date.now()%86400000+10);
   window.addEventListener("focus", refresh);
-  return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  return () => { window.clearTimeout(midnight); window.clearInterval(timer); window.removeEventListener("focus", refresh); };
 }
 
 function Training({ language, start }: { language: Language; start: (puzzles: Run["puzzles"]) => void }) {
@@ -185,6 +187,7 @@ export function OneMoveApp() {
       window.removeEventListener("focus",visit);
     };
   }, []);
+  const install=useInstallPrompt();
   const cloud=useCloud();
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
@@ -474,7 +477,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home tutorial={basics} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home install={install} tutorial={basics} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
@@ -595,6 +598,13 @@ export function OneMoveApp() {
             <button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>
             <button onClick={toCup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>
           </div>
+          {result.mode==="daily"&&record?.completed&&result.date===date&&<>
+            <a className="invite-now" target="_blank" rel="noreferrer" onClick={()=>measure("whatsapp")}
+              href={"https://wa.me/?text="+encodeURIComponent(challengeText(dailyScore,language,location.origin+"/",progress.streak))}>
+              <MessageCircle size={20}/>{t("Sfida un amico su WhatsApp","Challenge a friend on WhatsApp")}
+            </a>
+            <NextDaily date={date} language={language} streak={progress.streak} install={install}/>
+          </>}
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}

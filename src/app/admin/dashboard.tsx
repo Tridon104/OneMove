@@ -4,6 +4,7 @@ import {useState} from "react";
 
 type Report={id:string;type:string;created:number;context:string;note:string;release:string};
 type Data={
+  today:string;
   mail?:{used:number;login:number;reminder:number};
   funnel:{cohort:string;source:string;event:string;n:number}[];
   daily:{day:string;event:string;total:number}[];
@@ -34,7 +35,7 @@ export function Dashboard(){
   }
   const sources=[...new Set(data?.funnel.map(f=>f.source))];
   const selected=(data?.funnel??[]).filter(f=>(!source||f.source===source)&&(!from||f.cohort>=from)&&(!to||f.cohort<=to));
-  const {rows,totals,returns}=acquisition(selected,new Date().toISOString().slice(0,10));
+  const {rows,totals,returns}=acquisition(selected,data?.today??"");
   const price=(n:number)=>cost&&Number(cost)>=0&&n?(Number(cost)/n).toLocaleString("it-IT",{style:"currency",currency:"EUR"}):"–";
   const cards=[
     ["Prima mossa",totals.firstMove],["Prima sfida completata",totals.firstDailyFinish],
