@@ -6,7 +6,10 @@ on:
 permissions: {}
 jobs:
   public-check:
-    if: github.event_name == 'workflow_dispatch' || vars.CHESSFIVE_MONITOR == 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      vars.CHESSFIVE_MONITOR == 'true' ||
+      (github.repository == 'Tridon104/OneMove' && github.event.repository.private == false && vars.CHESSFIVE_MONITOR != 'false')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -17,5 +20,6 @@ jobs:
           for path in gioca play manifest.webmanifest social.png; do
             curl --fail --silent --show-error --retry 2 --max-time 10 --output /dev/null "https://chessfive.com/$path"
           done
-          curl --fail --silent --show-error --retry 2 --max-time 10 https://chessfive.com/api/status | jq -e '.healthy == true'
+          curl --fail --silent --show-error --retry 2 --max-time 10 https://chessfive.com/api/status | jq -e '.healthy == true and .reports == true'
+          curl --fail --silent --show-error --retry 2 --max-time 10 https://chessfive.com/api/cup/account | jq -e '.enabled == true and .reminders == true'
           curl --fail --silent --show-error --retry 2 --max-time 10 https://chessfive.com/api/version | jq -e '.application == "ChessFive"'
