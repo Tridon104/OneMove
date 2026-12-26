@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { ArrowLeft, BookOpen, Check, ChevronRight, Lightbulb, Brain, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Lightbulb, Brain, RotateCcw } from "lucide-react";
 import { labels } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { ChessBoard } from "./chess-board";
@@ -13,6 +13,7 @@ import { pieceLabel } from "@/lib/coach";
 import { checks } from "@/lib/lesson-checks";
 import { scheduleLesson } from "@/lib/lesson-review";
 import { todayKey } from "@/lib/schedule";
+import { Academy } from "./academy";
 import { ChessPiece } from "./chess-piece";
 
 function squareParts(text:string) {
@@ -227,18 +228,22 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
   const band=course.find(b=>b.rating===selection.band);
   const lesson=band?.units.flatMap(u=>u.lessons).find(l=>l.id===selection.lesson);
   const chapter=lesson&&band?band.units.findIndex(u=>u.lessons.includes(lesson)):selection.unit??0;
-  function setBand(next?:typeof course[number]){select(next?{band:next.rating,unit:0}:{});}
+  function setBand(next?:typeof course[number]){
+    const first=next?.units.findIndex(u=>u.lessons.some(l=>!progress.lessons?.includes(l.id)))??0;
+    select(next?{band:next.rating,unit:Math.max(0,first)}:{});
+  }
   function setLesson(next?:Study){select(band?{band:band.rating,unit:next?band.units.findIndex(u=>u.lessons.includes(next)):chapter,...(next?{lesson:next.id}:{})}:{});}
   function setChapter(next:number){if(band)select({band:band.rating,unit:next});}
 
   const t = labels(progress.language);
-  const done = progress.lessons ?? [];
-  const count = (items:Study[])=>items.filter(l=>done.includes(l.id)).length;
   const list = band?.units.flatMap(u=>u.lessons)??[];
   const target = lesson ? list[list.indexOf(lesson)+1] : undefined;
   const [review,setReview] = useState(false);
-  const recommended = course.findIndex(b=>b.units.some(u=>u.lessons.some(l=>!done.includes(l.id))));
-  const levels = t("Principiante|Base|Intermedio|Intermedio avanzato|Avanzato|Esperto","Beginner|Basic|Intermediate|Upper intermediate|Advanced|Expert").split("|");
+  function open(study:Study,recall=false){
+    const dest=course.find(b=>b.units.some(u=>u.lessons.includes(study)))!;
+    setReview(recall);
+    select({band:dest.rating,unit:dest.units.findIndex(u=>u.lessons.includes(study)),lesson:study.id});
+  }
   function complete(remembered:boolean) {
     const draft = loadProgress();
     if (!lesson) return;
@@ -252,39 +257,11 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
     setLesson(target);
   }
   return <Modal key={lesson?.id??band?.rating??"ratings"}
-    title={lesson?t(...lesson.title):band?t(...band.title):t("Capitoli","Chapters")}
+    title={lesson?t(...lesson.title):band?t(...band.title):t("Impara","Learn")}
     scrollKey={"chapters:"+(band?.rating??"all")+":"+(lesson?.id??"list")} closeLabel={lesson?t("Torna alle lezioni","Back to lessons"):band?t("Torna ai livelli","Back to levels"):t("Chiudi","Close")} onClose={lesson?()=>setLesson(undefined):band?()=>setBand(undefined):close} back={!!lesson||!!band}>
     {lesson ? <>
       <StudyBoard review={review} lesson={lesson} progress={progress} complete={complete} next={next}
         nextLabel={target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
-    </> : band ? <>
-      <div className="book-progress"><BookOpen/>{t("Capitoli","Chapters")} › {t(...band.title)} · {count(list)}/{list.length}</div>
-      <div className="book">
-        {band.units.map((unit,i)=><section key={i}>
-          <button aria-expanded={chapter===i} onClick={()=>setChapter(chapter===i?-1:i)}>
-            <b>{i+1}</b>{t(...unit.title)}<small>{count(unit.lessons)}/{unit.lessons.length}</small><ChevronRight className="chapter-chevron" size={18}/>
-          </button>
-          <div className="chapter-body" data-open={chapter===i} inert={chapter!==i} aria-hidden={chapter!==i}><div>{unit.lessons.map((l,n)=><button key={l.id} data-study={l.id} onClick={()=>{setReview(false);setLesson(l)}}>
-            <span>{i+1}.{n+1}</span>{t(...l.title)}{done.includes(l.id)?<Check color="#008568"/>:<ChevronRight/>}
-          </button>)}</div></div>
-        </section>)}
-      </div>
-    </> : <>
-      <p>{t("Scegli da dove iniziare. Il rating indica la difficoltà delle lezioni.","Pick a starting point. Ratings show lesson difficulty.")}</p>
-      <div className="ratings">
-        {course.map((b,i)=>{
-          const items=b.units.flatMap(u=>u.lessons);
-          const solved=count(items);
-          return <button key={b.rating} onClick={()=>setBand(b)}>
-            <span><ChessPiece type={(["p","n","b","r","q","k"] as const)[i]} color="w"/></span>
-            <div><b>{levels[i]}</b><small>{t(...b.title)} <em>{b.rating}</em></small>{i===recommended&&<small className="recommended-level">{t("Consigliato per te","Recommended for you")}</small>}
-              <progress max={items.length} value={solved} aria-label={t(...b.title)}/>
-            </div>
-            <strong>{solved}/{items.length}</strong><ChevronRight size={18}/>
-          </button>;
-        })}
-      </div>
-      <button className="action cup-link" onClick={training}>{t("Allenamento libero","Practice & Smart Training")}</button>
-    </>}
+    </> : <Academy progress={progress} band={band} chapter={chapter} chooseBand={setBand} chooseUnit={setChapter} open={open} training={training}/>}
   </Modal>;
 }

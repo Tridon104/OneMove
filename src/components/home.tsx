@@ -239,7 +239,7 @@ export function Home({ install,tutorial, progress, date, daily, rush, archive, c
           </button>
           <button className="mode train" onClick={chapters}>
             <div className="mode-icon"><BookArt/></div>
-            <div><h3>{t("Capitoli", "Chapters")}</h3><span>{t("Teoria e pratica", "Learn & practise")}</span></div>
+            <div><h3>{t("Impara", "Learn")}</h3><span>{t("Teoria e pratica", "Learn & practise")}</span></div>
             <ChevronRight />
           </button>
         </div>

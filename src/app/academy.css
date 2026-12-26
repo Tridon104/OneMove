@@ -1,0 +1,93 @@
+.modal:has(.academy) {
+  --gutter:clamp(14px,4vw,30px);
+  width:min(820px,96vw); height:min(930px,94dvh); max-height:96dvh;
+  padding:0 var(--gutter) 32px; background:#f6f9fc; gap:16px;
+  scrollbar-width:thin; align-content:start;
+}
+.modal:has(.academy) .modal-heading {
+  background:#fff; margin:0 calc(-1 * var(--gutter)); padding:12px var(--gutter);
+  border-bottom:1px solid #dfe9f1; box-shadow:0 2px 6px #16375504;
+}
+.modal:has(.academy) .modal-heading h2 { font-size:clamp(22px,6vw,27px); }
+.academy,.syllabus,.pathways,.catalog-results {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.academy {font-size:16px;line-height:1.28;gap:15px}
+.academy button {text-align:left}
+.academy button:focus-visible {outline:3px solid #0a97ca;outline-offset:2px}
+.academy .course-search {
+  display:flex;align-items:center;gap:9px;color:#516b83;background:white;
+  border:1px solid #d6e3ec;padding:0 13px;border-radius:15px;min-height:46px;
+}
+.course-search input {width:100%;min-width:0;font:700 16px "Nunito Variable",sans-serif;outline:none}
+.course-search input::placeholder {font-size:14px;color:#576f85;opacity:1}
+.course-search:focus-within {box-shadow:0 0 0 3px #8ee6cd}
+.lesson-feature {
+  display:grid;justify-items:start;gap:6px;position:relative;isolation:isolate;overflow:hidden;
+  color:#fff;background:radial-gradient(ellipse at 98% 90%,#127c89,transparent 58%),linear-gradient(115deg,#112c4b,#184870);
+  padding:20px 29% 20px 20px;border-radius:22px;box-shadow:0 4px 0 #112c4b;
+}
+.lesson-feature:before {content:"";position:absolute;inset:-50% -18% -50% 44%;transform:rotate(-18deg);background:repeating-conic-gradient(#ffffff16 0 25%,transparent 0 50%) 0 0/76px 76px;mask-image:linear-gradient(90deg,transparent,#000);z-index:-1}
+.course-kicker,.unit-toggle span,.lesson-row em,.pathways em {font:900 11px/1.3 "Nunito Variable",sans-serif;text-transform:uppercase;letter-spacing:.055em}
+.course-kicker {color:#81efda}
+.lesson-feature b {font:610 clamp(23px,6.6vw,32px)/1.08 var(--display)}
+.lesson-feature small {color:#edf7ff;font-size:15px;font-weight:650;max-width:44ch}
+.course-cta {margin-top:7px;display:inline-flex;align-items:center;gap:14px;font-weight:900;color:#07364a;background:#79f1d0;box-shadow:0 3px #23b997;padding:10px 18px;border-radius:13px}
+.hero-man {position:absolute;width:25%;max-width:158px;right:2%;top:50%;transform:translateY(-50%) rotate(9deg);filter:drop-shadow(0 6px 0 #142e4f) drop-shadow(0 10px 8px #082a4240)}
+.hero-man svg {display:block;width:100%}
+.catalog-heading,.due-strip,.lesson-row,.pathways button,.tier-copy>span {display:flex;align-items:center;gap:10px}
+.catalog-heading {justify-content:space-between;margin:9px 0 -3px}
+.academy h3 {font:600 21px/1.1 var(--display)}
+.catalog-heading span,.rating-note {font-size:14px;font-weight:800;color:#526b83}
+.pathways button,.syllabus section,.catalog-results .lesson-row {
+  border-radius:18px;border:1px solid #dce5ed;background:white;box-shadow:0 3px 0 #e4ecf2;
+  min-width:0;overflow:hidden;
+}
+.pathways button {gap:12px;padding:14px 12px;--accent:#007d6c}
+.pathways [data-band="1"] {--accent:#1473a6}
+.pathways [data-band="2"] {--accent:#475ac0}
+.pathways [data-band="3"] {--accent:#8150ac}
+.pathways [data-band="4"] {--accent:#a13b6b}
+.pathways [data-band="5"] {--accent:#915609}
+.tier-piece {flex:none;width:48px;display:grid;place-items:center;aspect-ratio:1;border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent),white 33%),var(--accent));box-shadow:inset 0 -3px #14335638}
+.tier-piece svg {width:85%;filter:drop-shadow(0 2px 1px #163c5633)}
+.tier-copy {display:grid;gap:4px;flex:1;min-width:0}
+.pathways b,.lesson-row b {font:600 19px/1.13 var(--display)}
+.tier-copy>span {justify-content:space-between}
+.pathways em {color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,white);padding:4px 7px;border-radius:7px;white-space:nowrap;letter-spacing:0;font-size:12px}
+.pathways small,.lesson-row small,.due-strip small {display:block;color:#486178;font-size:14px;font-weight:700}
+.pathways strong {white-space:nowrap;flex:none;color:#526a80;font-size:12px}
+.pathways progress {min-width:0;flex:1;height:6px;border-radius:7px;overflow:hidden;border:0;appearance:none;background:#edf2f6;width:100%}
+.pathways progress::-webkit-progress-bar {background:transparent}
+.pathways progress::-webkit-progress-value {background:var(--accent)}
+.pathways progress::-moz-progress-bar {background:var(--accent)}
+.pathways button>svg,.lesson-row>svg {flex:none;color:#72889a}
+.due-strip {padding:12px;border:1px solid #a2dcd3;border-radius:16px;background:#e4f8f2;color:#006353}
+.due-strip span,.lesson-row span:nth-child(2) {flex:1}
+.due-strip strong {padding:3px 9px;border-radius:9px;background:#fff}
+.syllabus section > button,.lesson-row {width:100%;padding:15px}
+.unit-toggle {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;background:white}
+.unit-toggle[aria-expanded=true] {background:#e5f5f2}
+.unit-toggle span,.lesson-row em {color:#087562}
+.unit-toggle b {font:600 19px var(--display)}
+.unit-toggle svg {grid-column:2;grid-row:1/3}
+.lesson-row {border-top:1px solid #e6edf2;align-items:flex-start}
+.lesson-row small {margin:4px 0 6px;font-weight:650}
+.lesson-index {display:grid;place-items:center;background:#eaf1fa;color:#345a8a;border-radius:10px;flex:none;width:32px;height:32px}
+.lesson-index[data-done=true] {background:#d4f7ea;color:#02765e}
+.rating-note {text-align:center}
+@media(hover:hover) {
+  .lesson-feature:hover .course-cta {background:white}
+  .pathways button:hover,.lesson-row:hover,.unit-toggle:hover {background:#f2fafa}
+}
+@media(min-width:700px){.pathways,.catalog-results {grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-results h3 {grid-column:1/-1}.lesson-feature {padding:25px 30% 25px 27px}.hero-man {right:5%}}
+@media(max-width:620px){
+  .modal:has(.academy) {width:100%;height:100dvh;max-height:100dvh;inset:0;translate:none;border-radius:0;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  .modal:has(.academy) .modal-heading {padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+}
+@media(max-width:380px){
+  .pathways button {padding:12px 9px;gap:8px}
+  .tier-piece {width:39px;border-radius:12px}
+  .pathways b {font-size:17px}
+  .tier-copy>span {gap:4px}
+  .lesson-feature {padding:16px 29% 17px 15px}
+  .course-search input::placeholder {font-size:13px}
+}

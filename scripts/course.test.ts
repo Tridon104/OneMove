@@ -96,3 +96,14 @@ test("lesson arrows show actual attacks and defences from the resulting position
   }
   assert.ok(diagrams>60);
 });
+
+import {catalogue,outcomes,plan} from "../src/lib/academy";
+test("catalogue covers both languages and keeps a returning player on the selected path",()=>{
+  assert.equal(catalogue.length,studies.length);
+  for(const study of studies)assert.ok(outcomes[study.id]?.every(s=>s.length>15),study.id);
+  const review={due:Date.parse("2026-12-26"),interval:1};
+  const progress={lessons:["italian"],lessonReviews:{italian:review}};
+  assert.equal(plan(progress,"2026-12-25").due.length,0);
+  assert.equal(plan(progress,"2026-12-26").due[0].lesson.id,"italian");
+  assert.equal(plan(progress,"2026-12-26").next?.lesson.id,"spanish");
+});
