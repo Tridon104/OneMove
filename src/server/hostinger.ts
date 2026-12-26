@@ -1,0 +1,40 @@
+import {readFileSync,statSync} from "node:fs";
+import {join} from "node:path";
+import {parseEnv} from "node:util";
+
+const deployment=/^(.*\/domains\/chessfive\.com\/hbuilds)\/(?:current|versions\/[\w-]+)\/nodejs$/;
+const keys=[
+  "TURSO_DATABASE_URL","CF_BACKUP_DIR","APP_ORIGIN","ADMIN_SECRET_FILE","CRON_SECRET_FILE",
+  "MAIL_API_TOKEN_FILE","MAILBOX_ID","MAIL_FROM","SUPPORT_EMAIL","PRIVACY_EMAIL",
+  "OPERATOR_PUBLIC_NAME","ACCOUNTS_ENABLED","MINIMUM_AGE","TERMS_LAW","SUPPORT_HOURS","SERVICE_NOTICE",
+];
+
+// Hostinger's Passenger cold starts can omit variables provided on a manual restart.
+// Load only app settings, only inside this site's deployment, never from a web request.
+export function loadHostingSettings(cwd=process.cwd(),env=process.env) {
+  const root=deployment.exec(cwd)?.[1];
+  if(!root)return;
+  try {
+    const file=join(root,"config",".env");
+    const stat=statSync(file);
+    if(!stat.isFile() || (stat.mode&0o077))return;
+    const values=parseEnv(readFileSync(file,"utf8"));
+    for(const key of keys){
+      const value=values[key];
+      if(value && env[key]===undefined)env[key]=value;
+    }
+  } catch {
+    // Guest play is independent of the database. Protected services fail closed.
+  }
+}
+
+export function databaseUrl(cwd=process.cwd(),env=process.env){
+  const url=env.TURSO_DATABASE_URL;
+  if(deployment.test(cwd)){
+    if(!url?.startsWith("file:/") || !statSync(url.slice(5)).isFile())
+      throw Error("Persistent storage unavailable");
+  }
+  if(!url&&(env.VERCEL||env.AWS_LAMBDA_FUNCTION_NAME||env.NETLIFY))
+    throw Error("Shared cup storage is not configured");
+  return url;
+}

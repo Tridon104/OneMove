@@ -1,3 +1,4 @@
+import {databaseUrl} from "./hostinger";
 import { schema } from "./schema";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient, type Client } from "@libsql/client";
@@ -177,10 +178,7 @@ export class CupStore {
 let ready: Promise<CupStore> | undefined;
 export function cupStore() {
   if (!ready) {
-    const url = process.env.TURSO_DATABASE_URL;
-    if (!url && (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY)) {
-      throw new Error("Shared cup storage is not configured");
-    }
+    const url = databaseUrl();
     const client = createClient({
       url: url || "file:onemove-cup.db",
       authToken: url ? process.env.TURSO_AUTH_TOKEN : undefined,

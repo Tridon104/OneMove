@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,mkdirSync,rmSync,writeFileSync,chmodSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {databaseUrl,loadHostingSettings} from "../src/server/hostinger";
+
+test("cold start uses only ChessFive private runtime settings and cannot create an empty deployment database",t=>{
+  const dir=mkdtempSync(join(tmpdir(),"chessfive-host-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const root=join(dir,"domains/chessfive.com/hbuilds"),cwd=join(root,"versions/demo/nodejs");
+  const file=join(root,"config/.env");
+  mkdirSync(join(root,"config"),{recursive:true});
+  const env:NodeJS.ProcessEnv={NODE_ENV:"production",SUPPORT_EMAIL:"override@example.org"};
+  assert.throws(()=>databaseUrl(cwd,env));
+  const db=join(dir,"chessfive.db");
+  writeFileSync(file,'TURSO_DATABASE_URL=file:'+db+'\nOPERATOR_PUBLIC_NAME="Demo User"\nSUPPORT_EMAIL=test@example.org\nNODE_OPTIONS=ignored\n',{mode:0o600});
+  loadHostingSettings(join(dir,"other"),env);
+  assert.equal(env.OPERATOR_PUBLIC_NAME,undefined);
+  chmodSync(file,0o644);
+  loadHostingSettings(cwd,env);
+  assert.equal(env.OPERATOR_PUBLIC_NAME,undefined);
+  chmodSync(file,0o600);
+  loadHostingSettings(cwd,env);
+  assert.equal(env.NODE_OPTIONS,undefined);
+  assert.equal(env.OPERATOR_PUBLIC_NAME,"Demo User");
+  assert.equal(env.SUPPORT_EMAIL,"override@example.org");
+  assert.throws(()=>databaseUrl(cwd,env));
+  writeFileSync(db,"test");
+  assert.equal(databaseUrl(cwd,env),"file:"+db);
+  assert.throws(()=>databaseUrl(join(root,"current/nodejs"),{NODE_ENV:"production"}));
+});

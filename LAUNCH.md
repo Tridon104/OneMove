@@ -22,6 +22,12 @@ Per tenere le chiavi sul server si possono usare ADMIN_SECRET_FILE e CRON_SECRET
 
 Prima di ogni modifica alle variabili in hPanel conservare i percorsi esistenti. Il connettore può sostituire l’intero insieme e restituisce valori mascherati. Dopo ogni deploy controllare che /api/status riporti healthy e reports attivi, che il pannello /admin mostri i conteggi precedenti e che un accesso senza chiave riceva HTTP 403. Prima di attivare SMTP verificare anche la consegna e la ricezione su un dominio di prova.
 
+## Avvio a freddo su Hostinger
+
+Quando Node parte in domains/chessfive.com/hbuilds/versions/<versione>/nodejs o tramite current/nodejs, il server integra le variabili mancanti dalla configurazione privata hbuilds/config/.env gestita da hPanel. Importa solo le chiavi previste per ChessFive. Verificare che il file sia privato (600) e che il database SQLite sia già presente su un percorso assoluto. Se manca il database i servizi online si fermano per evitare di ricreare una classifica vuota. Prima di cambiare piattaforma, percorso o tipo di database, aggiornare e provare questo controllo.
+
+Dopo un riavvio controllare insieme /api/status (healthy e reports), /api/cup/account (enabled e reminders) e i conteggi sul pannello privato. Verificare anche la presenza delle pianificazioni in hPanel. Una risposta HTTP 200 da sola non conferma che il database sia quello corretto.
+
 ## Passaggio di dominio
 
 Il dominio principale è https://chessfive.com. La variante www reindirizza temporaneamente le pagine del gioco a questo indirizzo per evitare di separare cookie e salvataggi. Se hai giocato su www usa https://www.chessfive.com/recupera.html.
