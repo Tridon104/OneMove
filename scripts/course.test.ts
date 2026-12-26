@@ -107,3 +107,53 @@ test("catalogue covers both languages and keeps a returning player on the select
   assert.equal(plan(progress,"2026-12-26").due[0].lesson.id,"italian");
   assert.equal(plan(progress,"2026-12-26").next?.lesson.id,"spanish");
 });
+
+import {practicals} from "../src/lib/practicals";
+import {defaultProgress} from "../src/lib/progress";
+import {mergeProgress,portable} from "../src/lib/sync";
+
+test("each unit has a distinct legal application with bilingual coaching for every decision",()=>{
+  const units=course.flatMap(b=>b.units);
+  const positions=new Set<string>();
+  const ids=new Set<string>();
+  for(const unit of units){
+    const task=practicals[unit.lessons[0].id];
+    assert.ok(task,unit.title[1]);
+    ids.add(task.id);
+    const line=steps(task);
+    positions.add(line[0].fen);
+    assert.ok(!unit.lessons.some(l=>steps(l)[0].fen===line[0].fen),task.id);
+    assert.equal(line.length,task.decisions.length,task.id);
+    assert.equal(line.at(-1)?.reply,null);
+    assert.equal(line.flatMap(s=>[s.answer.san,s.reply?.san]).filter(Boolean).join(" "),task.line,task.id);
+    for(const [i,s] of line.entries()){
+      const board=new Chess(s.fen);
+      const enemy=s.orientation==="w"?"b":"w";
+      assert.equal(board.isAttacked(board.findPiece({color:enemy,type:"k"})[0],s.orientation),false,task.id);
+      assert.equal(s.orientation,line[0].orientation);
+      for(const field of Object.values(task.decisions[i]))assert.ok(field.length===2&&field.every(x=>x.length>10));
+    }
+  }
+  assert.equal(positions.size,units.length);
+  assert.equal(ids.size,units.length);
+  assert.equal(ids.size,Object.keys(practicals).length);
+});
+
+test("advertised mating nets and the stalemate trap hold on the board",()=>{
+  for(const id of ["discovery","opera","evergreen","capa-king"]){
+    assert.ok(new Chess(steps(practicals[id]).at(-1)!.after).isCheckmate(),id);
+  }
+  const position=new Chess(practicals["capa-king"].fen);
+  position.move("c8=Q");
+  assert.ok(position.isStalemate());
+});
+
+test("a perfect practical result survives older backups and assisted replays in either sync direction",()=>{
+  const a={...defaultProgress(),unitResults:{"test-italian":2 as const}};
+  const b={...defaultProgress(),unitResults:{"test-italian":1 as const,"test-pawn":1 as const}};
+  for(const merged of [mergeProgress(a,portable(b)),mergeProgress(b,portable(a))]){
+    assert.deepEqual(merged.unitResults,{"test-italian":2,"test-pawn":1});
+    assert.equal(merged.lessons?.length,0);
+  }
+  assert.equal(mergeProgress(a,portable(defaultProgress())).unitResults?.["test-italian"],2);
+});

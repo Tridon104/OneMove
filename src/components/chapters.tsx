@@ -13,6 +13,9 @@ import { pieceLabel } from "@/lib/coach";
 import { checks } from "@/lib/lesson-checks";
 import { scheduleLesson } from "@/lib/lesson-review";
 import { todayKey } from "@/lib/schedule";
+import { practicals } from "@/lib/practicals";
+import { outcomes } from "@/lib/academy";
+import { PracticalBoard } from "./practical";
 import { Academy } from "./academy";
 import { ChessPiece } from "./chess-piece";
 
@@ -140,15 +143,15 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
       {lesson.source && <a href={lesson.source} target="_blank" rel="noreferrer">{t("Approfondisci","Further reading")} ↗</a>}
     </section>
   </div>;
-  const reminder = t("Puoi ripetere la lezione quando vuoi.", "You can replay this lesson anytime.");
+  const reminder = t(...outcomes[lesson.id]);
   const memory = recall && !hint;
   const opponent = previous && pieceLabel(previous.piece,previous.color,progress.language);
   const opponentLabel = opponent && opponent.charAt(0).toUpperCase()+opponent.slice(1);
   const piece = pieceLabel(answer.piece,orientation,progress.language);
   const moveLabel = piece.charAt(0).toUpperCase()+piece.slice(1);
-  const recap = diagram ? t(...diagram.caption) : answer.isKingsideCastle() ?
+  const recap = diagram ? t(...diagram.caption) : answer.isKingsideCastle() && orientation==="w" ?
     t("Il re è al sicuro in g1 e la torre è entrata in gioco in f1.","Your king is safe on g1 and your rook is active on f1.") :
-    t(`${moveLabel} da ${answer.from} a ${answer.to}.`,`${moveLabel} from ${answer.from} to ${answer.to}.`);
+    finished ? summary : t(`${moveLabel} da ${answer.from} a ${answer.to}.`,`${moveLabel} from ${answer.from} to ${answer.to}.`);
   const guideText = theory ? intro : played ? recap : t(...cues[lesson.id][index]);
   const recallText = theory ? intro : finished ? reminder : played ?
     t("Ora tocca all’avversario.","Your opponent moves next.") :
@@ -166,7 +169,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     <div className="study-meter">
       <strong>{side} · {recall?t("A memoria","Recall"):t("Guida","Guided")}</strong>
       <div className="track"><span style={{width:((index+Number(played))/line.length*100)+"%"}}/></div>
-      <b>{theory?line.length+t(" mosse"," moves"):(index+1)+" / "+line.length}</b>
+      <b>{theory?line.length+(line.length===1?t(" mossa"," move"):t(" mosse"," moves")):(index+1)+" / "+line.length}</b>
     </div>
     <div className="study-board">
       <ChessBoard language={progress.language} fen={position} orientation={orientation}
@@ -205,9 +208,9 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
     {finished ? <button className="action" onClick={()=>setQuiz(true)}>
       <Brain size={20}/>{t("Verifica cosa ricordi","Check your understanding")}
     </button> : theory ? <button className="action start-study" onClick={()=>setTheory(false)}>
-      {index?t("Riprendi","Resume"):t("Mostra le frecce","Show arrows")}<ChevronRight/>
+      {index||recall?t("Riprendi","Resume"):t("Inizia la lezione","Start lesson")}<ChevronRight/>
     </button> : played && !recall ? <button className="action see-reply" onClick={()=>revisit(index+1)}>
-      {t("Vedi la risposta","See the reply")}<ChevronRight/>
+      {t("Vedi la risposta","See the reply")} {reply&&notation(reply.san)}<ChevronRight/>
     </button> : !promoting && <div className="study-controls">
       <button className="action light" disabled={played} aria-label={t("Mossa precedente","Previous move")}
         onClick={()=>{setClean(false);if(index) revisit(index-1);else setTheory(true)}}><ArrowLeft size={20}/></button>
@@ -228,6 +231,14 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
   const band=course.find(b=>b.rating===selection.band);
   const lesson=band?.units.flatMap(u=>u.lessons).find(l=>l.id===selection.lesson);
   const chapter=lesson&&band?band.units.findIndex(u=>u.lessons.includes(lesson)):selection.unit??0;
+  const unit=band?.units[chapter];
+  const task=unit&&practicals[unit.lessons[0].id];
+  const practical=task&&selection.lesson===task.id?task:undefined;
+  const active=lesson??practical;
+  function openTest(dest:typeof course[number],i:number){
+    const test=practicals[dest.units[i].lessons[0].id];
+    select({band:dest.rating,unit:i,lesson:test.id});
+  }
   function setBand(next?:typeof course[number]){
     const first=next?.units.findIndex(u=>u.lessons.some(l=>!progress.lessons?.includes(l.id)))??0;
     select(next?{band:next.rating,unit:Math.max(0,first)}:{});
@@ -252,16 +263,18 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
     reviews[lesson.id] = scheduleLesson(reviews[lesson.id],todayKey(),remembered);
     saveProgress(draft);
   }
+  const endOfUnit=lesson&&unit&&lesson===unit.lessons.at(-1);
   function next() {
     setReview(false);
-    setLesson(target);
+    if(endOfUnit&&band)openTest(band,chapter);
+    else setLesson(target);
   }
-  return <Modal key={lesson?.id??band?.rating??"ratings"}
-    title={lesson?t(...lesson.title):band?t(...band.title):t("Impara","Learn")}
-    scrollKey={"chapters:"+(band?.rating??"all")+":"+(lesson?.id??"list")} closeLabel={lesson?t("Torna alle lezioni","Back to lessons"):band?t("Torna ai livelli","Back to levels"):t("Chiudi","Close")} onClose={lesson?()=>setLesson(undefined):band?()=>setBand(undefined):close} back={!!lesson||!!band}>
-    {lesson ? <>
+  return <Modal key={active?.id??band?.rating??"ratings"}
+    title={active?t(...active.title):band?t(...band.title):t("Impara","Learn")}
+    scrollKey={"chapters:"+(band?.rating??"all")+":"+(active?.id??"list")} closeLabel={active?t("Torna alle lezioni","Back to lessons"):band?t("Torna ai livelli","Back to levels"):t("Chiudi","Close")} onClose={active?()=>setLesson(undefined):band?()=>setBand(undefined):close} back={!!band}>
+    {practical?<PracticalBoard task={practical} progress={progress} back={()=>setLesson()}/>:lesson ? <>
       <StudyBoard review={review} lesson={lesson} progress={progress} complete={complete} next={next}
-        nextLabel={target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
-    </> : <Academy progress={progress} band={band} chapter={chapter} chooseBand={setBand} chooseUnit={setChapter} open={open} training={training}/>}
+        nextLabel={endOfUnit?t("Prova pratica","Practical test"):target?t("Prossima lezione","Next lesson"):t("Torna alle lezioni","Back to lessons")}/>
+    </> : <Academy progress={progress} band={band} chapter={chapter} chooseBand={setBand} chooseUnit={setChapter} open={open} openTest={openTest} training={training}/>}
   </Modal>;
 }

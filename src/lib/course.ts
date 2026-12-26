@@ -150,7 +150,7 @@ export const course:Band[] = syllabus.map(b=>({...b,units:b.units.map(u=>({
   ...u, lessons:u.lessons.map(expand)
 }))}));
 
-export function steps(study:Study) {
+export function steps(study:Pick<Study,"setup"|"line"|"fen">) {
   const board = new Chess(study.fen);
   if(study.setup) for(const san of study.setup.split(" ")) board.move(san);
   const moves = study.line.split(" ");

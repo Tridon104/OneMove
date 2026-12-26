@@ -417,7 +417,7 @@ export function OneMoveApp() {
     if (restoring.current) { restoring.current = false; if(href!==location.pathname+location.search+location.hash)history.replaceState({oneMove:true},"",href); currentUrl.current = href; }
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
-    const names: Record<string,string> = {account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
+    const names: Record<string,string> = {account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Impara","Learn"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "ChessFive · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
   },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
   useEffect(()=>{
@@ -460,7 +460,7 @@ export function OneMoveApp() {
   const titles = {
     basics:t("Impara le basi con Pico","Learn the basics with Pico"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
     lessons: t("Le tue lezioni","Your lessons"),
-    chapters: t("Capitoli","Chapters"),
+    chapters: t("Impara","Learn"),
     archive: t("Archivio sfide", "Daily archive"),
     invite: t("Una sfida per te", "You’ve been challenged"),
     account: cloud.user?.id?t("Il tuo account","Your account"):location.hash.startsWith("#unsubscribe=")?t("Promemoria","Reminders"):t("Accedi a ChessFive","Sign in to ChessFive"),

@@ -26,6 +26,7 @@ export type Progress = {
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
   lessons?: string[];
+  unitResults?: Record<string, 1 | 2>; // 1 after help or retries, 2 on first try without help
   lessonReviews?: Record<string, LessonReview>;
   username?: string;
   club?: string;

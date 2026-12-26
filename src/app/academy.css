@@ -91,3 +91,19 @@
   .lesson-feature {padding:16px 29% 17px 15px}
   .course-search input::placeholder {font-size:13px}
 }
+.academy .test-row {align-items:center;background:#f1f3ff;color:#2e3b78}
+.test-row .lesson-index {background:#dce1ff;color:#4352a7}
+.test-row b {display:block;margin:4px 0}
+.test-row em {color:#465797}
+.test-row small {margin-bottom:0}
+.test-ready {border:1px solid #dfe5ff;overflow:hidden;border-radius:17px}
+.exam-count {display:flex;align-items:center;gap:8px;font-size:15px;color:#365472;font-weight:800}
+.exam-count b {margin-left:auto}
+.study-coach [data-solved=true] {border-color:#9ddaca;background:#effdf8}
+.study-coach [data-solved=true] strong {color:#056751}
+.test-clue,.test-error {display:block;padding:7px 10px;margin-top:8px;border-radius:10px;font-size:15px;font-weight:700;line-height:1.35}
+.study .test-clue {background:#e8f2ff;color:#21476d}
+.study .test-error {background:#fff1de;color:#82410b}
+.test-finish {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.test-finish .action {font-size:16px;gap:5px}
+.practical .test-help {font-size:16px}

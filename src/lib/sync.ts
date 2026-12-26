@@ -21,6 +21,7 @@ const schema=z.object({
   bestCombo:n,cleanSolves:n,bestCupWeek:n,bestCup:n,bestRush:n,chestsOpened:n,solves:n,mates:n,forks:n,
   hanging:n,perfectDailies:n,rushesPlayed:n,seenTutorial:z.boolean(),
   lessons:z.array(id).optional(),lessonReviews:z.record(id,review).optional(),
+  unitResults:z.record(id,z.union([z.literal(1),z.literal(2)])).optional(),
   badges:z.array(id),unlockedThemes:z.array(theme),unlockedTitles:z.array(id),
   activeTheme:theme,activeTitle:id,featured:id.nullable(),scarf:z.enum(["red","mint","violet","polar"]).optional(),
   skills:z.record(id,review.extend({attempts:n,clean:n})),
@@ -51,6 +52,7 @@ export function mergeProgress(local:Progress, other:Save):Progress {
     badges:union(own.badges,other.badges),unlockedThemes:union(own.unlockedThemes,other.unlockedThemes),
     unlockedTitles:union(own.unlockedTitles,other.unlockedTitles),lessons:union(own.lessons,other.lessons),
     lessonReviews:{...other.lessonReviews,...own.lessonReviews},skills:{...other.skills,...own.skills},
+    unitResults:{...other.unitResults,...own.unitResults},
     duels:union(own.duels.map(d=>JSON.stringify(d)),other.duels.map(d=>JSON.stringify(d))).slice(0,30).map(s=>JSON.parse(s)),
     seenTutorial:own.seenTutorial||other.seenTutorial};
   for(const key of ["bestCupWeek","bestCup","bestRush","bestCombo","bestStreak","cleanSolves","solves","mates","forks","hanging","perfectDailies","rushesPlayed","chestsOpened"] as const)
@@ -63,6 +65,7 @@ export function mergeProgress(local:Progress, other:Save):Progress {
   }
   for(const [key,d] of Object.entries(other.skills))if(d.attempts>(own.skills[key]?.attempts??0))merged.skills[key]=d;
   for(const [key,d] of Object.entries(other.lessonReviews??{}))if(d.due>(own.lessonReviews?.[key]?.due??0))merged.lessonReviews![key]=d;
+  for(const [key,score] of Object.entries(other.unitResults??{}))if(score===2)merged.unitResults![key]=2;
   if((other.lastDailyDate??"")>(own.lastDailyDate??"")||(other.lastDailyDate===own.lastDailyDate&&other.streak>own.streak)){
     merged.streak=other.streak;merged.lastDailyDate=other.lastDailyDate;merged.freezeAvailable=other.freezeAvailable;
   }
