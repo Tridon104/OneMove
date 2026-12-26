@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
 import {labels} from "@/lib/language";
-import {Bell,Check,ChevronRight,Cloud,CloudOff,LogOut,Mail,MailCheck,Send,ShieldCheck,Trash2} from "lucide-react";
+import {Bell,Check,ChevronRight,CircleUserRound,CloudOff,LogOut,Mail,MailCheck,Send,ShieldCheck,Trash2} from "lucide-react";
 import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
 import {measure} from "@/lib/metrics";
@@ -94,7 +94,7 @@ function GuestOffer({progress,open}:{progress:Progress;open:()=>void}){
   const t=labels(progress.language);
   if(!visible)return null;
   return <aside className="save-offer">
-    <strong><Cloud size={21}/>{progress.xp?t("Salva i tuoi "+progress.xp+" XP","Keep your "+progress.xp+" XP"):t("Salva i tuoi progressi","Save your progress")}</strong>
+    <strong><CircleUserRound size={21}/>{progress.xp?t("Salva i tuoi "+progress.xp+" XP","Keep your "+progress.xp+" XP"):t("Salva i tuoi progressi","Save your progress")}</strong>
     <p>{t("Ritrova serie, lezioni e premi anche su un altro telefono.","Keep your streak, lessons and rewards when you switch phones.")}</p>
     <div><button onClick={open}>{t("Accedi gratis","Sign in for free")}<ChevronRight size={17}/></button>
       <button onClick={()=>setVisible(false)}>{t("Più tardi","Later")}</button></div>
@@ -106,7 +106,7 @@ export function AccountLink({progress,cloud,open,profile=false}:{progress:Progre
   const signed=!!cloud.user?.id;
   if(!signed&&!cloud.user?.enabled)return null;
   return <button className={"account-link"+(profile?" profile-login":"")} onClick={open}>
-    <span>{signed?<Cloud/>:<Mail/>}</span>
+    <span>{signed?<CircleUserRound/>:<Mail/>}</span>
     <div><strong>{signed?t("Il tuo account","Your account"):t("Accedi con email","Sign in with email")}</strong>
       <small>{signed?cloud.offline||cloud.mismatch?t("Sincronizzazione in pausa","Sync paused"):t("Sincronizzazione e promemoria","Sync and reminders"):t("Salva XP, serie e premi","Save XP, streak and rewards")}</small>
     </div><ChevronRight size={20}/>
@@ -186,7 +186,7 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
   if(user?.id)return <section className="account-page">
     <div className="account-id"><span>{user.email?.slice(0,1).toUpperCase()}</span><div>
       <strong>{user.email}</strong>
-      <small>{offline?<CloudOff size={17}/>:<Cloud size={17}/>}{offline?t("Sincronizzazione in pausa","Sync paused"):t("Account collegato","Signed in")}</small>
+      <small>{offline?<CloudOff size={17}/>:<CircleUserRound size={17}/>}{offline?t("Sincronizzazione in pausa","Sync paused"):t("Account collegato","Signed in")}</small>
     </div></div>
     {verified&&<p className="account-notice" role="status">{t("Accesso riuscito. I tuoi progressi ti seguono anche su altri dispositivi.","Signed in. Your progress follows you across devices.")}</p>}
     {(user.reminders||user.reminder)&&progress.lastDailyDate&&<section className="reminder-box">
