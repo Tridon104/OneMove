@@ -42,3 +42,46 @@ test("creatives are allowlisted without breaking historical source buckets",()=>
   assert.ok(!validBucket(name+"/x"));
   assert.equal(campaign(new URLSearchParams(base+"&utm_content=guest@example.com")),"instagram/paid/launch");
 });
+
+test("return metrics distinguish a reopening from a real move and exclude immature cohorts",async t=>{
+  const {acquisition}=await import("../src/lib/acquisition");
+  const {measure,visit,consent}=await import("../src/lib/metrics");
+  const store=new Map<string,string>(),sent:string[]=[];
+  const storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>store.set(k,v),removeItem:(k:string)=>store.delete(k)};
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:storage});
+  Object.defineProperty(globalThis,"location",{configurable:true,value:{search:"?utm_source=meta"}});
+  t.after(()=>{Reflect.deleteProperty(globalThis,"localStorage");Reflect.deleteProperty(globalThis,"location");});
+  t.mock.method(globalThis,"fetch",async(_:string,init:RequestInit)=>{sent.push(JSON.parse(String(init.body)).event);return new Response();});
+  t.mock.timers.enable({apis:["Date"],now:Date.parse("2026-12-01")});
+  consent(true);measure("dailyDone");measure("dailyDone");
+  t.mock.timers.tick(86400000);visit();
+  assert.ok(sent.includes("completedD1")&&!sent.includes("playedD1"));
+  measure("mistake");measure("solved");
+  assert.equal(sent.filter(e=>e==="playedD1").length,1);
+  assert.equal(sent.filter(e=>e==="firstDailyFinish").length,1);
+  consent(false);t.mock.timers.tick(6*86400000);measure("solved");
+  assert.ok(!sent.includes("playedD7"));
+  const data=sent.map(event=>({source:"meta/paid/launch/a",event,n:1,cohort:"2026-12-01"}));
+  assert.equal(acquisition(data,"2026-12-02").returns[0].eligible,0);
+  assert.equal(acquisition(data,"2026-12-03").returns[0].plays,1);
+});
+
+test("optional Meta delivery is off by default and strips URLs and account data",async t=>{
+  const {conversion}=await import("../src/server/conversions");
+  const before={...process.env};
+  t.after(()=>{process.env=before});
+  const sent:string[]=[];
+  t.mock.method(globalThis,"fetch",async(_:string,init:RequestInit)=>{sent.push(String(init.body));return new Response();});
+  const origin="https://chessfive.com";
+  const request=new Request(origin+"/api/metrics?email=private",{headers:{origin,"user-agent":"Test","x-real-ip":"192.0.2.1"}});
+  Object.assign(process.env,{APP_ORIGIN:origin,META_IP_HEADER:"x-real-ip",META_DATASET_ID:"1234567",META_ACCESS_TOKEN:"a".repeat(36),NEXT_PUBLIC_META_CONVERSIONS:"false"});
+  await conversion(request,"account",true,"/");
+  process.env.NEXT_PUBLIC_META_CONVERSIONS="true";
+  await conversion(request,"account",false,"/");
+  await conversion(request,"account",true,"/?email=private");
+  await conversion(request,"active",true,"/");
+  assert.equal(sent.length,0);
+  await conversion(request,"account",true,"/");
+  assert.equal(sent.length,1);
+  assert.ok(sent[0].includes("CompleteRegistration")&&!sent[0].includes("private"));
+});

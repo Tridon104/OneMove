@@ -1,3 +1,4 @@
+import {mailLimits} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {authorized,jsonBody} from "@/server/http";
 import {cupStore} from "@/server/cup-store";
@@ -19,10 +20,11 @@ export async function POST(req:Request){
     }
     await db.execute({sql:"DELETE FROM report WHERE id=?",args:[body.id]});
   }
-  const [funnel,reports,daily]=await db.batch([
+  const [funnel,reports,daily,mail]=await db.batch([
     "SELECT cohort,source,event,SUM(total) AS n FROM funnel WHERE cohort>=date('now','-90 days') GROUP BY cohort,source,event ORDER BY cohort DESC,source",
     "SELECT * FROM report ORDER BY created LIMIT 100",
     "SELECT day,event,total FROM daily_metric WHERE day>=date('now','-30 days') ORDER BY day DESC,event",
+    {sql:"SELECT COUNT(*) AS used FROM mail_delivery WHERE at>?",args:[Date.now()-86400000]},
   ],"read");
-  return Response.json({funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+  return Response.json({mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
 }

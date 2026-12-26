@@ -3,7 +3,7 @@ import {isAbsolute} from "node:path";
 
 // Read only operator-configured paths, never a request parameter. Reopen on
 // each use so rotating a key doesn't require a redeploy or restarting Node.
-export function privateKey(name: "ADMIN_SECRET" | "CRON_SECRET" | "MAIL_API_TOKEN") {
+export function privateKey(name: "ADMIN_SECRET" | "CRON_SECRET" | "MAIL_API_TOKEN" | "META_ACCESS_TOKEN") {
   const path = process.env[name + "_FILE"];
   if (path === undefined) {
     const key = process.env[name];

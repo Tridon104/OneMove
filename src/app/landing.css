@@ -41,3 +41,9 @@
   .demo-footer small {font-size:12px}
   .demo-actions .action {font-size:16px}
 }
+.acq-filter,.acq-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:18px 0}
+.acq-filter label,.acq-cards article {display:grid;gap:6px;min-width:0;font-size:15px;font-weight:800}
+.acq-filter label:first-child {grid-column:1/-1}
+.acq-filter :is(input,select) {width:100%;min-width:0;padding:9px;border-radius:12px;border:2px solid #dfeaf1}
+.acq-cards article {background:#eef8fc;border-radius:16px;padding:14px}
+.acq-cards strong {font:600 19px var(--display);letter-spacing:normal}

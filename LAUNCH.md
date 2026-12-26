@@ -65,3 +65,18 @@ Verificare /api/status, /api/version e un’apertura della sfida. In caso di pro
 - Con Node 22.13+ e SQLite locale, impostare TURSO_DATABASE_URL e CF_BACKUP_DIR (cartella privata assoluta, esterna alla web root) ed eseguire `node scripts/backup.mjs` ogni notte e prima dei rilasci. Il comando produce una nuova copia coerente e ne verifica l’integrità. Conservare una copia cifrata fuori dal server, limitare accesso e conservazione. Il comando non cancella vecchie copie. Per libSQL remoto usare snapshot del fornitore e provarne il ripristino in staging.
 - Su GitHub Actions eseguire ChessFive availability manualmente. Il controllo è attivo sul repository pubblico originale. Per sospenderlo impostare la variabile CHESSFIVE_MONITOR a false. Su un repository privato serve attivarlo esplicitamente con true dopo aver verificato il piano. Il controllo interroga le pagine pubbliche, versione e database. La frequenza richiesta è ogni 15 minuti, soggetta ai ritardi del servizio. Verificare chi riceve gli avvisi.
 - Prima della campagna provare il gioco su dispositivi fisici, in particolare Safari iOS e Chrome Android di fascia bassa. Controllare tap, trascinamento, voce, rete lenta, perdita di connessione a metà sfida, ripresa dopo mezzanotte UTC e orario delle email dopo un cambio di ora legale. Il server di prova deve usare un database diverso da quello di produzione. Non utilizzare il database reale per i test.
+
+### Acquisizione 1.3.14
+
+- /gioca (IT) e /play (EN) propongono un matto di prova. Il pulsante della sfida funziona anche senza risolverlo.
+- Esempio A — /gioca?utm_source=instagram&utm_medium=paid&utm_campaign=launch&utm_content=reel-a
+- Per abitudine e amici sostituire reel-a con reel-b e reel-c. La fonte viene fissata al primo consenso del browser. I click ID non entrano nei conteggi. Usare nuove etichette solo dopo aver aggiornato la lista in src/lib/campaign.ts.
+- In /admin filtrare per etichetta e date UTC di adesione. Inserire la spesa della selezione, che non viene memorizzata. I costi sono stime sul campione consenziente, non dati di fatturazione. Per D1/7/30 attendere la fine del relativo giorno UTC e filtrare solo coorti successive al rilascio. Una mossa legale in partita o Coppa conta anche se errata. Demo e semplice apertura non contano come ritorno in gioco.
+
+### Meta Conversions API facoltativa
+
+Disattivata per impostazione predefinita. Prima di attivarla verificare l'informativa con il titolare e il consulente privacy, inclusi destinatari, trasferimenti e conservazione. Il consenso statistiche da solo non abilita Meta. La revoca interrompe invii futuri.
+
+1. Configurare lato server APP_ORIGIN=https://chessfive.com, META_DATASET_ID e META_ACCESS_TOKEN_FILE (file privato contenente solo il token) oppure META_ACCESS_TOKEN. Configurare META_IP_HEADER solo se il proxy fidato sovrascrive sempre quel campo con un unico indirizzo client e l'origine non è esposta direttamente. Altrimenti lasciare spento.
+2. Impostare META_TEST_EVENT_CODE da Gestione eventi e NEXT_PUBLIC_META_CONVERSIONS=true durante build ed esecuzione. Ricostruire. Provare rifiuto, solo statistiche, consenso separato e revoca. Verificare DemoSolved, FirstDailyComplete, CompleteRegistration e ReturnedToPlayD1 negli eventi di test prima di togliere il codice di test. Non c'è un pixel browser da deduplicare.
+3. Il server comunica IP, user agent, orario, evento e percorso senza query o frammenti. Nessun identificativo di click, codice, nickname o email. L'attribuzione Meta può essere parziale. Le metriche interne continuano anche in caso di indisponibilità del fornitore.

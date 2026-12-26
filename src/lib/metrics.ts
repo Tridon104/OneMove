@@ -6,13 +6,13 @@ export const consentKey="cf-choice-v1";
 type Local={first:string;sent:string[];day:string;daily:string[];source:string;completedFirst?:boolean};
 
 export function choice(){
-  try{return JSON.parse(localStorage.getItem(consentKey)||"null") as {enabled:boolean;at:string}|null;}
+  try{return JSON.parse(localStorage.getItem(consentKey)||"null") as {enabled:boolean;at:string;meta?:boolean}|null;}
   catch{return null;}
 }
 
-export function consent(enabled:boolean) {
+export function consent(enabled:boolean,meta=false) {
   try {
-    localStorage.setItem(consentKey,JSON.stringify({enabled,at:new Date().toISOString(),version:1}));
+    localStorage.setItem(consentKey,JSON.stringify({enabled,meta:enabled&&meta,at:new Date().toISOString(),version:2}));
     if (!enabled) return localStorage.removeItem(key);
     if(localStorage.getItem(key)&&JSON.parse(localStorage.getItem(key)!).source)return;
     localStorage.setItem(key,JSON.stringify({ first:todayKey(),sent:[],day:todayKey(),daily:[],source:campaign(new URLSearchParams(location.search)) }));
@@ -35,9 +35,20 @@ export function measure(event:string, once=false) {
     const firstFinish=event==="dailyDone"&&date===state.first;
     if(firstFinish)state.completedFirst=true;
     localStorage.setItem(key,JSON.stringify(state));
-    void fetch("/api/metrics",{method:"POST",body:JSON.stringify({event,source:state.source,cohort:state.first}),credentials:"omit",referrerPolicy:"no-referrer",
+    const meta=process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&choice()?.meta===true;
+    void fetch("/api/metrics",{method:"POST",body:JSON.stringify({event,source:state.source,cohort:state.first,...(meta?{meta,page:location.pathname}:{})}),credentials:"omit",referrerPolicy:"no-referrer",
       headers:{"Content-Type":"application/json"},keepalive:true}).catch(()=>undefined);
     if(firstFinish)measure("completedFirst",true);
+    if(event==="dailyDone")measure("firstDailyFinish",true);
+    if(event==="share"||event==="whatsapp")measure("firstShare",true);
+    if((event==="solved"||event==="mistake")&&state.completedFirst){
+      const day=(Date.parse(date)-Date.parse(state.first))/86400000;
+      if([1,7,30].includes(day)){
+        // An open tab may cross midnight without another page load.
+        visit();
+        measure("playedD"+day,true);
+      }
+    }
     return true;
   } catch { /* Metrics never block play. */ }
 }

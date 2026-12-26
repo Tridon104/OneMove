@@ -125,3 +125,5 @@
 }
 .mail-stage form { width:100%; }
 .mail-stage input[autocomplete="one-time-code"] { font-size:26px; font-weight:900; letter-spacing:.35em; padding-left:.35em; text-align:center; font-variant-numeric:tabular-nums; }
+.meta-consent { display:flex; gap:10px; align-items:flex-start; text-align:left; font-size:14px; line-height:1.35; cursor:pointer; padding:10px 0; }
+.meta-consent input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:#007860; }
