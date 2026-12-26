@@ -64,7 +64,7 @@ Ranked play sets an HTTP-only browser cookie to recognise returning players. The
 
 ## Checks
 
-The release marker `Beta 1.3.25` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
+The release marker `Beta 1.3.26` is shown in Information and in `GET /api/version` (no-store). Verify it on the deployed host after publishing; a Git commit alone does not prove a successful deployment.
 
 - `npm test` exercises the in-game move evaluator, training filters, daily saves, missions, chests, Rush scoring, Cup variants, ranking, reward limits and share links.
 - `node scripts/check-bank.mjs` independently checks every solution, including the initial king position and immediate recaptures after a fork.

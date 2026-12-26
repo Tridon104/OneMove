@@ -5,7 +5,8 @@ import { AnimatedNumber } from "./animated-number";
 
 import { useMemo, useState } from "react";
 import type { Square } from "chess.js";
-import { ArrowRight, ChartNoAxesColumnIncreasing, CircleCheck, Flame, ListTree, SkipForward, Trophy, ChevronRight, CircleHelp, Heart, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumnIncreasing, CircleCheck, Flame, ChevronLeft, SkipForward, Trophy, ChevronRight, CircleHelp, Heart, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { hasContinuation } from "@/lib/solution-line";
 import { SolutionLine } from "./solution-line";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
@@ -62,7 +63,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const won = feedback?.kind === "correct";
   const lost = feedback?.kind === "miss";
   const canRetry = lost || feedback?.kind === "retry";
-  const hasLine = puzzle.tactic?.line.includes(" ");
+  const hasLine = hasContinuation(puzzle,feedback?.move);
   // Rush has already recorded the miss and saved the next board. Replays are practice only.
   const practice = rush && run.marks[index] === "miss";
   const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002";
@@ -265,8 +266,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
 
         <div className="move-actions">
           {won ? <>
-            {hasLine && <button className="action light" aria-pressed={replay} onClick={()=>setReplay(!replay)}>
-              <ListTree size={19}/>{replay ? t("Torna","Back") : t("Variante","Replay")}
+            {hasLine && <button className="action light why-action" aria-expanded={replay} onClick={()=>setReplay(!replay)}>
+              {replay ? <><ChevronLeft size={18}/>{t("Torna","Back")}</> :
+                <span>{t("Perché funziona?","Why it works")}<small>{t("Vedi le prossime mosse","See the next moves")}</small></span>}
             </button>}
             <button className="action advance" onClick={nextBoard}>{nextLabel}<ArrowRight size={20}/></button>
           </> : <>
@@ -301,7 +303,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           <ol className="steps">
             <li>{t("Il pedone sopra la scacchiera indica il tuo colore. Giochi dal basso.", "The pawn shows your colour. You play from the bottom.")}</li>
             <li>{t("Tocca o trascina un pezzo. I punti indicano le mosse, i cerchi le catture.", "Tap or drag a piece. Dots show moves, rings show captures.")}</li>
-            <li>{t("Trova la prima mossa. Se ci sono altre mosse, tocca Variante per rivederle.", "Find the first move. Tap Replay to explore any follow-up moves.")}</li>
+            <li>{t("Dopo la prima mossa, tocca “Perché funziona?” per vedere come prosegue il gioco. Usa le frecce per esplorare le risposte.", "After the first move, tap “Why it works” to see how the game continues. Use the arrows to step through the replies.")}</li>
           </ol>
           {rush && <p>{t("Hai 3 vite. Solo il primo errore su ogni scacchiera costa una vita. Puoi riprovare per allenarti.", "You have 3 lives. Only the first mistake on each board costs a life. Retry to practise.")}</p>}
           <p className="stat-tip">{t("Più il puzzle è difficile, più XP vale. Dopo un aiuto o un errore ricevi solo gli XP base.", "Harder puzzles earn more XP. After a hint or mistake, you earn base XP only.")}</p>

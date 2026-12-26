@@ -1,3 +1,4 @@
+import { hasContinuation } from "@/lib/solution-line";
 import { SolutionLine } from "./solution-line";
 import { BookOpen, Check, ChevronRight, Lightbulb } from "lucide-react";
 import { useState } from "react";
@@ -72,13 +73,14 @@ function Exercise({ puzzle, progress, complete, next }: {
     complete();
   }
 
+  const showLine=hasContinuation(puzzle,solved?.move);
   return <div className="exercise">
     <strong>{orientation === "w" ? t("Bianco","White") : t("Nero","Black")} · {coach.objective}</strong>
-    {solved && puzzle.tactic && puzzle.tactic.line.length > 4 ? <SolutionLine puzzle={puzzle} progress={progress}/> :
+    {showLine ? <SolutionLine puzzle={puzzle} progress={progress}/> :
     <ChessBoard language={lang} fen={solved?.fen ?? puzzle.fen} orientation={orientation}
       selected={selected} lastMove={solved?.move ?? null} hint={hint === 2 && !solved ? coach.answer : null}
       themeId={progress.activeTheme} locked={!!solved} flash={!!solved} onSquare={move}/>}
-    <p role="status">{solved ? coach.why : error || (hint === 1 ? coach.first : hint === 2 ? coach.second : "")}</p>
+    {!showLine&&<p role="status">{solved ? coach.why : error || (hint === 1 ? coach.first : hint === 2 ? coach.second : "")}</p>}
     {solved ? <button className="action" onClick={next}>{t("Torna al ripasso","Back to review")}<ChevronRight/></button> :
       <>
         {error && <button className="action" onClick={()=>{ setError(""); select(null); show(0); }}>{t("Riprova","Try again")}</button>}
