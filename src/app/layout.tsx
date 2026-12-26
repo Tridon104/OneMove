@@ -1,3 +1,4 @@
+import {publisher} from "@/lib/advertising";
 import type { Metadata } from "next";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
@@ -15,6 +16,7 @@ import "./academy.css";
 export const viewport = { viewportFit: "cover", themeColor: "#f6faff" };
 
 export const metadata: Metadata = {
+  other:publisher?{"google-adsense-account":publisher}:undefined,
   metadataBase: new URL("https://chessfive.com"),
   openGraph: {title:"ChessFive · Daily Five", description:"5 chess puzzles. 2 minutes. One move each.", images:["/social.png"]},
   twitter: {card:"summary_large_image",images:["/social.png"]},

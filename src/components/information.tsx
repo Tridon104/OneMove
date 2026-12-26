@@ -1,3 +1,5 @@
+import {AdChoices} from "./sponsor";
+import {placement} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
 import {RELEASE} from "@/lib/release";
 import {Consent} from "./consent";
@@ -32,11 +34,13 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
       <p>{t("Per il legittimo interesse a proteggere il gioco da abusi, verifichiamo le mosse e il tempo di gara. La pulizia programmata rimuove i tentativi dopo un giorno, i punteggi dopo 31 giorni e le segnalazioni dopo 30 giorni. Non inserire dati personali nelle segnalazioni.","We validate moves and elapsed time for our legitimate interest in preventing abuse. Scheduled cleanup removes attempts after a day, scores after 31 days and reports after 30 days. Leave personal information out of reports.")}</p>
     </details>
     <details><summary>{t("Statistiche e preferenze","Analytics and preferences")}</summary>
-      <p>{t("Solo con il consenso inviamo conteggi di utilizzo, canale, campagna e creatività, giorno di adesione e ritorni, senza identificativi del giocatore. La scelta con data e versione rimane sul dispositivo. I dati aggregati sono soggetti a pulizia dopo 180 giorni. Non carichiamo pixel pubblicitari né annunci.","Only with consent do we send usage counts, source, campaign, creative, opt-in day and returns without player IDs. Your dated, versioned choice stays on this device. Aggregates are scheduled for deletion after 180 days. No ad pixels or advertising are loaded.")}</p>
+      <p>{t("Solo con il consenso inviamo conteggi di utilizzo, canale, campagna e creatività, giorno di adesione e ritorni, senza identificativi del giocatore. La scelta con data e versione rimane sul dispositivo. I dati aggregati sono soggetti a pulizia dopo 180 giorni.","Only with consent do we send usage counts, source, campaign, creative, opt-in day and returns without player IDs. Your dated, versioned choice stays on this device. Aggregates are scheduled for deletion after 180 days.")}</p>
       {process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&<p>{t("Solo con consenso aggiuntivo, per misurare le campagne inviamo a Meta tramite API indirizzo IP, user agent, pagina senza parametri, ora e tipo di evento (demo risolta, prima sfida completata, registrazione, ritorno in gioco il giorno successivo). Non inviamo email, link o codici di accesso. Puoi revocare il consenso qui sotto.",
         "With additional consent only, to measure campaigns we send Meta your IP address, user agent, page without query parameters, time and event type (demo solved, first challenge completed, registration, next-day play) via API. We do not send email addresses, sign-in links or codes. Withdraw below.")} <a rel="noreferrer" href="https://www.facebook.com/privacy/policy/">Meta Privacy</a></p>}
       <Consent language={language} settings/>
+      {!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
     </details>
+    <AdChoices language={language}/>
     <details><summary>{t("I tuoi diritti","Your rights")}</summary>
       <p>{t("Puoi revocare il consenso in ogni momento senza effetti retroattivi. Nelle impostazioni puoi esportare i dati ed eliminare il profilo. Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opposizione al titolare e presentare un reclamo al Garante.","Withdraw consent at any time without affecting prior processing. Export your data and delete your profile in settings. You can request access, correction, erasure, restriction or portability, object to processing and complain to a supervisory authority.")}</p>
       <a href="https://www.garanteprivacy.it/" rel="noreferrer">Garante per la protezione dei dati personali</a>

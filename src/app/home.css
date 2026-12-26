@@ -326,3 +326,6 @@
   .settings-list .setting { gap:8px; font-size:15px; }
   .settings-list .setting-link { font-size:14px; }
 }
+.cf-sponsor {text-align:center;min-height:132px;padding:12px 0;margin-block:18px;border-block:1px solid #dfeaf1;overflow:hidden}
+.cf-sponsor small {display:block;font-size:12px;font-weight:700;color:#526b83;margin-bottom:8px}
+.cf-sponsor:has(ins[data-ad-status="unfilled"]) {display:none}

@@ -1,3 +1,4 @@
+import {Sponsor} from "./sponsor";
 import {NextDaily} from "./next-daily";
 import { Brand } from "@/components/brand";
 import {Notice} from "./report";
@@ -163,10 +164,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   tutorial: () => void; progress: Progress; date: string; daily: () => void; rush: () => void;
-  reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
+  showSponsor:boolean; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ reminder,install,tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ showSponsor,reminder,install,tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -244,6 +245,7 @@ export function Home({ reminder,install,tutorial, progress, date, daily, rush, a
           </button>
         </div>
         <button className="archive" onClick={archive}><CalendarDays size={20}/>{t("Archivio sfide", "Daily archive")}<ChevronRight size={18}/></button>
+        {done&&showSponsor&&<Sponsor language={progress.language}/>}
       </div>
       <aside>
         <h2 className="section-label">{t("I tuoi progressi","Your progress")}</h2>

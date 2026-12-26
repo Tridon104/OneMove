@@ -1,0 +1,94 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
+import {labels,type Language} from "@/lib/language";
+
+type AdWindow=Window & {
+  __tcfapi?:(command:string,version:number,callback:(data:ConsentSignal,ok:boolean)=>void,id?:number)=>void;
+  googlefc?:{showRevocationMessage?:()=>void};
+  adsbygoogle?:{push:(options:object)=>void;requestNonPersonalizedAds?:number};
+};
+let requested=false;
+
+export function Sponsor({language}:{language:Language}){
+  const [allowed,allow]=useState(false);
+  const [failed,fail]=useState(false);
+  const slot=useRef<HTMLModElement>(null);
+  const t=labels(language);
+  useEffect(()=>{
+    if(!placement||requested)return;
+    const w=window as AdWindow;
+    let active=true,id:number|undefined,tries=0;
+    let timer:number|undefined;
+    function listen(){
+      if(!active)return;
+      if(!w.__tcfapi||!w.googlefc?.showRevocationMessage){
+        if(++tries<40)timer=window.setTimeout(listen,250);
+        return;
+      }
+      w.__tcfapi("addEventListener",2,(data,ok)=>{
+        id=data?.listenerId;
+        if(!active){
+          if(id!=null)w.__tcfapi?.("removeEventListener",2,()=>{},id);
+          return;
+        }
+        allow(ok&&permitsAd(data));
+      });
+    }
+    listen();
+    return ()=>{
+      active=false;clearTimeout(timer);
+      if(id!=null)w.__tcfapi?.("removeEventListener",2,()=>{},id);
+    };
+  },[]);
+  useEffect(()=>{
+    const node=slot.current;
+    const config=placement;
+    if(!allowed||failed||!config||!node||requested)return;
+    let active=true;
+    const observer=new IntersectionObserver(entries=>{
+      if(!active||requested||!entries.some(e=>e.isIntersecting)||document.hidden)return;
+      observer.disconnect();
+      requested=true;
+      const script=document.createElement("script");
+      script.async=true;
+      script.crossOrigin="anonymous";
+      script.referrerPolicy="origin";
+      script.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+config.client;
+      script.onerror=()=>{if(active)fail(true);};
+      script.onload=()=>{
+        if(!active||!node.isConnected)return;
+        try{
+          const w=window as AdWindow;
+          const ads=w.adsbygoogle??(w.adsbygoogle=[] as object[]);
+          (ads as NonNullable<AdWindow["adsbygoogle"]>).requestNonPersonalizedAds=1;
+          ads.push({});
+        }catch{fail(true);}
+      };
+      document.head.appendChild(script);
+    });
+    observer.observe(node);
+    return ()=>{active=false;observer.disconnect();};
+  },[allowed,failed]);
+  if(!allowed||failed||!placement)return null;
+  return <section className="cf-sponsor" aria-label={t("Pubblicità","Advertisement")}>
+    <small>{t("Pubblicità","Advertisement")}</small>
+    <ins className="adsbygoogle" ref={slot} style={{display:"block",width:"100%",height:100}}
+      data-ad-client={placement.client} data-ad-slot={placement.slot}/>
+  </section>;
+}
+
+export function AdChoices({language}:{language:Language}){
+  const [unavailable,show]=useState(false);
+  const t=labels(language);
+  if(!placement)return null;
+  return <>
+    <p>{t("Con il consenso pubblicitario, Google AdSense può usare cookie e dati del dispositivo per erogare e misurare annunci. Le preferenze pubblicitarie sono separate dalle statistiche del gioco.",
+      "With advertising consent, Google AdSense may use cookies and device data to deliver and measure ads. Advertising choices are separate from game analytics.")} <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google Privacy</a></p>
+    <button className="plain-btn" onClick={()=>{
+      const cmp=(window as AdWindow).googlefc;
+      if(cmp?.showRevocationMessage){show(false);cmp.showRevocationMessage();}else show(true);
+    }}>{t("Gestisci consenso pubblicitario","Manage ad consent")}</button>
+    {unavailable&&<p role="status">{t("Gestione non disponibile. Ricarica la pagina per riprovare.","Preferences unavailable. Reload the page to try again.")}</p>}
+  </>;
+}

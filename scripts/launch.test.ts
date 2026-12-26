@@ -85,3 +85,17 @@ test("optional Meta delivery is off by default and strips URLs and account data"
   assert.equal(sent.length,1);
   assert.ok(sent[0].includes("CompleteRegistration")&&!sent[0].includes("private"));
 });
+
+import {permitsAd,publisherId} from "../src/lib/advertising";
+test("no ad request without explicit ad purposes and vendor consent",()=>{
+  assert.equal(publisherId("ca-pub-123"),undefined);
+  assert.equal(publisherId("ca-pub-1234567890123456"),"ca-pub-1234567890123456");
+  const ready={cmpStatus:"loaded",gdprApplies:true,cmpId:1,tcString:"sample",eventStatus:"tcloaded",
+    purpose:{consents:{1:true,2:true}},vendor:{consents:{755:true}}};
+  assert.ok(permitsAd(ready));
+  assert.ok(!permitsAd());
+  assert.ok(!permitsAd({...ready,vendor:{consents:{755:false}}}));
+  assert.ok(!permitsAd({...ready,purpose:{consents:{1:true,2:false}}}));
+  assert.ok(!permitsAd({...ready,eventStatus:"cmpuishown"}));
+  assert.ok(!permitsAd({...ready,gdprApplies:undefined}));
+});
