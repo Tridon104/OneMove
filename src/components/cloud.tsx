@@ -2,6 +2,9 @@
 import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
 import {labels} from "@/lib/language";
+import {Bell,Check,ChevronRight,Cloud,CloudOff,LogOut,Mail,MailCheck,Send,ShieldCheck,Trash2} from "lucide-react";
+import {Pico} from "./art/pico";
+import {Icon} from "./art/icon";
 import {measure} from "@/lib/metrics";
 
 type Identity={enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
@@ -71,20 +74,64 @@ export function useCloud(){
 }
 
 export type CloudState=ReturnType<typeof useCloud>;
-export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:CloudState;compact?:boolean}){
+const promptKey="cf_save_offer_seen";
+let shownInTab=false;
+
+export function SavePrompt({cloud,progress,open}:{cloud:CloudState;progress:Progress;open:()=>void}){
+  if(!cloud.user?.enabled||cloud.user.id||cloud.mismatch||cloud.offline)return null;
+  return <GuestOffer progress={progress} open={open}/>;
+}
+
+function GuestOffer({progress,open}:{progress:Progress;open:()=>void}){
+  const [visible,setVisible]=useState(()=>{
+    try{return !shownInTab&&!localStorage.getItem(promptKey);}catch{return !shownInTab;}
+  });
+  useEffect(()=>{
+    if(!visible)return;
+    shownInTab=true;
+    try{localStorage.setItem(promptKey,"1");}catch{/* In private browsing, remember for this tab. */}
+  },[visible]);
+  const t=labels(progress.language);
+  if(!visible)return null;
+  return <aside className="save-offer">
+    <strong><Cloud size={21}/>{progress.xp?t("Salva i tuoi "+progress.xp+" XP","Keep your "+progress.xp+" XP"):t("Salva i tuoi progressi","Save your progress")}</strong>
+    <p>{t("Ritrova serie, lezioni e premi anche su un altro telefono.","Keep your streak, lessons and rewards when you switch phones.")}</p>
+    <div><button onClick={open}>{t("Accedi gratis","Sign in for free")}<ChevronRight size={17}/></button>
+      <button onClick={()=>setVisible(false)}>{t("Più tardi","Later")}</button></div>
+  </aside>;
+}
+
+export function AccountLink({progress,cloud,open,profile=false}:{progress:Progress;cloud:CloudState;open:()=>void;profile?:boolean}){
+  const t=labels(progress.language);
+  const signed=!!cloud.user?.id;
+  if(!signed&&!cloud.user?.enabled)return null;
+  return <button className={"account-link"+(profile?" profile-login":"")} onClick={open}>
+    <span>{signed?<Cloud/>:<Mail/>}</span>
+    <div><strong>{signed?t("Il tuo account","Your account"):t("Accedi con email","Sign in with email")}</strong>
+      <small>{signed?cloud.offline||cloud.mismatch?t("Sincronizzazione in pausa","Sync paused"):t("Sincronizzazione e promemoria","Sync and reminders"):t("Salva XP, serie e premi","Save XP, streak and rewards")}</small>
+    </div><ChevronRight size={20}/>
+  </button>;
+}
+
+export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudState;close:()=>void}){
   const t=labels(progress.language);
   const {user,offline}=cloud;
   const [email,setEmail]=useState("");
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
-  const [confirm,setConfirm]=useState(false);
+  const [confirm,setConfirm]=useState<"logout"|"delete"|null>(null);
+  const [sent,setSent]=useState(false);
+  const [verified,setVerified]=useState(false);
+  const [unsubscribed,setUnsubscribed]=useState(false);
+  const [chosen,setChosen]=useState<number|null>();
+  const [failed,setFailed]=useState(false);
   const link=typeof window!=="undefined"&&/^#(login|unsubscribe)=([0-9a-f]{64})$/.exec(location.hash);
   async function submit(action:string,hour?:number|null){
-    setBusy(true);setMessage("");
+    setBusy(true);setMessage("");setFailed(false);
     try{
       if(action==="disconnect"){
         await call({action:"logout",id:user?.id});
-        location.replace("/?view=settings");return;
+        location.replace("/?view=account");return;
       }
       if(action==="logout"){
         const {portable}=await import("@/lib/sync");
@@ -95,11 +142,11 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
       }
       const payload=await call({action,club:action==="verify"?progress.club:undefined,id:user?.id,email:email.trim(),language:progress.language,hour,
         zone:Intl.DateTimeFormat().resolvedOptions().timeZone,key:link?link[2]:undefined});
-      if(action==="request")setMessage(t("Controlla la posta. Apri il link in questo browser entro 15 minuti.","Check your email. Open the link in this browser within 15 minutes."));
+      if(action==="request")setSent(true);
       if(action==="verify"||action==="unsubscribe"){
         history.replaceState(history.state,"",location.pathname+location.search);
         if(payload.created)measure("account");
-        setMessage(action==="verify"?t("Accesso riuscito.","Signed in."):t("Promemoria disattivati.","Reminders off."));
+        if(action==="verify")setVerified(true);else setUnsubscribed(true);
       }
       if(action==="logout"||action==="delete"){
         clearLocalSync();
@@ -107,42 +154,82 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
         location.replace("/");return;
       }
       if(action==="reminder"){
+        setChosen(hour??null);
         if(hour)measure("reminder");
         setMessage(t("Preferenza aggiornata.","Preference saved."));
       }
       window.dispatchEvent(new Event("cf-refresh"));
     }catch(error){
+      setFailed(true);
       setMessage(String(error).includes("429")?t("Troppi tentativi. Attendi 15 minuti.","Too many attempts. Wait 15 minutes."):
         action==="verify"?t("Link scaduto o browser diverso. Richiedi un nuovo link.","Link expired or different browser. Request another link."):t("Operazione non riuscita. Riprova.","Could not complete the request. Try again."));
     }finally{setBusy(false);}
   }
-  if(cloud.mismatch&&user?.id)return <section className="cf-account">
-    <p>{t("Questo dispositivo contiene progressi di un altro account. Per proteggerli la sincronizzazione è sospesa. Esci e accedi con l’email originale.","This device holds progress from another account. Sync is paused to protect it. Sign out and use the original email.")}</p>
-    <button className="action" disabled={busy} onClick={()=>submit("disconnect")}>{t("Esci senza unire","Sign out without merging")}</button>
+  const reminder=chosen===undefined?user?.reminder:chosen;
+  const notice=message&&<p className={failed?"account-error":"account-notice"} role={failed?"alert":"status"}>{message}</p>;
+  const resetLink=()=>{
+    history.replaceState(history.state,"",location.pathname+location.search);
+    setSent(false);setMessage("");setFailed(false);
+  };
+  if(unsubscribed||link&&link[1]==="unsubscribe")return <div className="account-page centered">
+    <Bell size={38}/><h3>{unsubscribed?t("Promemoria disattivati","Reminders turned off"):t("Vuoi interrompere le email della sfida?","Stop daily challenge emails?")}</h3>
+    <button className="action" disabled={busy} onClick={unsubscribed?close:()=>submit("unsubscribe")}>{unsubscribed?t("Chiudi","Close"):t("Disattiva i promemoria","Unsubscribe")}</button>{notice}
+  </div>;
+  if(cloud.mismatch&&user?.id)return <section className="account-page centered">
+    <CloudOff size={36}/><p>{t("Questo dispositivo contiene progressi di un altro account. Esci e accedi con l’email originale per proteggerli.","This device holds progress from another account. Sign out and use the original email to protect it.")}</p>
+    <button className="action" disabled={busy} onClick={()=>submit("disconnect")}>{t("Esci senza unire","Sign out without merging")}</button>{notice}
   </section>;
-  if(!link&&!user?.enabled&&!user?.id&&!offline)return null;
-  if(compact&&(!user?.enabled||user?.reminder||user?.id&&!user.reminders))return null;
-  return <section className="cf-account">
-    <h3>{user?.id?t("Il tuo account","Your account"):compact?t("Salva i progressi","Save your progress"):t("Accedi con email","Sign in with email")}</h3>
-    {offline&&<p role="status">{t("Sincronizzazione in pausa. Puoi continuare sul dispositivo.","Sync paused. You can keep playing on this device.")}</p>}
-    {link&&link[1]==="unsubscribe"?<button className="action" disabled={busy} onClick={()=>submit("unsubscribe")}>{t("Disattiva i promemoria","Unsubscribe")}</button>:user?.id?<><p>{user.email}</p>
-      {(user.reminders||user.reminder)&&progress.lastDailyDate&&<label>{t("Email se non hai ancora giocato","Email if you haven’t played yet")}
-        <select disabled={busy} defaultValue={user.reminder??""} onChange={e=>submit("reminder",Number(e.target.value)||null)}>
-          <option value="">{t("Disattivata","Off")}</option><option value="8">08:00</option><option value="20">20:00</option>
-        </select><small>{user.zone||Intl.DateTimeFormat().resolvedOptions().timeZone}</small></label>}
-      {!compact&&<><button className="plain-btn" disabled={busy||offline} onClick={()=>submit("logout")}>{t("Esci e rimuovi la copia locale","Sign out and clear local copy")}</button>
-        <button className="plain-btn danger-action" onClick={()=>setConfirm(!confirm)}>{t("Elimina account","Delete account")}</button>
-        {confirm&&<button className="action" disabled={busy} onClick={()=>submit("delete")}>{t("Confermo di eliminare account, progressi e Coppa","Permanently delete account, progress and Cup")}</button>}</>}
-    </>:user?.enabled&&<>
-      <p>{t("Non serve una password. Al primo accesso crei un account e unisci i progressi di questo dispositivo.","No password needed. Your first sign-in creates an account and merges the progress on this device.")}</p>
-      {user.minimum==="18"&&<small>{t("Per usare ChessFive devi avere almeno 18 anni.","You must be at least 18 to use ChessFive.")} <a href="/?view=terms" target="_blank" rel="noopener noreferrer">{t("Termini","Terms")}</a> · <a href="/?view=privacy" target="_blank" rel="noopener noreferrer">{t("Privacy","Privacy")}</a></small>}
-      {link&&link[1]==="login"&&<button className="action" disabled={busy} onClick={()=>submit("verify")}>{t("Conferma accesso e unisci","Confirm sign-in and merge")}</button>}
-      {!(link&&link[1]==="login"&&!message)&&<form onSubmit={e=>{e.preventDefault();void submit("request");}}>
-        <input aria-label="Email" placeholder="Email" autoComplete="email" type="email" maxLength={254} required value={email} onChange={e=>setEmail(e.target.value)}/>
-        <button disabled={busy} className="action light">{t("Invia link di accesso","Email me a sign-in link")}</button>
-      </form>}
+  if(!user?.id&&(!user?.enabled||verified))return <div className="account-page centered" role="status">
+    {offline||user&&!user.enabled?<><CloudOff/><p>{t("Accesso non disponibile. Puoi continuare a giocare su questo dispositivo.","Sign-in unavailable. You can keep playing on this device.")}</p>
+      <button className="action" onClick={()=>window.dispatchEvent(new Event("cf-refresh"))}>{t("Riprova","Retry")}</button></>:<><span className="loading-wheel"/>{t("Connessione…","Connecting…")}</>}
+  </div>;
+  if(user?.id)return <section className="account-page">
+    <div className="account-id"><span>{user.email?.slice(0,1).toUpperCase()}</span><div>
+      <strong>{user.email}</strong>
+      <small>{offline?<CloudOff size={17}/>:<Cloud size={17}/>}{offline?t("Sincronizzazione in pausa","Sync paused"):t("Account collegato","Signed in")}</small>
+    </div></div>
+    {verified&&<p className="account-notice" role="status">{t("Accesso riuscito. I tuoi progressi ti seguono anche su altri dispositivi.","Signed in. Your progress follows you across devices.")}</p>}
+    {(user.reminders||user.reminder)&&progress.lastDailyDate&&<section className="reminder-box">
+      <h3><Bell size={20}/>{t("Promemoria giornaliero","Daily reminder")}</h3>
+      <p>{t("Ricevi un’email solo se non hai completato la sfida.","Get an email only if you haven’t finished today’s challenge.")}</p>
+      <div role="group" aria-label={t("Orario","Time")}>{([null,8,20] as const).map(h=><button key={h??0} aria-pressed={(reminder??null)===h} disabled={busy||offline} onClick={()=>submit("reminder",h)}>
+        {h===null?t("Off","Off"):h===8?"08:00":"20:00"}</button>)}</div>
+      {reminder&&<small>{t("Fuso orario","Time zone")} · {chosen===undefined&&user.zone||Intl.DateTimeFormat().resolvedOptions().timeZone}</small>}
+    </section>}
+    {notice}
+    {verified&&<button className="action" onClick={close}>{t("Continua","Continue")} <ChevronRight/></button>}
+    <details className="account-manage">
+      <summary>{t("Gestisci account","Manage account")}</summary>
+      {!confirm?<><button disabled={busy||offline} onClick={()=>setConfirm("logout")}><LogOut size={18}/>{t("Esci","Sign out")}</button>
+        <button className="danger-action" disabled={busy||offline} onClick={()=>setConfirm("delete")}><Trash2 size={18}/>{t("Elimina account","Delete account")}</button></>:<>
+        <p>{confirm==="delete"?t("Eliminerai definitivamente l’account, i progressi e i dati della Coppa.","This permanently deletes your account, progress and Cup data."):t("La copia locale verrà rimossa. Accedi di nuovo per ritrovare i progressi.","The local copy will be removed. Sign in again to restore your progress.")}</p>
+        <button disabled={busy} className="danger-action" onClick={()=>submit(confirm)}>{confirm==="delete"?t("Elimina definitivamente","Delete permanently"):t("Conferma uscita","Confirm sign out")}</button>
+        <button disabled={busy} onClick={()=>setConfirm(null)}>{t("Annulla","Cancel")}</button></>}
+    </details>
+  </section>;
+  const confirming=link&&link[1]==="login";
+  return <section className="account-page">
+    {sent?<div className="mail-stage">
+      <MailCheck size={44}/><h3>{t("Controlla la posta","Check your inbox")}</h3>
+      <p role="status">{t("Link inviato a","Link sent to")} <b>{email.trim()}</b></p>
+      <p>{t("Aprilo in questo browser entro 15 minuti. Se l’app di posta lo apre altrove, copia il link e incollalo nella barra degli indirizzi di questo browser.","Open it in this browser within 15 minutes. If your mail app opens it elsewhere, copy the link into this browser’s address bar.")}</p>
+      <button className="action light" onClick={resetLink}>{t("Cambia email o riprova","Change email or try again")}</button>
+    </div>:<>
+      <div className="account-hero"><Pico mood={confirming?"cheer":"wave"}/><div>
+        <h3>{confirming?t("Un ultimo passo","One last step"):t("Porta con te i tuoi progressi","Take your progress with you")}</h3>
+        <div className="account-stats"><span><Icon name="gem"/>{progress.xp} XP</span><span><Icon name="flame"/>{progress.streak}</span></div>
+      </div></div>
+      <p>{confirming?t("Conferma per unire i progressi di questo dispositivo al tuo account.","Confirm to merge this device’s progress with your account."):t("Ritrova serie, premi e lezioni anche se cambi telefono. Basta l’email, senza password.","Keep your streak, rewards and lessons when you switch phones. Just your email, no password.")}</p>
+      {confirming?<>{!failed&&<button className="action" disabled={busy} onClick={()=>submit("verify")}><Check/>{t("Conferma accesso e unisci","Confirm sign-in and merge")}</button>}
+        {failed&&<button className="action" onClick={resetLink}>{t("Richiedi un altro link","Request a new link")}</button>}</>:
+        <form onSubmit={e=>{e.preventDefault();void submit("request");}}>
+          <label>Email<input placeholder={t("La tua email","Your email")} autoComplete="email" type="email" maxLength={254} required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+          <button disabled={busy} className="action">{busy?<span className="loading-wheel"/>:<Send size={20}/>}{t("Invia link di accesso","Email me a sign-in link")}</button>
+        </form>}
+      <div className="account-legal"><ShieldCheck size={16}/>{user.minimum==="18"&&<span>18+</span>}
+        <a href="/?view=terms" target="_blank" rel="noopener noreferrer">{t("Termini","Terms")}</a> · <a href="/?view=privacy" target="_blank" rel="noopener noreferrer">Privacy</a></div>
     </>}
-    {message&&<p role="status">{message}</p>}
+    {notice}
   </section>;
 }
 

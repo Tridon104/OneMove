@@ -1,0 +1,68 @@
+.account-link {
+  display:flex;align-items:center;text-align:left;gap:12px;min-width:0;
+  background:#eef9f8;border:1px solid #ccece6;color:#163d50;border-radius:20px;padding:13px;
+}
+.account-link > span,.account-id > span {
+  width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
+  color:#00745e;background:#d0f4e9;flex:none;
+}
+.account-link > div,.account-id > div {flex:1;min-width:0}
+.account-link strong {display:block;font:610 19px/1.2 var(--display)}
+.account-link small {display:block;margin-top:3px;color:#426177;line-height:1.25}
+.account-link > svg {color:#00745e}
+.settings-list .account-link {margin-bottom:6px}
+.modal:has(.account-page) {gap:12px;padding-bottom:16px}
+.account-page,.account-page form,.mail-stage {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.account-page {line-height:1.4;font-weight:690}
+.account-page h3 {font:620 21px/1.12 var(--display);color:var(--ink)}
+.account-page .action {width:100%;padding-inline:10px;font-size:17px}
+.account-page.centered,.mail-stage {justify-items:center;text-align:center;padding:10px 0}
+.mail-stage > svg,.account-page.centered > svg {color:var(--teal)}
+.mail-stage b {display:block;color:var(--ink);overflow-wrap:anywhere}
+.account-hero,.account-id {
+  background:linear-gradient(112deg,#ddf7ff,#e6fbef);border-radius:20px;
+  padding:15px;display:flex;align-items:center;gap:14px;
+}
+.account-hero > svg {width:26%;max-width:84px;flex:none}
+.account-stats {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.account-stats span {display:flex;align-items:center;gap:4px;padding:4px 8px;background:#ffffffd9;border-radius:10px;font-weight:900;font-size:14px}
+.account-stats svg {width:18px;height:18px}
+.account-page label {font-size:15px;font-weight:900}
+.account-page input {
+  display:block;width:100%;background:white;color:var(--ink);border:2px solid #cbdce6;
+  padding:12px;border-radius:14px;font-size:16px;font-weight:700;margin-top:5px;
+}
+.account-page input:focus {outline:3px solid #a4e7d8;border-color:#02856d}
+.account-legal {display:flex;align-items:center;justify-content:center;gap:8px;color:#526b80;font-size:14px;margin:-8px 0}
+.account-legal a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:var(--teal)}
+.account-page .account-error,.account-page .account-notice {border-radius:12px;padding:10px 12px;color:#09644f;background:#def8ed;font-size:15px}
+.account-page .account-error {color:#98253a;background:#ffe8ee}
+.account-id > span {background:#007c67;color:white;font:620 24px var(--display);border-radius:50%}
+.account-id strong {overflow-wrap:anywhere;line-height:1.25}
+.account-id small,.reminder-box h3,.account-manage button {display:flex;align-items:center;gap:7px}
+.account-id small {color:var(--teal);margin-top:5px}
+.reminder-box {display:grid;gap:10px;border:1px solid var(--line);border-radius:20px;padding:14px}
+.reminder-box h3 {font-size:18px}
+.reminder-box p,.reminder-box small {font-size:14px;color:#465f74}
+.reminder-box > div {display:grid;grid-template-columns:repeat(3,1fr);background:#edf3f7;border-radius:15px;padding:4px;gap:4px}
+.reminder-box button {min-height:44px;font-weight:900;border-radius:12px}
+.reminder-box button[aria-pressed=true] {color:white;background:#007b63}
+.account-manage {border-top:1px solid var(--line);padding-top:6px}
+.account-manage summary {cursor:pointer;min-height:44px;line-height:44px;font-weight:850;color:#466379}
+.account-manage button {min-height:44px;width:100%;font-weight:850}
+.account-manage .danger-action {color:#a0253e}
+@media(max-width:360px),(max-height:640px) {
+  .account-page,.account-page form,.mail-stage {gap:10px}
+  .account-page p {font-size:15px}
+  .account-hero,.account-id {padding:12px;gap:10px}
+  .account-hero h3 {font-size:18px}
+  .account-stats {gap:4px}
+  .account-stats span {font-size:13px;padding:4px}
+}
+.save-offer {display:grid;gap:6px;border:1px solid #cce4fa;border-radius:20px;padding:13px 15px;background:linear-gradient(125deg,#edf7ff,#f1f0ff);text-align:left}
+.save-offer strong {display:flex;align-items:center;gap:8px;font:615 19px/1.2 var(--display);color:#244387}
+.save-offer p,.modal .save-offer p {font-size:15px;line-height:1.28;color:#385270;font-weight:720;margin:0}
+.save-offer > div {display:flex;gap:6px;margin-top:3px}
+.save-offer button {min-height:44px;font-size:15px;font-weight:900;padding:6px 10px;color:#425b74;border-radius:13px}
+.save-offer button:first-child {display:flex;align-items:center;justify-content:center;gap:4px;flex:1;background:#3755ad;color:white}
+@media(max-height:650px){.save-offer {gap:4px;padding:10px 12px}.save-offer p,.modal .save-offer p{font-size:14px}}

@@ -22,7 +22,7 @@ export async function POST(req:Request){
     const intro=it?"La sfida di oggi ti aspetta":"Today’s five puzzles are ready";
     const url=process.env.APP_ORIGIN;
     try{
-      await send(String(row.email),"ChessFive · "+intro,intro+"\n"+url+"/?start=daily\n\n"+(it?"Disattiva i promemoria":"Unsubscribe")+"\n"+url+"/?view=settings#unsubscribe="+row.unsub);
+      await send(String(row.email),"ChessFive · "+intro,intro+"\n"+url+"/?start=daily\n\n"+(it?"Disattiva i promemoria":"Unsubscribe")+"\n"+url+"/?view=account#unsubscribe="+row.unsub);
       sent++;
     }catch{failed++;}
   }

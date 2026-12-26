@@ -24,6 +24,7 @@ import { measure, firstStart } from "@/lib/metrics";
 import { playSound } from "@/lib/sound";
 
 type Props = {
+  saveOffer: ReactNode;
   progress: Progress;
   today: string;
   opponent: Invite | null;
@@ -67,8 +68,8 @@ function showRankings() {
   panel?.scrollIntoView({ behavior: still ? "instant" : "smooth", block: "start" });
 }
 
-function CupResult({ finish, progress, review, close, error, rank }: {
-  finish: Finish; progress: Progress; review: () => void;
+function CupResult({ saveOffer, finish, progress, review, close, error, rank }: {
+  saveOffer: ReactNode; finish: Finish; progress: Progress; review: () => void;
   close: () => void; error: string; rank?: number;
 }) {
   const { round, start, posted, rewards } = finish;
@@ -106,6 +107,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
         </button>}
         {rewards?.improved && round.hits > 0 && <span><Check size={16}/>{t("Record del giorno","Personal best")}</span>}
       </div>
+      {saveOffer}
       {rewards?.badges.map(id => <div key={id} className="cup-badge"><Medal id={id}/>{badgeInfo(id,progress.language).name}</div>)}
       {rewards?.bonus && <p>{t("Tripla corona! I tuoi XP includono 120 punti extra.", "Triple Crown! Your XP includes a 120 point bonus.")}</p>}
       {start.ticket && !posted && <p>{t("Invio non riuscito. Il risultato resta su questo dispositivo.", "Couldn’t post. Your score is saved on this device.")}</p>}
@@ -144,7 +146,7 @@ function CupResult({ finish, progress, review, close, error, rank }: {
   </section>;
 }
 
-export function PicoCup({ progress, today, opponent, header, bottomNav, footer, onPlaying, interrupted, practice, clear }: Props) {
+export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNav, footer, onPlaying, interrupted, practice, clear }: Props) {
   const [game, setGame] = useState<CupStart | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [table, setTable] = useState<CupTable | undefined | null>();
@@ -253,7 +255,7 @@ export function PicoCup({ progress, today, opponent, header, bottomNav, footer, 
     </Modal>}
     <main className="wrap content cup-page">
       <div className="cup-left">
-        {finish ? <CupResult finish={finish} progress={progress}
+        {finish ? <CupResult saveOffer={saveOffer} finish={finish} progress={progress}
           close={lobby} error={error} rank={finish.start.date === table?.date ? mine?.rank : undefined}
           review={() => practice(cupPuzzles(finish.start.date).filter((_,i) => !finish.round.marks[i]))}/> :
           <section className="panel cup-lobby">

@@ -45,7 +45,7 @@ export async function POST(req:NextRequest){
           {sql:"DELETE FROM session WHERE expires<?",args:[now]},
           {sql:"INSERT INTO magic VALUES (?,?,?)",args:[playerId(key+challenge),email,now+900000]},
         ],"write");
-        const link=process.env.APP_ORIGIN+"/?view=settings#login="+key;
+        const link=process.env.APP_ORIGIN+"/?view=account#login="+key;
         const it=body.language==="it";
         await send(email,it?"Accedi a ChessFive":"Sign in to ChessFive",
           (it?"Apri questo link nello stesso browser entro 15 minuti. Se non hai richiesto l’accesso, ignora il messaggio.":"Open this link in the same browser within 15 minutes. If you did not request it, ignore this message.")+"\n\n"+link);

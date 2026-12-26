@@ -4,8 +4,8 @@ import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
-import { Mail, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
-import {Account,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
+import { ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import {Account,AccountLink,SavePrompt,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
@@ -37,12 +37,13 @@ import { prepareOffline } from "@/lib/offline";
 import { playSound } from "@/lib/sound";
 import { RELEASE } from "@/lib/release";
 
-type Panel = "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | "basics" | "play" | null;
+type Panel = "account" | "lessons" | "chapters" | "archive" | "invite" | "training" | "settings" | "chest" | "result" | "xp" | "streak" | "trophy" | "info" | "privacy" | "terms" | "contact" | "basics" | "play" | null;
 
-const publicPanels = ["chapters","archive","training","settings","xp","streak","trophy","info","privacy","terms","contact","basics","play","chest"] as const;
+const publicPanels = ["account","chapters","archive","training","settings","xp","streak","trophy","info","privacy","terms","contact","basics","play","chest"] as const;
 function readView() {
   const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-  const view = params.get("view");
+  const view = typeof window!=="undefined"&&/^#(login|unsubscribe)=[a-f0-9]{64}$/.test(location.hash)
+    ? "account" : params.get("view");
   const section = params.get("section") ?? view;
   const screen: Screen = section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
@@ -99,7 +100,7 @@ function saveSettings(changes: Partial<Progress>) {
   saveProgress({ ...loadProgress(), ...changes });
 }
 
-function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progress: Progress; info:()=>void; basics:()=>void }) {
+function Settings({ progress, info, basics, cloud, access }: { access:()=>void; cloud:CloudState; progress: Progress; info:()=>void; basics:()=>void }) {
   const t = labels(progress.language);
   const [reset,setReset] = useState<"local"|"all"|null>(null);
   const [busy,setBusy] = useState(false);
@@ -122,7 +123,7 @@ function Settings({ progress, info, basics, cloud }: { cloud:CloudState; progres
     finally {setBusy(false);}
   }
   return <div className="settings-list">
-    <Account cloud={cloud} progress={progress}/>
+    <AccountLink cloud={cloud} progress={progress} open={access}/>
     <div className="setting language-setting"><div className="setting-label"><Languages/>{t("Lingua", "Language")}</div>
       <div className="language-options" role="group" aria-label={t("Lingua","Language")}>{(["it","en"] as const).map(lang =>
         <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({ language: lang, languageChosen: true })}>
@@ -200,6 +201,7 @@ export function OneMoveApp() {
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
   });
   const [game, setGame] = useState<Run | null>(saved?.run ?? null);
+  const [newResult,setNewResult]=useState(false);
   const [result, setResult] = useState<Run | null>(null);
   const [chestDate, setChestDate] = useState("");
   const [note, setNote] = useState("");
@@ -216,6 +218,7 @@ export function OneMoveApp() {
   const currentUrl = useRef("");
   const [review, setReview] = useState(saved?.review ?? false);
   const [opponent, setOpponent] = useState<Invite | null>(saved?.target ?? null);
+  const [accountReturn,setAccountReturn]=useState<Panel>(null);
   const [panel, setPanel] = useState<Panel>(()=>invite?.kind === "daily" ? "invite" : readView().panel);
   useEffect(() => {
     function receive() {
@@ -233,7 +236,18 @@ export function OneMoveApp() {
     return () => window.removeEventListener("hashchange", receive);
   }, [game]);
 
+  function openAccount(){
+    setAccountReturn(panel);
+    setPanel("account");
+  }
+
   function dismiss() {
+    if(panel==="account"){
+      if(/^#(login|unsubscribe)=/.test(location.hash))history.replaceState(history.state,"",location.pathname+location.search);
+      setPanel(accountReturn);
+      setAccountReturn(null);
+      return;
+    }
     if(panel==="chapters")setChapterSelection({});
     if(panel==="archive"){setArchiveDate("");setArchiveGame(false);}
     if (invite) window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -306,6 +320,7 @@ export function OneMoveApp() {
     }
     navigate("home");
     if (past) { setArchiveGame(true); setArchiveDate(past); }
+    setNewResult(!!game);
     setResult(run);
     setPanel("result");
   }
@@ -315,7 +330,7 @@ export function OneMoveApp() {
     const draft = loadProgress();
     const next = recoverDaily(draft,result,index);
     if (!next) return;
-    if (draft.daily[result.date].completed) measure("dailyDone");
+    if (draft.daily[result.date].completed) { measure("dailyDone"); setNewResult(true); }
     saveProgress(draft);
     setResult(next);
   }
@@ -390,7 +405,7 @@ export function OneMoveApp() {
     if (restoring.current) { restoring.current = false; if(href!==location.pathname+location.search+location.hash)history.replaceState({oneMove:true},"",href); currentUrl.current = href; }
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
-    const names: Record<string,string> = {home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
+    const names: Record<string,string> = {account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Capitoli","Chapters"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "ChessFive · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
   },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
   useEffect(()=>{
@@ -417,6 +432,7 @@ export function OneMoveApp() {
   if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
+  const saveOffer=<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
   const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
@@ -428,13 +444,14 @@ export function OneMoveApp() {
     chapters: t("Capitoli","Chapters"),
     archive: t("Archivio sfide", "Daily archive"),
     invite: t("Una sfida per te", "You’ve been challenged"),
+    account: cloud.user?.id?t("Il tuo account","Your account"):location.hash.startsWith("#unsubscribe=")?t("Promemoria","Reminders"):t("Accedi a ChessFive","Sign in to ChessFive"),
     settings: t("Impostazioni","Settings"),
     training: t("Allenamento","Training"),
     chest: t("Forziere del giorno", "Daily chest"),
     result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
   return <>
-    {screen === "cup" ? <PicoCup key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
+    {screen === "cup" ? <PicoCup saveOffer={saveOffer} key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
     {header}
@@ -446,9 +463,7 @@ export function OneMoveApp() {
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
-          {(cloud.user?.enabled||cloud.user?.id)&&<button className="action light profile-login" onClick={()=>setPanel("settings")}>
-            <Mail size={21}/>{cloud.user?.id?t("Il tuo account","Your account"):t("Accedi con email","Sign in with email")}<ChevronRight size={20}/>
-          </button>}
+          <AccountLink cloud={cloud} progress={progress} open={openAccount} profile/>
           <div className="options profile-tabs sliding-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
@@ -458,7 +473,7 @@ export function OneMoveApp() {
     </main>{footer}{bottomNav}</>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")} selection={chapterSelection} select={setChapterSelection}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
-    {panel && panel !== "lessons" && panel !== "chapters" && <Modal title={titles[panel]} scrollKey={"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} closeLabel={t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel && panel !== "lessons" && panel !== "chapters" && <Modal key={panel} title={titles[panel]} scrollKey={["account","result","chest","settings"].includes(panel)?undefined:"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} back={panel==="account"&&!!accountReturn} closeLabel={panel==="account"&&accountReturn?t("Indietro","Back"):t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
@@ -526,7 +541,8 @@ export function OneMoveApp() {
         <Information page={panel} language={language}/>
         <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
       </>}
-      {panel === "settings" && <Settings cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
+      {panel==="account"&&<Account cloud={cloud} progress={progress} close={dismiss}/>}
+      {panel === "settings" && <Settings access={openAccount} cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel === "result" && result && <>
         <div className="finish-bird">
@@ -539,6 +555,7 @@ export function OneMoveApp() {
           <div><strong>{result.mode === "rush" ? result.score : result.marks.filter(m => m === "first").length}</strong>
             {result.mode === "rush" ? t("Punti", "Score") : t("Al primo colpo", "First try")}</div>
         </div>
+        {newResult&&saveOffer}
         {dailyScore ? <>
           {result.mode==="daily" && result.marks.some(mark=>mark!=="first") &&
             <button className="action" onClick={()=>setPanel("lessons")}>
@@ -557,7 +574,7 @@ export function OneMoveApp() {
           </button>
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
           <ShareChallenge invite={dailyScore} language={language}/>
-          {result.mode==="daily"&&record?.completed&&<Account compact cloud={cloud} progress={progress}/>}
+
         </> : <>
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&
