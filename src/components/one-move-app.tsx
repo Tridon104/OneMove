@@ -144,7 +144,7 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
     })}
     <Consent language={progress.language} settings/>
     <button className="plain-btn" onClick={info}>{t("Privacy e dati","Privacy & data")}</button>
-    <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/></button>
+    <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Come si muovono i pezzi","How the pieces move")}<ChevronRight size={18}/></button>
     <div className="settings-storage">
       <h3>{t("Salvataggio locale","Local storage")}</h3>
       <p>{t("Come ospite puoi trasferire i progressi esportando e importando un file.","Guests can move progress using a backup file.")}</p>
@@ -459,7 +459,7 @@ export function OneMoveApp() {
   const toCup = () => navigate("cup");
   const backPanel=panel==="share"||panel==="account"&&!!accountReturn;
   const titles = {
-    basics:t("Impara le basi con Pico","Learn the basics with Pico"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
+    basics:t("Come si muovono i pezzi","How the pieces move"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
     lessons: t("Le tue lezioni","Your lessons"),
     chapters: t("Impara","Learn"),
     archive: t("Archivio sfide", "Daily archive"),
@@ -478,7 +478,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home showSponsor={!panel&&!invite&&!location.hash} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} tutorial={basics} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home showSponsor={!panel&&!invite&&!location.hash} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}

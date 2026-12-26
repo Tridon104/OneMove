@@ -46,6 +46,8 @@ try {
       });
     });
     assert.ok(headerFits,"Header controls out of bounds at "+width);
+    assert.equal(await page.locator(".dashboard .learn").count(),0);
+    await page.locator(".dashboard .modes").waitFor();
     await shot(page,"home-"+width);
     await page.getByRole("button",{name:"Impostazioni",exact:true}).click();
     const en=page.locator(".language-options button").filter({hasText:"English"});
@@ -183,12 +185,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.24");
+  assert.equal((await response.json()).release,"Beta 1.3.25");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.24",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.25",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();

@@ -163,11 +163,11 @@ export function dayLabel(date: string, language: Language) {
 }
 
 type Props = {
-  tutorial: () => void; progress: Progress; date: string; daily: () => void; rush: () => void;
+  progress: Progress; date: string; daily: () => void; rush: () => void;
   showSponsor:boolean; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ showSponsor,reminder,install,tutorial, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ showSponsor,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -218,9 +218,6 @@ export function Home({ showSponsor,reminder,install,tutorial, progress, date, da
           {done&&<NextDaily reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
         </section>
         <Consent language={progress.language}/>
-        <button className="learn" onClick={tutorial}>
-          <Icon name="star"/>{t("Impara le basi con Pico","Learn the basics with Pico")}<ChevronRight size={18}/>
-        </button>
         <h2 className="section-label">{t("Altri modi di giocare","More ways to play")}</h2>
         <button className="cup-entry" onClick={cup}>
           <CupArt/>
