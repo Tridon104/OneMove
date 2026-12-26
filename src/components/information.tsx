@@ -14,12 +14,12 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
   if(page==="terms")return <div className="cf-info">
     <h3>{t("Regole della beta gratuita","Free beta rules")}</h3>
     {contact}
-    {c?.minimum&&<p>{t("Età minima","Minimum age")} · {c.minimum}</p>}
+    {c?.minimum&&<p>{t("Età minima","Minimum age")} · {c.minimum==="18"?t("18 anni","18 years"):c.minimum}</p>}
     <p>{t("Ogni giorno alle 00:00 UTC arrivano cinque quesiti. Risolvi tutti e cinque per continuare la serie. Dopo un errore o un aiuto mantieni gli XP base, ma perdi il bonus.","Five puzzles arrive at 00:00 UTC. Solve all five to keep your streak. Hints and mistakes remove the bonus but you keep base XP.")}</p>
     <p>{t("In Coppa conta solo il primo tentativo ufficiale del giorno. Il tempo parte sul server e continua anche se chiudi la pagina. A parità di punti vince chi ha impiegato meno tempo. Puoi nascondere il risultato pubblico dalle impostazioni.","Only the first ranked Cup attempt each day counts. Server time keeps running if you close the page. Faster time breaks ties. Hide public scores in settings.")}</p>
     <p>{t("Usa uno pseudonimo rispettoso. Sono vietati motori, bot, identità multiple per aggirare i limiti e nomi offensivi. Possiamo bloccare nomi e correggere risultati irregolari. La classifica è ricreativa e non dà diritto a premi in denaro.","Use a respectful nickname. Engines, bots, evading limits with multiple identities and offensive names are prohibited. We may block names and correct unfair scores. Rankings are recreational with no cash prizes.")}</p>
     <p>{t("Il servizio può cambiare o essere interrotto per manutenzione. Tieni una copia dei progressi. Restano validi i diritti inderogabili previsti dalla legge.","The service may change or pause for maintenance. Keep a backup. Your mandatory statutory rights remain unaffected.")}</p>
-    {c?.law&&<p>{t("Legge applicabile","Applicable law")} · {c.law}</p>}
+    {c?.law&&<p>{t("Legge applicabile","Applicable law")} · {c.law==="IT"?t("Si applica la legge italiana, fatti salvi i diritti inderogabili degli utenti.","Italian law applies, without prejudice to users’ mandatory rights."):c.law}</p>}
   </div>;
   if(page==="privacy")return <div className="cf-info">
     <h3>{t("Dati personali e cookie","Personal data and cookies")}</h3>
@@ -43,7 +43,7 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
   return <div className="cf-info">
     <h3>{t("Assistenza","Support")}</h3>
     {contact}
-    {c?.response&&<p>{t("Tempo di risposta previsto","Expected response time")} · {c.response}</p>}
+    {c?.response&&<p>{t("Tempo di risposta previsto","Expected response time")} · {c.response==="48"?t("Entro 48 ore","Within 48 hours"):c.response}</p>}
     <Report language={language} type="bug" context="ChessFive" available={c?.reports}/>
     <details><summary>{t("Come recupero i progressi?","How do I recover progress?")}</summary><p>{t("Su un altro dispositivo accedi con la stessa email se hai attivato il salvataggio online. Come ospite esporta il file JSON dal vecchio browser e importalo nel nuovo. Il file non trasferisce il profilo ufficiale della Coppa.","If you enabled online saves, use the same email on another device. As a guest export a JSON file in your old browser and import it in the new one. The file does not transfer an official Cup identity.")}</p></details>
     <details><summary>{t("Perché non sono in classifica?","Why am I unranked?")}</summary><p>{t("Serve almeno un punto in un tentativo ufficiale completato online. Controlla la visibilità nelle impostazioni. L’allenamento non conta.","Earn at least one point in a ranked round completed online. Check visibility in settings. Practice does not count.")}</p></details>

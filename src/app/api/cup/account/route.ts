@@ -15,7 +15,7 @@ const token=/^[a-f0-9]{64}$/;
 export async function GET(req:NextRequest){
   try{
     const user=await current(req);
-    return answer({enabled:ready(),reminders:ready()&&!!privateKey("CRON_SECRET"),
+    return answer({enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}

@@ -4,7 +4,7 @@ import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progres
 import {labels} from "@/lib/language";
 import {measure} from "@/lib/metrics";
 
-type Identity={enabled:boolean;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
+type Identity={enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
 const ownerKey="cf_owner";
 export function clearLocalSync(){
@@ -135,6 +135,7 @@ export function Account({progress,cloud,compact=false}:{progress:Progress;cloud:
         {confirm&&<button className="action" disabled={busy} onClick={()=>submit("delete")}>{t("Confermo di eliminare account, progressi e Coppa","Permanently delete account, progress and Cup")}</button>}</>}
     </>:user?.enabled&&<>
       <p>{t("Non serve una password. Al primo accesso crei un account e unisci i progressi di questo dispositivo.","No password needed. Your first sign-in creates an account and merges the progress on this device.")}</p>
+      {user.minimum==="18"&&<small>{t("Per usare ChessFive devi avere almeno 18 anni.","You must be at least 18 to use ChessFive.")} <a href="/?view=terms" target="_blank" rel="noopener noreferrer">{t("Termini","Terms")}</a> · <a href="/?view=privacy" target="_blank" rel="noopener noreferrer">{t("Privacy","Privacy")}</a></small>}
       {link&&link[1]==="login"&&<button className="action" disabled={busy} onClick={()=>submit("verify")}>{t("Conferma accesso e unisci","Confirm sign-in and merge")}</button>}
       {!(link&&link[1]==="login"&&!message)&&<form onSubmit={e=>{e.preventDefault();void submit("request");}}>
         <input aria-label="Email" placeholder="Email" autoComplete="email" type="email" maxLength={254} required value={email} onChange={e=>setEmail(e.target.value)}/>

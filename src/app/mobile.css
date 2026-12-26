@@ -379,3 +379,4 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .profile-login {width:100%;max-width:440px;margin:0 auto 18px;min-height:48px}
 .cf-account form button {width:100%}
 .cf-account [role="status"] {font-weight:750;color:#164b64}
+.cf-account small a {color:#006550;text-decoration:underline;font-weight:800;display:inline-flex;align-items:center;min-height:44px}
