@@ -1,117 +1,164 @@
 import { useEffect, useState } from "react";
+import { Check, Copy, LoaderCircle, LogIn, LogOut, Plus, Share2, Trophy, UserPlus, Users } from "lucide-react";
 import { measure } from "@/lib/metrics";
-import { Check, Copy, LoaderCircle, Plus, Trophy, Users } from "lucide-react";
 import type { CupTable } from "@/lib/cup";
 import { labels } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { RATED_CUP_START } from "@/lib/schedule";
 import { Modal } from "./modal";
+import { CupArt } from "./art/cup";
 import { CupRows } from "./cup-standings";
 
-export function FriendGroup({progress, cup}:{progress:Progress; cup:()=>void}) {
-  const t = labels(progress.language);
-  const [invitation] = useState(() => typeof window !== "undefined" ? /^#group=([a-f0-9]{32})$/.exec(location.hash)?.[1] : undefined);
-  const [code,setCode] = useState(invitation ?? "");
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState("");
-  const [dialog,setDialog] = useState<"create"|"leave"|null>(null);
-  const [name,setName] = useState("");
-  const [notice,setNotice] = useState("");
-  const [submitted,setSubmitted] = useState(false);
-  const [copy,setCopy] = useState<"ready"|"done"|"manual">("ready");
-  const [table,setTable] = useState<CupTable>();
-  useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(""),3500);return()=>window.clearTimeout(timer);},[notice]);
-  const current = progress.club;
-  const valid = /^[a-f0-9]{32}$/.test(code);
+type Dialog = "create"|"join"|"invite"|"scores"|"leave";
 
-  async function change(next:string, groupName?:string) {
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/cup", {method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"group",code:next,...(groupName?{name:groupName}:{})}),signal:AbortSignal.timeout(8000)});
-      if (response.status===404) {setError(t("Codice non trovato. Controlla l’invito.","Code not found. Check your invitation."));return;}
-      if (!response.ok) throw Error();
-      const data = await response.json();
-      if (next) measure(groupName?"group_create":"group_join");
-      if (location.hash.startsWith("#group=")) history.replaceState(history.state,"",location.pathname+location.search);
-      saveProgress({...loadProgress(),club:next,clubName:next?data.name??groupName:undefined});
-      setDialog(null);setSubmitted(false);setName("");
-      setNotice(next?groupName?t("Gruppo creato!","Group created!"):t("Sei entrato nel gruppo.","You joined the group."):t("Hai lasciato il gruppo.","You left the group."));
-      setCode("");
+function groupCode(input:string){
+  const value=input.trim();
+  if(/^https?:\/\//i.test(value)){
+    try{
+      const url=new URL(value);
+      if(![location.origin,"https://chessfive.com","https://www.chessfive.com"].includes(url.origin))return "";
+      return /^#group=([a-f0-9]{32})$/i.exec(url.hash)?.[1].toLowerCase()??"";
+    }catch{return "";}
+  }
+  const compact=value.replace(/[\s-]/g,"").toLowerCase();
+  return /^[a-f0-9]{32}$/.test(compact)?compact:"";
+}
+
+export function FriendGroup({progress,cup}:{progress:Progress;cup:()=>void}) {
+  const t=labels(progress.language);
+  const current=progress.club;
+  const [invitation]=useState(()=>typeof window!=="undefined"?/^#group=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase():"");
+  const [code,setCode]=useState(invitation??"");
+  const [dialog,setDialog]=useState<Dialog|null>(invitation?"join":null);
+  const [name,setName]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [copy,setCopy]=useState<"ready"|"done"|"manual"|"link">("ready");
+  const [table,setTable]=useState<CupTable>();
+  const groupName=progress.clubName||table?.groupName||t("Il tuo gruppo","Your group");
+  const titles={
+    create:t("Crea un gruppo","Create a group"), join:t("Entra nel gruppo","Join group"),
+    invite:t("Invita nel gruppo","Invite to group"),scores:t("Classifica settimanale","Weekly rankings"),
+    leave:t("Lasciare il gruppo?","Leave group?"),
+  };
+  useEffect(()=>{
+    if(!notice)return;
+    const timer=window.setTimeout(()=>setNotice(""),3500);
+    return()=>window.clearTimeout(timer);
+  },[notice]);
+
+  function close(){
+    if(location.hash.startsWith("#group="))history.replaceState(history.state,"",location.pathname+location.search);
+    setDialog(null);setCode("");setName("");setError("");setCopy("ready");
+  }
+
+  async function change(next:string,newName?:string){
+    if(busy)return;
+    setBusy(true);setError("");
+    try{
+      const response=await fetch("/api/cup",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"group",code:next,...(newName?{name:newName}:{})}),signal:AbortSignal.timeout(8000)});
+      if(response.status===404){setError(t("Codice non trovato. Controlla l’invito.","Code not found. Check your invitation."));return;}
+      if(response.status===400&&newName){setError(t("Prova un nome diverso.","Try a different group name."));return;}
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(next)measure(newName?"group_create":"group_join");
+      saveProgress({...loadProgress(),club:next,clubName:next?data.name??newName:undefined});
+      close();
       setTable(undefined);
-      setCopy("ready");
-    } catch { setError(t("Connessione non riuscita. Riprova.","Connection failed. Try again.")); }
-    finally { setBusy(false); }
+      setNotice(next?newName?t("Gruppo creato!","Group created!"):t("Sei entrato nel gruppo.","You joined the group."):t("Hai lasciato il gruppo.","You left the group."));
+    }catch{setError(t("Connessione non riuscita. Riprova.","Connection failed. Try again."));}
+    finally{setBusy(false);}
   }
 
-  async function rankings() {
-    if (table) return setTable(undefined);
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/cup",{cache:"no-store",signal:AbortSignal.timeout(7000)});
-      if (!response.ok) throw Error();
-      const scores:CupTable = await response.json();
-      if (!scores.friends) throw Error();
+  async function rankings(){
+    setBusy(true);setError("");setDialog("scores");
+    try{
+      const response=await fetch("/api/cup",{cache:"no-store",signal:AbortSignal.timeout(7000)});
+      if(!response.ok)throw Error();
+      const scores:CupTable=await response.json();
+      if(!scores.friends)throw Error();
       setTable(scores);
-    } catch { setError(t("Connessione non riuscita. Riprova.","Connection failed. Try again.")); }
-    finally { setBusy(false); }
+    }catch{setError(t("Classifica non disponibile.","Rankings unavailable."));}
+    finally{setBusy(false);}
   }
 
-  return <section className="panel club">
+  async function invite(){
+    const url=location.origin+"/?view=friends#group="+current;
+    try{
+      if(navigator.share)await navigator.share({title:"ChessFive",url});
+      else{await navigator.clipboard.writeText(url);setCopy("link");}
+    }catch(e){if((e as Error).name!=="AbortError")setCopy("manual");}
+  }
+  const parsed=groupCode(code);
+  const alreadyJoined=!!current&&parsed===current;
+  return <section className="friend-card club">
     <header>
-      <div><b><Users size={18}/>{t("Coppa Pico","Pico Cup")}</b>
-        <h2>{current?(progress.clubName??table?.groupName??t("Il tuo gruppo","Your group")):t("Gruppo privato","Private group")}</h2></div>
-      <Trophy size={48}/>
+      <div><span className="friend-tag"><Users size={16}/>{t("Coppa Pico","Pico Cup")}</span>
+        <h2>{current?groupName:t("Gruppo privato","Private group")}</h2></div>
+      <CupArt/>
     </header>
-    {current ? <>
-      <p>{t("Invia il codice agli amici per farli entrare. Chiunque lo riceva può unirsi.",
-        "Send the code to your friends. Anyone with the code can join.")}</p>
-      <button className="action cup-link" onClick={async()=>{
-        try { await navigator.clipboard.writeText(current); setCopy("done"); setNotice(t("Codice copiato.","Code copied.")); }
-        catch { setCopy("manual"); }
-      }}>{copy==="done"?<Check/>:<Copy size={19}/>}
-        {copy==="done"?t("Codice copiato","Code copied"):t("Copia codice gruppo","Copy group code")}</button>
-      <button className="action light" onClick={async()=>{const url=location.origin+"/?view=friends#group="+current; try {if(navigator.share) await navigator.share({title:"ChessFive",url});else {await navigator.clipboard.writeText(url);setNotice(t("Link copiato","Link copied"));}}catch(e){if((e as Error).name!=="AbortError")setError(t("Copia il codice qui sotto.","Copy the code below."));}}}>{t("Invita con un link","Invite by link")}</button>
-      <label className="group-code-label">{t("Codice del tuo gruppo","Your group code")}<input readOnly aria-label={t("Codice gruppo","Group code")} value={current} onFocus={e=>e.target.select()}/></label>
-      {copy==="manual" && <p role="status">{t("Seleziona e copia il codice qui sopra.","Select and copy the code above.")}</p>}
-      <button className="group-scores" disabled={busy} aria-expanded={!!table} onClick={rankings}>
-        {busy?<LoaderCircle className="loading-spin" size={18}/>:<Trophy size={18}/>} {t("Classifica settimanale","Weekly rankings")}
-      </button>
-      {table?.friends && <div className="private-scores">
-        {table.friends.rows.length ? <CupRows rows={table.friends.rows} language={progress.language}
-          period="friends" rated={table.date>=RATED_CUP_START}/> :
-          <p>{t("Nessun risultato in Coppa questa settimana.","No Cup scores this week.")}</p>}
-        <button className="action light" onClick={cup}>{t("Vai alla Coppa","Go to Cup")}</button>
+    <div className="friend-body">
+      <p>{current?t("Ogni settimana vince chi totalizza più punti in Coppa.","Earn the most Pico Cup points this week to top your group."):
+        t("Confronta i punti della settimana in Coppa. Puoi entrare con un link o un codice.","Compare weekly Cup scores with friends. Join with a link or code.")}</p>
+      {current?<><div className="group-actions">
+        <button className="action" onClick={rankings}><Trophy/>{t("Classifica","Rankings")}</button>
+        <button className="action light" onClick={()=>setDialog("invite")}><UserPlus/>{t("Invita","Invite")}</button>
+      </div>
+      <button className="group-exit" onClick={()=>setDialog("leave")}><LogOut size={15}/>{t("Esci dal gruppo","Leave group")}</button></>:
+      <div className="group-actions">
+        <button className="action" onClick={()=>setDialog("create")}><Plus/>{t("Crea gruppo","Create group")}</button>
+        <button className="action light" onClick={()=>setDialog("join")}><LogIn/>{t("Entra","Join group")}</button>
       </div>}
-      <button disabled={busy} className="plain-btn" onClick={()=>{setError("");setDialog("leave");}}>{t("Esci dal gruppo","Leave group")}</button>
-    </> : <>
-      <p>{t("Confronta i punti della Coppa con gli amici in una classifica settimanale privata.",
-        "Compare your Pico Cup points with friends in a private weekly leaderboard.")}</p>
-      <button className="action cup-link" disabled={busy} onClick={()=>{setError("");setDialog("create");}}>
-        <Plus size={20}/>{t("Crea un gruppo","Create a group")}</button>
-      <details open={!!invitation}>
-        <summary>{t("Entra con un codice","Join with a code")}</summary>
-        <form onSubmit={e=>{e.preventDefault();setSubmitted(true);if(valid && !busy) void change(code)}}>
-          <input placeholder="0123456789abcdef0123456789abcdef" maxLength={80} autoCapitalize="none" spellCheck={false} aria-label={t("Codice gruppo","Group code")} value={code}
-            onChange={e=>{setCode(e.target.value.replace(/[\s-]/g,"").toLowerCase());setSubmitted(false);setError("");}}/>
-          <p className="group-format">{t("Codice di 32 caratteri esadecimali (0–9, a–f).","32 hexadecimal characters (0–9, a–f).")}</p>
-          {submitted && !valid && <small role="alert">{t("Controlla il codice di 32 caratteri.","Check the 32-character code.")}</small>}
-          <button className="action light" disabled={busy || !code}>{t("Entra nel gruppo","Join group")}</button>
-        </form>
-      </details>
-    </>}
-    {error && !dialog && <p role="alert">{error}</p>}
-    {notice && <div className="notice" role="status">{notice}</div>}
-    {dialog && <Modal title={dialog==="create"?t("Crea un gruppo","Create a group"):t("Lasciare il gruppo?","Leave the group?")} closeLabel={t("Annulla","Cancel")} onClose={()=>{if(!busy)setDialog(null);}}>
-      {dialog==="create" ? <form className="create-group-form" onSubmit={e=>{e.preventDefault();if(!busy && name.trim().length>=2)void change(crypto.randomUUID().replaceAll("-",""),name.trim());}}>
-        <label>{t("Nome del gruppo","Group name")}<input value={name} onChange={e=>setName(e.target.value)} maxLength={40} placeholder={t("Amici di Pico","Pico’s friends")}/></label>
-        <p>{t("Chi ha il codice può entrare. I membri vedono i nomi pubblici e i risultati settimanali della Coppa.","Anyone with the code can join. Members see public names and weekly Cup results.")}</p>
+      {notice&&<div className="group-notice" role="status">{notice}</div>}
+    </div>
+    {dialog&&<Modal title={titles[dialog]} closeLabel={t("Chiudi","Close")} onClose={()=>{if(!busy)close();}}>
+      {dialog==="create"&&<form className="group-form" onSubmit={e=>{
+        e.preventDefault();
+        if(!busy&&name.trim().length>=2)void change(crypto.randomUUID().replaceAll("-",""),name.trim());
+      }}>
+        <label>{t("Nome del gruppo","Group name")}<input value={name} onChange={e=>{setName(e.target.value);setError("");}} maxLength={40} placeholder={t("Amici di Pico","Pico’s friends")}/></label>
+        <p>{t("Chi riceve il tuo invito può entrare e vedere i nomi pubblici e i punti settimanali della Coppa.","Anyone with your invite can join and see public names and weekly Cup points.")}</p>
         <button className="action" disabled={busy||name.trim().length<2}>{busy?t("Creazione…","Creating…"):t("Crea gruppo","Create group")}</button>
-      </form>:<><p>{t("Non vedrai più la classifica privata. I risultati pubblici e gli XP non cambiano. Potrai rientrare con il codice.","You will lose access to private rankings. Public scores and XP stay unchanged. You can rejoin with the code.")}</p><button className="action" disabled={busy} onClick={()=>void change("")}>{busy?t("Uscita…","Leaving…"):t("Conferma uscita","Confirm leave")}</button></>}
-      {error && <p role="alert">{error}</p>}
-      <button className="plain-btn" disabled={busy} onClick={()=>setDialog(null)}>{t("Annulla","Cancel")}</button>
+      </form>}
+      {dialog==="join"&&<form className="group-form" onSubmit={e=>{
+        e.preventDefault();
+        if(alreadyJoined){close();return;}
+        if(!parsed){setError(t("Incolla il link di ChessFive o il codice di 32 caratteri.","Paste a ChessFive invite link or the 32-character code."));return;}
+        void change(parsed);
+      }}>
+        <label>{t("Link o codice del gruppo","Group link or code")}<input placeholder={t("Incolla qui l’invito","Paste your invite here")} maxLength={512} autoCapitalize="none" spellCheck={false} aria-label={t("Codice gruppo","Group code")} value={code}
+          onChange={e=>{setCode(e.target.value);setError("");}}/></label>
+        {alreadyJoined?<p>{t("Fai già parte di questo gruppo.","You’re already in this group.")}</p>:
+          <><p>{t("I membri vedranno il tuo nome pubblico e i tuoi punti in Coppa.","Members will see your public name and Cup points.")}</p>
+          {current&&<p className="switch-warning">{t("Entrando lascerai il gruppo","Joining will replace your membership in")} <strong>{groupName}</strong>.</p>}</>}
+        <button className="action" disabled={busy||!code.trim()}>{busy?t("Accesso…","Joining…"):alreadyJoined?t("Chiudi","Close"):current?t("Cambia gruppo","Switch group"):titles.join}</button>
+      </form>}
+      {dialog==="invite"&&current&&<div className="group-form">
+        <strong>{groupName}</strong>
+        <p>{t("Chiunque riceva il link o il codice può entrare.","Anyone with the link or code can join.")}</p>
+        <button className="action" onClick={invite}>{copy==="link"?<><Check/>{t("Link copiato","Link copied")}</>:<><Share2/>{t("Invita con un link","Invite by link")}</>}</button>
+        <label>{t("Codice gruppo","Group code")}<input readOnly value={current} onFocus={e=>e.target.select()}/></label>
+        <button className="action light" onClick={async()=>{
+          try{await navigator.clipboard.writeText(current);setCopy("done");}catch{setCopy("manual");}
+        }}>{copy==="done"?<><Check/>{t("Codice copiato","Code copied")}</>:<><Copy/>{t("Copia codice","Copy code")}</>}</button>
+        {copy==="manual"&&<p role="status">{t("Seleziona e copia il codice qui sopra.","Select and copy the code above.")}</p>}
+      </div>}
+      {dialog==="scores"&&<div className="group-form">
+        <strong>{groupName}</strong>
+        {busy?<LoaderCircle className="loading-spin" aria-label={t("Caricamento","Loading")}/>:error?
+          <button className="action light" onClick={rankings}>{t("Riprova","Retry")}</button>:
+          table?.friends&&(table.friends.rows.length?<CupRows rows={table.friends.rows} language={progress.language} period="friends" rated={table.date>=RATED_CUP_START}/>:
+          <p>{t("Ancora nessun risultato. Gioca la Coppa per entrare in classifica.","No scores yet. Play the Cup to get on the board.")}</p>)}
+        {!busy&&<button className="action" onClick={cup}>{t("Vai alla Coppa","Go to Cup")}</button>}
+      </div>}
+      {dialog==="leave"&&<div className="group-form">
+        <p>{t("Uscirai da","You’ll leave")} <strong>{groupName}</strong>. {t("I punti e gli XP restano tuoi. Per rientrare ti servirà l’invito.","You keep your scores and XP. You’ll need an invite to rejoin.")}</p>
+        <button className="action group-danger" disabled={busy} onClick={()=>void change("")}>{busy?t("Uscita…","Leaving…"):t("Conferma uscita","Confirm leave")}</button>
+        <button className="plain-btn" disabled={busy} onClick={close}>{t("Annulla","Cancel")}</button>
+      </div>}
+      {error&&<p className="group-error" role="alert">{error}</p>}
     </Modal>}
   </section>;
 }

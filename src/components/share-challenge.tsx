@@ -8,7 +8,7 @@ import { challengeText, inviteCode, type Invite } from "@/lib/challenge";
 import { labels, type Language } from "@/lib/language";
 
 export function ShareChallenge({ invite, language, friends, sheet }: { sheet?:boolean; invite: Invite; language: Language; friends?: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link"|"text"|null>(null);
   const [manual, setManual] = useState("");
   const t = labels(language);
   const art = useRef<HTMLDivElement>(null);
@@ -26,6 +26,8 @@ export function ShareChallenge({ invite, language, friends, sheet }: { sheet?:bo
     finally { setSaving(false); }
   }
   async function send(copy: boolean) {
+    setManual("");
+    setCopied(null);
     const text = copy ? base + inviteCode(invite) : challengeText(invite, language, base,loadProgress().streak);
     if (!copy && navigator.share) {
       try {
@@ -39,25 +41,23 @@ export function ShareChallenge({ invite, language, friends, sheet }: { sheet?:bo
     try {
       await navigator.clipboard.writeText(text);
       measure("share");
-      setCopied(true);
+      setCopied(friends&&copy?"link":"text");
     } catch { setManual(text); }
   }
+  const copyLabel=copied==="link"?t("Link copiato","Link copied"):sheet?t("Copia link","Copy link"):t("Copia invito","Copy challenge");
   const alternatives = <>
     <button className="action light copy-match" onClick={() => send(true)}
-      aria-label={sheet?t("Copia link","Copy link"):t("Copia invito", "Copy challenge")}><Copy size={19}/>{sheet?t("Copia link","Copy link"):friends&&t("Copia invito","Copy challenge")}</button>
+      aria-label={copyLabel}>{copied==="link"?<Check size={19}/>:<Copy size={19}/>}{sheet&&copyLabel}</button>
     <button className="save-match" onClick={download} disabled={saving}>
       <Download size={18}/>{t("Salva la sfida con QR", "Save scorecard with QR")}
     </button>
   </>;
   return <div className={sheet?"challenge-share share-sheet":"challenge-share"}>
     <button className="action light" onClick={() => send(false)}>
-      {copied ? <Check /> : <Share2 />}
-      {copied ? t("Sfida copiata", "Challenge copied") : friends ? t("Condividi la sfida","Share challenge") : t("Condividi risultato", "Share result")}
+      {copied==="text" ? <Check /> : <Share2 />}
+      {copied==="text" ? t("Sfida copiata", "Challenge copied") : friends ? t("Condividi la sfida","Share challenge") : t("Condividi risultato", "Share result")}
     </button>
-    {friends ? <details>
-      <summary>{t("Copia invito o salva QR","Copy challenge or save QR")}</summary>
-      {alternatives}
-    </details> : alternatives}
+    {alternatives}
     <div hidden ref={art} aria-hidden="true">
       <Pico mood="cheer"/>
       <QRCodeSVG value={base + inviteCode(invite)} marginSize={4} level="M" fgColor="#142c4a" />
