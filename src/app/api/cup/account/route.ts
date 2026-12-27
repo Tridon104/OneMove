@@ -1,4 +1,4 @@
-import {billingEnabled,canErase,paymentLink,planState} from "@/server/billing";
+import {offer,canErase,paymentLink,planState} from "@/server/billing";
 import {reserveMail} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {NextRequest, NextResponse} from "next/server";
@@ -20,7 +20,7 @@ export async function GET(req:NextRequest){
     const pending=!user&&challenge&&token.test(challenge)&&!!(await (await cupStore()).db.execute({
       sql:"SELECT 1 FROM login_ticket WHERE challenge=? AND expires>? AND attempts<5",args:[playerId(challenge),Date.now()]
     })).rows.length;
-    const plan=user?await planState((await cupStore()).db,String(user.player)):billingEnabled()?"available":"off";
+    const plan=user?await planState((await cupStore()).db,String(user.player)):await offer();
     return answer({pending,plan,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});

@@ -1,21 +1,9 @@
 import type {Client} from "@libsql/client";
 import {privateKey} from "./private-key";
+import {stripe,premiumPrice,checkSessionItems} from "./stripe";
 
-export function billingEnabled(){
-  return !!privateKey("STRIPE_SECRET_KEY") && /^price_[a-zA-Z0-9]+$/.test(process.env.STRIPE_PRICE_ID??"")
-    && !!process.env.APP_ORIGIN;
-}
-
-async function stripe(path:string, fields?:Record<string,string>, idempotency?:string){
-  const key=privateKey("STRIPE_SECRET_KEY");
-  if(!key)throw Error("Billing unavailable");
-  const response=await fetch("https://api.stripe.com/v1/"+path,{
-    method:fields?"POST":"GET",cache:"no-store",signal:AbortSignal.timeout(6000),
-    headers:{Authorization:"Bearer "+key,...(idempotency?{"Idempotency-Key":idempotency}:{})},
-    body:fields?new URLSearchParams(fields):undefined
-  });
-  if(!response.ok)throw Error("Stripe unavailable");
-  return response.json();
+export async function offer(){
+  return await premiumPrice()?"available":"off";
 }
 
 async function customerFor(db:Client,player:string){
@@ -23,29 +11,38 @@ async function customerFor(db:Client,player:string){
   return result.rows[0]?.customer as string|undefined;
 }
 
-type Plan={status:string;cancel_at_period_end:boolean;cancel_at:number|null;items:{data:{price:{id:string}}[]}};
+type Plan={status:string;cancel_at_period_end:boolean;cancel_at:number|null;
+  metadata?:{chessfive_price?:string};items:{data:{price:{id:string}}[]}};
 async function subscription(customer:string){
-  const {data}:{data:Plan[]}=await stripe("subscriptions?status=all&limit=10&customer="+encodeURIComponent(customer));
-  return data.find(s=>!["canceled","incomplete_expired"].includes(s.status)
-    &&s.items.data.some(item=>item.price.id===process.env.STRIPE_PRICE_ID));
+  const result:{data:Plan[];has_more:boolean}=await stripe("subscriptions?status=all&limit=100&customer="+encodeURIComponent(customer));
+  const live=result.data.filter(s=>!["canceled","incomplete_expired"].includes(s.status));
+  // These customers are created exclusively for ChessFive. Never offer a
+  // second subscription or erase the association when the state is ambiguous.
+  if(result.has_more||live.length>1)throw Error("Check subscriptions");
+  return live[0];
 }
 
-// Stripe is authoritative. Never grant access based on checkout redirect parameters.
+// Existing subscribers keep access and portal management even if the public
+// link is retired. Only the server writes the price marker to Stripe.
 export async function planState(db:Client,player:string){
   const customer=await customerFor(db,player);
-  if(!customer)return billingEnabled()?"available":"off";
-  if(!billingEnabled())return "unknown";
+  if(!customer)return offer();
+  if(!process.env.APP_ORIGIN)return "unknown";
   try{
     const plan=await subscription(customer);
-    if(!plan)return "available";
+    if(!plan)return offer();
+    const id=plan.metadata?.chessfive_price||process.env.STRIPE_PRICE_ID||await premiumPrice();
+    if(!id||!plan.items.data.some(item=>item.price.id===id))return "unknown";
     if(!["active","trialing"].includes(plan.status))return "manage";
     return plan.cancel_at_period_end||plan.cancel_at?"ending":"active";
   }catch{return "unknown";}
 }
 
 async function pending(customer:string){
-  const {data}=await stripe("checkout/sessions?status=open&customer="+encodeURIComponent(customer));
-  return data.find((s:{mode:string})=>s.mode==="subscription");
+  const {data,has_more}=await stripe("checkout/sessions?status=open&limit=100&customer="+encodeURIComponent(customer));
+  const sessions=data.filter((s:{mode:string})=>s.mode==="subscription");
+  if(has_more||sessions.length>1)throw Error("Check open sessions");
+  return sessions[0];
 }
 
 export async function canErase(db:Client,player:string){
@@ -58,27 +55,31 @@ export async function canErase(db:Client,player:string){
 }
 
 export async function paymentLink(db:Client,player:string,email:string,manage:boolean){
-  if(!billingEnabled())throw Error("Billing unavailable");
+  if(!privateKey("STRIPE_SECRET_KEY")||!process.env.APP_ORIGIN)throw Error("Billing unavailable");
   const back=process.env.APP_ORIGIN+"/?view=account";
   let customer=await customerFor(db,player);
+  if(manage&&!customer)throw Error("Customer missing");
+  if(customer&&(manage||await subscription(customer))){
+    return (await stripe("billing_portal/sessions",{customer,return_url:back})).url;
+  }
+  const price=await premiumPrice(true);
+  if(!price)throw Error("Invalid price or payment link");
   if(!customer){
-    if(manage)throw Error("Customer missing");
     const created=await stripe("customers",{email},"chessfive-customer-"+player);
     await db.execute({sql:"INSERT OR IGNORE INTO billing(player,customer) SELECT player,? FROM account WHERE player=?",args:[created.id,player]});
     customer=await customerFor(db,player);
     if(!customer)throw Error("Account missing");
+    if(await subscription(customer))throw Error("Already subscribed");
   }
-  if(manage||await subscription(customer)){
-    return (await stripe("billing_portal/sessions",{customer,return_url:back})).url;
-  }
-  const price=await stripe("prices/"+process.env.STRIPE_PRICE_ID);
-  if(!price.active||price.currency!=="eur"||price.unit_amount!==299||price.recurring?.interval!=="month"
-      ||price.recurring.interval_count!==1||price.recurring.usage_type!=="licensed")throw Error("Invalid price");
   const existing=await pending(customer);
-  if(existing)return existing.url;
+  if(existing){
+    await checkSessionItems(existing.id,price);
+    return existing.url;
+  }
   const session=await stripe("checkout/sessions",{
-    customer,mode:"subscription","line_items[0][price]":price.id,"line_items[0][quantity]":"1",
+    customer,mode:"subscription",currency:"eur","line_items[0][price]":price,"line_items[0][quantity]":"1",
+    "subscription_data[metadata][chessfive_price]":price,
     success_url:back,cancel_url:back,"payment_method_types[0]":"card"
-  },"chessfive-subscribe-"+customer+"-"+Math.floor(Date.now()/1800000));
+  },"chessfive-subscribe-"+customer+"-"+price+"-"+Math.floor(Date.now()/1800000));
   return session.url;
 }

@@ -199,12 +199,12 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
     </div></div>
     {verified&&<p className="account-notice" role="status">{t("Accesso riuscito. I tuoi progressi ti seguono anche su altri dispositivi.","Signed in. Your progress follows you across devices.")}</p>}
     {user.plan&&user.plan!=="off"&&<section className="cf-pass">
-      <strong>{t("ChessFive senza pubblicità","Ad-free ChessFive")}</strong>
+      <strong>ChessFive Premium</strong>
       <p>{user.plan==="active"?t("Attivo · 2,99 € al mese","Active · €2.99 per month"):
         user.plan==="ending"?t("Rinnovo disattivato. Accesso fino alla scadenza.","Renewal cancelled. Access until the end of your term."):
         user.plan==="unknown"?t("Verifica abbonamento in corso. Riprova tra poco.","Checking membership. Try again shortly."):
         user.plan==="manage"?t("Controlla il pagamento su Stripe.","Check your payment on Stripe."):
-        t("2,99 € al mese con rinnovo automatico. Tre premi al giorno senza video. Disdici dal tuo account.","€2.99 per month, automatically renewed. Three daily rewards without videos. Cancel from your account.")}</p>
+        t("2,99 € al mese con rinnovo automatico. Niente banner e tre premi al giorno senza video. Disdici dal tuo account. Venduto da PreventiGO.","€2.99 per month, automatically renewed. No banners and three daily rewards without videos. Cancel from your account. Sold by PreventiGO.")}</p>
       {user.plan!=="unknown"&&<button className="action" disabled={busy||offline} onClick={()=>submit(user.plan==="available"?"checkout":"portal")}>
         {user.plan==="available"?t("Abbonati con Stripe","Subscribe with Stripe"):t("Gestisci abbonamento","Manage subscription")}</button>}
     </section>}
