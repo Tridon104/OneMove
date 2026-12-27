@@ -7,7 +7,9 @@ import { dailyPuzzles, trainingPuzzles, rushPuzzles } from "../src/lib/schedule"
 import { assistedRun, commitStep, finished, startRun } from "../src/lib/session";
 import { defaultProgress, openDailyChest, parseProgress, completeDaily } from "../src/lib/progress";
 import { MISSIONS, claimMission, journalFor } from "../src/lib/missions";
-import { THEMES, TITLES } from "../src/lib/rewards";
+import { portable, mergeProgress } from "../src/lib/sync";
+import { localName } from "../src/lib/language";
+import { LEVEL_BOARDS, THEMES, TITLES } from "../src/lib/rewards";
 
 const date = "2026-12-23";
 const daily = dailyPuzzles(date, 2);
@@ -52,13 +54,17 @@ test("a daily resumes on reload without double XP or lost assistance", () => {
 test("chests require five wins, open once, and only award earned badges", () => {
   const p = defaultProgress();
   assert.deepEqual(openDailyChest(p, date), []);
-  for (let day = 1; day <= 14; day++) {
-    const key = "2026-12-" + String(day).padStart(2, "0");
+  const pool = THEMES.length + TITLES.length - p.unlockedThemes.length - p.unlockedTitles.length;
+  assert.ok(pool >= 84);
+  for (let day = 1; day <= pool; day++) {
+    const key = new Date(Date.UTC(2026, 11, day)).toISOString().slice(0,10);
     completeDaily(p, key, Array(5).fill("first"));
     completeDaily(p, key, Array(5).fill("first"));
     assert.equal(p.perfectDailies, day);
     const rewards = openDailyChest(p, key);
     assert.ok(rewards.length >= 2);
+    assert.equal(rewards.filter(r=>r.kind==="title"||r.kind==="theme").length,1);
+    assert.equal(new Set(p.unlockedThemes).size+new Set(p.unlockedTitles).size,day+2);
     assert.deepEqual(openDailyChest(p, key), []);
     assert.ok(!p.badges.includes("rush-20"));
   }
@@ -66,6 +72,28 @@ test("chests require five wins, open once, and only award earned badges", () => 
   assert.equal(p.unlockedTitles.length, TITLES.length);
   assert.ok(p.badges.includes("collector"));
   assert.ok(p.badges.includes("chest-5"));
+  const extra="2028-01-01";
+  completeDaily(p,extra,Array(5).fill("first"));
+  assert.deepEqual(openDailyChest(p,extra).map(item=>item.kind),["xp","xp"]);
+  p.activeTheme="watermelon";
+  p.activeTitle="Last Second Hero";
+  const restored=mergeProgress(defaultProgress(),portable(p));
+  assert.equal(restored.activeTheme,p.activeTheme);
+  assert.equal(restored.activeTitle,p.activeTitle);
+  assert.equal(restored.unlockedTitles.length,TITLES.length);
+});
+
+test("board palettes and bilingual names stay distinct",()=>{
+  const boards=[...THEMES,...LEVEL_BOARDS];
+  assert.equal(new Set(boards.map(b=>b.id)).size,boards.length);
+  assert.equal(new Set(boards.map(b=>b.light+b.dark)).size,boards.length);
+  for(const board of boards){
+    for(const color of [board.light,board.dark,board.rim])assert.match(color,/^#[0-9a-f]{6}$/i);
+  }
+  for(const lang of ["en","it"] as const){
+    const labels=[...TITLES,...boards.map(b=>b.name)].map(name=>localName(name,lang));
+    assert.equal(new Set(labels).size,labels.length);
+  }
 });
 
 test("a Rush ends after three misses and preserves the best combo immediately", () => {

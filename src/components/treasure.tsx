@@ -45,12 +45,13 @@ type Props = {
   progress: Progress;
   date: string;
   play: () => void;
+  profile: () => void;
   collection: () => void;
   close: () => void;
   cup: () => void;
 };
 
-export function Treasure({ progress, date, play, collection, close, cup, initial }: Props) {
+export function Treasure({ progress, date, play, collection, profile, close, cup, initial }: Props) {
   const [opened,setOpened]=useState(initial);
   const {loot,level}=opened??{loot:[],level:""};
   const record = progress.daily[date];
@@ -70,7 +71,8 @@ export function Treasure({ progress, date, play, collection, close, cup, initial
     if (cosmetic?.kind === "title") draft.activeTitle = cosmetic.title;
     saveProgress(draft);
     playSound("good", draft.muted);
-    collection();
+    if(cosmetic?.kind==="title")profile();
+    else collection();
   }
 
   return <>
@@ -91,7 +93,7 @@ export function Treasure({ progress, date, play, collection, close, cup, initial
           <Reward reward={reward} lang={lang}/><Check/>
         </div>)}
       </div>
-      {cosmetic?<button className="action" onClick={equip}><Check size={20}/>{t("Usa subito", "Equip now")}</button>:<button className="action" onClick={close}>{t("Continua","Continue")}</button>}
+      {cosmetic?<button className="action" onClick={equip}><Check size={20}/>{cosmetic.kind==="title"?t("Mostra sul profilo","Show on profile"):t("Usa subito", "Equip now")}</button>:<button className="action" onClick={close}>{t("Continua","Continue")}</button>}
       <div className="result-actions">
         <button onClick={close}><Icon name="house"/>Home</button>
         <button onClick={cup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>

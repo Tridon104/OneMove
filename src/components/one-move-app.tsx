@@ -634,7 +634,7 @@ export function OneMoveApp() {
         {archiveGame&&<button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button>}
       </>}
       {panel === "chest" && <Treasure progress={progress} date={opened?.date || date} initial={opened}
-        cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} close={() => navigate("home")} />}
+        cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} profile={()=>navigate("awards")} close={() => navigate("home")} />}
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
     {note && !panel && <div role="status" className="notice">{note}</div>}

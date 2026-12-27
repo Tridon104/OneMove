@@ -1,6 +1,6 @@
 import {BoardLab,useTrial} from "./video-rewards";
 import { useState } from "react";
-import { Check, LockKeyhole, Pin, PinOff } from "lucide-react";
+import { Check, LockKeyhole, Pin, PinOff, Crown, Grid2X2, Shirt, ChevronRight } from "lucide-react";
 import { Pico } from "./art/pico";
 import { Profile } from "./home";
 import { Modal } from "./modal";
@@ -27,7 +27,29 @@ export function Swatch({ theme }: { theme: BoardTheme }) {
   );
 }
 
+function TitleGrid({progress,save,lockedInfo,close}:Pick<Props,"progress"|"save">&{
+  lockedInfo?:(title:string)=>void; close?:()=>void;
+}){
+  const owned=progress.unlockedTitles;
+  const titles=TITLES.filter(name=>owned.includes(name)).reverse();
+  if(lockedInfo)titles.push(...TITLES.filter(name=>!owned.includes(name)));
+  return <div className="title-grid">{titles.map(name=>{
+    const locked=!owned.includes(name);
+    const active=progress.activeTitle===name;
+    return <button className="panel title-option" key={name} data-locked={locked} aria-pressed={active}
+      onClick={()=>{
+        if(locked){lockedInfo?.(name);return;}
+        save({activeTitle:name});
+        playSound("select",progress.muted);
+        close?.();
+      }}>
+      <Icon name="crown"/><span>{localName(name,progress.language)}</span>{locked?<LockKeyhole/>:active&&<Check/>}
+    </button>;
+  })}</div>;
+}
+
 function Awards({ progress, save, premium }: Omit<Props, "screen">) {
+  const [choosingTitle,chooseTitle] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const lang = progress.language;
   const t = labels(lang);
@@ -44,7 +66,12 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
     <div className="cabinet">
       <h1>{t("I tuoi traguardi", "Your achievements")}</h1>
       <div className="player-row">
-        <Profile progress={progress} premium={premium}/>
+        <div className="player-card">
+          <Profile progress={progress} premium={premium}/>
+          <button className="title-picker" onClick={()=>chooseTitle(true)}>
+            <Crown size={18}/>{t("Cambia titolo","Change title")}<ChevronRight size={18}/>
+          </button>
+        </div>
         <div className="stats">
           {stats.map(([icon,name,value]) => <div key={icon} data-stat={icon}><Icon name={icon}/><strong>{value.toLocaleString(lang)}</strong><small>{name}</small></div>)}
         </div>
@@ -65,6 +92,10 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
           );
         })}
       </div>
+      {choosingTitle&&<Modal title={t("Titolo del profilo","Profile title")} onClose={()=>chooseTitle(false)} closeLabel={t("Chiudi","Close")}>
+        <TitleGrid progress={progress} save={save} close={()=>chooseTitle(false)}/>
+        {progress.unlockedTitles.length<TITLES.length&&<p className="center">{t("Apri i forzieri giornalieri per trovare altri titoli.","Open daily chests to find more titles.")}</p>}
+      </Modal>}
       {badge && <Modal title={badge.name} onClose={() => setSelected(null)} closeLabel={t("Chiudi","Close")}>
         <div className="big-medal"><Medal id={badge.id}/></div>
         <p className="center">{badge.detail}</p>
@@ -91,6 +122,7 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
   const t = labels(lang);
   const [lockedInfo,setLockedInfo] = useState<{title:string;requirement:string;progressText?:string}|null>(null);
   const trial=useTrial();
+  const [group,select]=useState<"boards"|"titles"|"scarves">("boards");
   if (screen === "awards") return <Awards progress={progress} save={save} premium={premium}/>;
   const months = new Set(Object.keys(progress.daily).map(key=>key.slice(0,7)));
   const trophies = [...months].filter(month=>seasonDays(progress,month)>=5).sort().reverse();
@@ -100,9 +132,23 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
     ["violet",t("Viola","Violet"),progress.bestCombo>=5],
     ["polar",t("Polare","Polar"),trophies.length>0],
   ] as const;
+  const boards=[...THEMES,...LEVEL_BOARDS];
+  const unlocked=boards.filter(b=>progress.unlockedThemes.includes(b.id)).reverse();
+  const lockedBoards=boards.filter(b=>!progress.unlockedThemes.includes(b.id));
+  const groups=[
+    ["boards",t("Scacchiere","Boards"),Grid2X2,unlocked.length,boards.length],
+    ["titles",t("Titoli","Titles"),Crown,progress.unlockedTitles.length,TITLES.length],
+    ["scarves",t("Sciarpe","Scarves"),Shirt,scarves.filter(([, ,owned])=>owned).length,scarves.length],
+  ] as const;
   return <div className="cabinet">
     <h1>{t("La tua collezione", "Your collection")}</h1>
-    <p>{t("I forzieri sbloccano nuovi colori e titoli. Tocca quelli che hai trovato per usarli.", "Chests unlock new colours and titles. Tap an unlocked item to equip it.")}</p>
+    <div className="collection-groups">
+      {groups.map(([id,label,GroupIcon,count,total])=>
+        <button key={id} className="panel" data-group={id} aria-pressed={group===id} onClick={()=>select(id)}>
+          <GroupIcon size={23}/><b>{label}</b><small>{count} / {total}</small>
+        </button>)}
+    </div>
+    {group==="scarves"&&<>
     <h2>{t("Le sciarpe di Pico","Pico’s scarves")}</h2>
     <div className="scarves">{scarves.map(([id,name,open],i)=>
       <button className="panel" key={id} data-scarf={id} data-locked={!open} aria-pressed={(progress.scarf??"red")===id}
@@ -112,24 +158,26 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
       </button>)}</div>
     <p>{t("Trofeo mensile · Completa 5 sfide giornaliere","Monthly trophy · Finish 5 Daily Fives")} · {Math.min(seasonDays(progress,date),5)}/5</p>
     {trophies.length>0 && <div className="prize"><Icon name="trophy"/>{trophies.join(" · ")}</div>}
-    <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length + LEVEL_BOARDS.length}</small></h2>
+    </>}
+    {group==="boards"&&<>
     <BoardLab/>
-    <div className="theme-grid">{[...THEMES, ...LEVEL_BOARDS].map(theme => {
+    <p>{t("Scegli una scacchiera. Trovi nuovi colori nei forzieri e salendo di livello.","Choose a board. Unlock new colours in chests and as you level up.")}</p>
+    <div className="theme-grid">{[...unlocked,...lockedBoards].map(theme => {
       const locked = !progress.unlockedThemes.includes(theme.id);
       return <button key={theme.id} data-locked={locked} aria-pressed={!trial&&theme.id === progress.activeTheme}
         className="panel board-option" onClick={() => { if(locked){setLockedInfo({title:localName(theme.name,lang),progressText:LEVEL_BOARDS.includes(theme)?Math.min(progress.xp,RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp)+"/"+RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Forzieri aperti: ","Chests opened: ")+progress.chestsOpened,requirement:LEVEL_BOARDS.includes(theme)?RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Apri i forzieri giornalieri per trovare questa scacchiera.","Open daily chests to find this board.")});return;} save({activeTheme: theme.id,videos:progress.videos?{...progress.videos,equipped:undefined,updated:Date.now()}:undefined}); playSound("select",progress.muted); }}>
         <Swatch theme={theme}/>
-        <span>{localName(theme.name,lang)}{locked && LEVEL_BOARDS.includes(theme) && " · " + RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp + " XP"} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}</span>
+        <span>{localName(theme.name,lang)}{locked && LEVEL_BOARDS.includes(theme) && " · " + RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp + " XP"} {locked ? <LockKeyhole /> : !trial && theme.id === progress.activeTheme && <Check/>}</span>
       </button>;
     })}</div>
-    <h2>{t("Titoli", "Titles")} <small>{progress.unlockedTitles.length} / {TITLES.length}</small></h2>
-    <div className="title-grid">{TITLES.map(name => {
-      const locked = !progress.unlockedTitles.includes(name);
-      return <button className="panel title-option" data-locked={locked} key={name} aria-pressed={progress.activeTitle === name}
-        onClick={() => { if(locked){setLockedInfo({title:localName(name,lang),progressText:t("Forzieri aperti: ","Chests opened: ")+progress.chestsOpened,requirement:t("Apri i forzieri giornalieri per trovare questo titolo.","Open daily chests to find this title.")});return;} save({ activeTitle:name }); playSound("select",progress.muted); }}>
-        {localName(name,lang)} {locked ? <LockKeyhole /> : name === progress.activeTitle && <Check/>}
-      </button>;
-    })}</div>
+    </>}
+    {group==="titles"&&<>
+      <p>{t("Tocca un titolo per mostrarlo sul profilo. Ne trovi altri nei forzieri giornalieri.","Tap a title to show it on your profile. Find more in daily chests.")}</p>
+      <TitleGrid progress={progress} save={save} lockedInfo={name=>setLockedInfo({
+        title:localName(name,lang),progressText:t("Forzieri aperti · ","Chests opened · ")+progress.chestsOpened,
+        requirement:t("Apri i forzieri giornalieri per trovare questo titolo.","Open daily chests to find this title.")
+      })}/>
+    </>}
     {lockedInfo && <Modal title={lockedInfo.title} closeLabel={t("Chiudi","Close")} onClose={()=>setLockedInfo(null)}><p><LockKeyhole size={18}/> {t("Come sbloccare","How to unlock")}</p><p>{lockedInfo.requirement}</p>{lockedInfo.progressText&&<p><strong>{lockedInfo.progressText}</strong></p>}<button className="action" onClick={()=>setLockedInfo(null)}>{t("Ho capito","Got it")}</button></Modal>}
   </div>;
 }

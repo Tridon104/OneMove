@@ -145,3 +145,27 @@
 .cabinet [data-locked="true"] svg.lucide-lock-keyhole { color:#526b82; }
 .new-badges .medal { animation:badge-pop .36s ease-out; }
 @keyframes badge-pop { from{transform:scale(.7)} 65%{transform:scale(1.12)} to{transform:scale(1)} }
+
+.player-card { min-width:0; display:grid; gap:10px; align-content:start; }
+.title-picker { display:flex; align-items:center; justify-content:center; gap:8px; padding:9px; min-height:46px;
+  color:#644419; background:#fff4d9; border:1px solid #f3d9a1; font-weight:900; border-radius:15px; }
+.rank-pass .level > div { min-width:0; overflow-wrap:anywhere; }
+.collection-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.collection-groups .panel { display:grid; gap:4px; place-items:center; padding:12px 2px; min-width:0; font-size:16px; }
+.collection-groups small { font-size:13px; font-weight:850; font-variant-numeric:tabular-nums; }
+.collection-groups [data-group=boards] svg { color:#087a6b; }
+.collection-groups [data-group=titles] svg { color:#a2610b; fill:#ffdc75; }
+.collection-groups [data-group=scarves] svg { color:#6b55b9; fill:#d8d1ff; }
+.title-option .art-icon { width:32px; flex:none; }
+.title-option[data-locked=true] .art-icon { filter:grayscale(1); opacity:.55; }
+.title-option span { flex:1; overflow-wrap:anywhere; }
+.title-option svg,.board-option span svg { flex:none; width:19px; }
+.title-option[aria-pressed=true] { border-color:#00bc95; color:#006451; background:#eefffa; }
+.board-option span { gap:3px; text-align:left; overflow-wrap:anywhere; }
+.modal .title-grid { grid-template-columns:1fr; gap:10px; }
+.modal .title-grid .title-option { padding:10px 14px; min-height:52px; gap:10px; }
+@media(max-width:440px) {
+  .collection-groups { gap:6px; }
+  .collection-groups .panel { font-size:clamp(13px,3.8vw,16px); border-radius:16px; }
+  .title-option .art-icon { width:26px; }
+}
