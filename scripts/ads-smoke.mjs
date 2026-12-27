@@ -189,6 +189,16 @@ try {
       });
       await page.goto(origin+"/?view=cup");
       await placement("cup",display);
+      const cupBanner=page.locator('.cup-ranking-column > [data-slot="cup"]');
+      const [lobby,ad,rankings]=await Promise.all([
+        page.locator(".cup-lobby").boundingBox(),cupBanner.boundingBox(),
+        page.locator(".standings").boundingBox()
+      ]);
+      assert.ok(ad.y+ad.height<=rankings.y+1,"Cup banner must precede rankings");
+      if(width<=940){
+        assert.ok(lobby.y+lobby.height<=ad.y+1,"Cup banner must follow the game panel");
+        assert.ok(Math.abs(ad.x+ad.width/2-width/2)<=1,"Cup banner must be centred");
+      }
       await page.evaluate(()=>{
         const k="one-move-progress-v1",p=JSON.parse(localStorage[k]);
         const date=new Date().toISOString().slice(0,10);

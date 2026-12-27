@@ -100,6 +100,7 @@
 }
 @media(max-width:940px) {
   .cup-page { grid-template-columns:minmax(0,1fr); }
+  .cup-ranking-column > .cf-display[data-slot="cup"] { margin-top:0; }
   .cup-ticket { min-height:175px; padding-block:24px; }
   .cup-ticket .cup-art { max-width:187px; }
   .top nav { padding-inline:3vw; }

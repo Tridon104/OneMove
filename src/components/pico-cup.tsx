@@ -324,8 +324,8 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
           </section>}
       </div>
       <div className="cup-ranking-column">
-        <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
         {table&&<Sponsor slot="cup" paused={naming||starting}/>}
+        <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
       </div>
     </main>{footer}{bottomNav}
   </>;
