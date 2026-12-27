@@ -21,7 +21,7 @@ function choice(){
 }
 // Keep the publisher snippet in the top-level document. "iframe" is the
 // vendor's creative format. Never put the publisher tag itself inside a frame.
-function insertDisplayTag(host:HTMLDivElement){
+function insertDisplayTag(host:HTMLDivElement,onError:()=>void){
   const options=document.createElement("script");
   options.textContent=`atOptions = {
     'key' : 'e43718937e843a57e97114243b612e06',
@@ -32,43 +32,59 @@ function insertDisplayTag(host:HTMLDivElement){
   };`;
   const loader=document.createElement("script");
   loader.setAttribute("data-cfasync","false");
+  loader.onerror=onError;
   loader.src="https://bauval.org/22/e43718937e843a57e97114243b612e06";
   host.append(options,loader);
 }
 
-let served=false;
-function Banner({title}:{title:string}){
+// A page-level flag is only for withdrawal. A banner belongs to one Home
+// visit, not to the lifetime of the app (there is no reload between screens).
+let scriptStarted=false;
+function rememberScript(){
+  if(scriptStarted)return;
+  scriptStarted=true;
+  window.addEventListener("storage",event=>{
+    if((!event.key||event.key===key)&&!choice())location.reload();
+  });
+}
+
+function Banner({title,paused}:{title:string;paused:boolean}){
   const node=useRef<HTMLDivElement>(null);
-  const [alreadyServed]=useState(()=>served);
+  const started=useRef(false);
+  const [failed,fail]=useState(false);
   useEffect(()=>{
     const target=node.current;
-    if(!target||served||window.top!==window||!window.IntersectionObserver)return;
+    if(!target||paused||started.current||window.top!==window||!window.IntersectionObserver)return;
     const load=()=>{
-      if(served||!target.isConnected||document.hidden||location.hash||!choice())return;
+      if(started.current||!target.isConnected||target.closest("[inert]")||
+        document.hidden||!navigator.onLine||location.hash||!choice())return;
       const rect=target.getBoundingClientRect();
       if(rect.width!==320||rect.left<0||rect.right>document.documentElement.clientWidth||
         rect.bottom<=0||rect.top>=window.innerHeight)return;
-      served=true;
-      // The script outlives this component. Honour withdrawal in other tabs too.
-      window.addEventListener("storage",event=>{
-        if((!event.key||event.key===key)&&!choice())location.reload();
-      });
+      started.current=true;
+      rememberScript();
       observer.disconnect();
-      insertDisplayTag(target);
+      insertDisplayTag(target,()=>fail(true));
     };
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(entry=>entry.isIntersecting))load();
     });
     observer.observe(target);
     document.addEventListener("visibilitychange",load);
+    window.addEventListener("online",load);
+    window.addEventListener("resize",load);
     return ()=>{
       document.removeEventListener("visibilitychange",load);
+      window.removeEventListener("online",load);
+      window.removeEventListener("resize",load);
       observer.disconnect();
-      target.replaceChildren();
+      // React removes the whole slot on navigation. Keep an existing creative
+      // intact across dialogs and temporary connection failures.
     };
-  },[]);
-  if(alreadyServed)return null;
-  return <section className="cf-sponsor cf-display" aria-label={title}>
+  },[paused]);
+  if(failed)return null;
+  return <section className="cf-sponsor cf-display" aria-label={title} inert={paused}
+      style={{visibility:paused?"hidden":"visible"}}>
     <small>{title}</small>
     <div className="cf-display-slot" ref={node}/>
   </section>;
@@ -81,11 +97,11 @@ export function saveDisplayChoice(ok:boolean){
     localStorage.setItem(key,JSON.stringify({ok,time:Date.now()}));
     window.dispatchEvent(new Event(key));
     // Removing a script element cannot undo code that has already run.
-    if(!ok&&served)location.reload();
+    if(!ok&&scriptStarted)location.reload();
     return true;
   }catch{return false;}
 }
-export function Adsterra({language}:{language:Language}){
+export function Adsterra({language,paused}:{language:Language;paused:boolean}){
   const t=labels(language);
-  return useDisplayChoice()===true?<Banner title={t("Pubblicità","Advertisement")}/>:null;
+  return useDisplayChoice()===true?<Banner paused={paused} title={t("Pubblicità","Advertisement")}/>:null;
 }

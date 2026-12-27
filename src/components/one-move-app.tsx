@@ -197,7 +197,8 @@ export function OneMoveApp() {
   const install=useInstallPrompt();
   const cloud=useCloud();
   const adFree=cloud.user?.plan==="active"||cloud.user?.plan==="ending";
-  const canAdvertise=!!cloud.user?.plan&&!cloud.offline&&!cloud.mismatch&&["off","available","manage"].includes(cloud.user.plan);
+  const freePlan=!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
+  const canAdvertise=freePlan&&!cloud.offline&&!cloud.mismatch;
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
@@ -486,7 +487,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home showSponsor={canAdvertise&&!panel&&!invite&&!location.hash} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home showSponsor={freePlan&&!cloud.mismatch&&!invite&&!location.hash} pauseSponsor={!!panel||cloud.offline} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}

@@ -16,11 +16,11 @@ function GoogleConsent(){
   return consentScript?<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>:null;
 }
 
-export function Sponsor({language}:{language:Language}){
+export function Sponsor({language,paused}:{language:Language;paused:boolean}){
   return <>
-    <GoogleConsent/>
-    {adsterraEnabled&&<Adsterra language={language}/>}
-    {placement&&<HomeAd language={language}/>}
+    {!paused&&<GoogleConsent/>}
+    {adsterraEnabled&&<Adsterra language={language} paused={paused}/>}
+    {placement&&!paused&&<HomeAd language={language}/>}
   </>;
 }
 

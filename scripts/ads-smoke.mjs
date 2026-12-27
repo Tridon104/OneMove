@@ -30,13 +30,15 @@ try {
       if(new URL(url).origin===origin)return route.continue();
       network.push(url);
       if(url===display)return route.fulfill({contentType:"application/javascript",body:`
+        (()=>{
         const script=document.currentScript;
         if(top!==window||script.dataset.cfasync!=="false"||atOptions.format!=="iframe"||
           atOptions.key!=="e43718937e843a57e97114243b612e06")throw Error("Invalid placement");
         const creative=document.createElement("div");
         creative.dataset.creative="mock";
         creative.style.cssText="width:"+atOptions.width+"px;height:"+atOptions.height+"px";
-        script.after(creative);`});
+        script.after(creative);
+        })();`});
       if(url!==cmp&&url!==ads)return route.abort();
       return route.fulfill({contentType:"application/javascript",headers:{"Access-Control-Allow-Origin":"*"},
         body:url===cmp?mockConsent:"window.adsbygoogle=[];"});
@@ -50,7 +52,7 @@ try {
     await page.evaluate(()=>{
       const k="one-move-progress-v1",data=JSON.parse(localStorage[k]||"{}");
       const date=new Date().toISOString().slice(0,10);
-      data.daily={[date]:{marks:Array(5).fill("first"),course:3,completed:true,xp:150,chestOpened:true}};
+      data.daily={[date]:{marks:Array(5).fill("first"),course:3,completed:true,xp:150,chestOpened:false}};
       data.streak=1;data.lastDailyDate=date;localStorage[k]=JSON.stringify(data);
     });
     await page.reload();
@@ -106,20 +108,50 @@ try {
       const rect=await creative.boundingBox();
       assert.ok(rect.width===320&&rect.height===50&&rect.x>=-1&&rect.x+320<=width+1,JSON.stringify(rect));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      await page.locator(".archive").click();
+      const original=await creative.elementHandle();
+      for(const button of [".daily-chest",".archive",".top .icon-btn"]){
+        await page.locator(button).click();
+        await page.locator(".modal-x").waitFor();
+        await slot.waitFor({state:"hidden"});
+        assert.equal(await original.evaluate(node=>node.isConnected),true);
+        await page.locator(".modal-x").click();
+        await slot.scrollIntoViewIfNeeded();
+        await creative.waitFor();
+        assert.equal(await original.evaluate(node=>node.isConnected),true);
+      }
+      // A failed background sync pauses the existing banner. Recovery must
+      // not require a reload or count a second impression.
+      const accountUrl=origin+"/api/cup/account";
+      const failCheck=route=>route.fulfill({status:503,body:"Unavailable"});
+      const refresh=async()=>{
+        const response=page.waitForResponse(r=>r.url()===accountUrl&&r.request().method()==="GET");
+        await page.evaluate(()=>window.dispatchEvent(new Event("cf-refresh")));
+        await response;
+      };
+      await page.route(accountUrl,failCheck);
+      await refresh();
+      await slot.waitFor({state:"hidden"});
+      await page.unroute(accountUrl,failCheck);
+      await refresh();
+      await creative.waitFor();
+      assert.equal(await original.evaluate(node=>node.isConnected),true);
+      assert.deepEqual(network,[display]);
+      // Leaving Home removes the slot. A new Home visit can show it again.
+      await page.locator("nav:visible button").last().click();
       await slot.waitFor({state:"detached"});
-      await page.locator(".modal-x").click();
-      await page.locator(".archive").scrollIntoViewIfNeeded();
-      assert.equal(await slot.count(),0);
+      await page.locator(".top .identity").click();
+      await slot.scrollIntoViewIfNeeded();
+      await creative.waitFor();
+      assert.deepEqual(network,[display,display]);
       await page.goto(origin+"/?view=privacy");
       await page.locator("details:has(.ad-setting) summary").click();
       await preference.click();
       assert.deepEqual(await saved(),[width!==360,false]);
       await page.goto(origin);
       await page.locator(".archive").scrollIntoViewIfNeeded();
-      assert.deepEqual(network,[display]);
+      assert.deepEqual(network,[display,display]);
       assert.deepEqual(errors,[]);
-      console.log("Direct placement, plan, consent, single load, revocation passed",width);
+      console.log("Plan, consent, chest, dialogs, offline recovery, navigation and revocation passed",width);
       await context.close();
       continue;
     }
