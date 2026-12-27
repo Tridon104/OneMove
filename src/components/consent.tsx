@@ -59,7 +59,7 @@ export function Consent({language,settings=false,landing=false}:{language:Langua
   return <section className="cf-choice" aria-label={heading}>
     <strong>{heading}</strong>
     <p>{t("Con il tuo consenso contiamo partite, provenienza dalle campagne e ritorni.","With your permission we count plays, campaign sources and return visits.")}
-      {adsterraEnabled&&t(" Per mostrare e misurare i banner dopo la sfida, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure banners after play, the Adsterra script can access local browser data and use cookies and your IP address.")}
+      {adsterraEnabled&&t(" Per mostrare e misurare i banner fuori dalle partite, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure banners outside gameplay, the Adsterra script can access local browser data and use cookies and your IP address.")}
       {metaEnabled&&" "+disclosure}</p>
     <p>{t("Puoi giocare anche se rifiuti e cambiare scelta nelle Impostazioni.","You can play if you decline and change your choices in Settings.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
     {draft&&<fieldset>

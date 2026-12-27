@@ -20,16 +20,20 @@ function choice(){
   return null;
 }
 const units={
-  archive:{key:"e43718937e843a57e97114243b612e06",width:320,height:50},
-  progress:{key:"2bf3431e99af1eead567a65018e74044",width:300,height:250}
+  strip:{key:"e43718937e843a57e97114243b612e06",width:320,height:50},
+  rectangle:{key:"2bf3431e99af1eead567a65018e74044",width:300,height:250}
 };
-type Slot=keyof typeof units;
+const formats={
+  home:"strip",daily:"strip",lesson:"strip",cup:"strip",
+  archive:"rectangle",rush:"rectangle",learn:"rectangle"
+} as const;
+export type Slot=keyof typeof formats;
 
 // Both publisher scripts read the same global atOptions. Run one loader at
-// a time even when both placements come into view on the same desktop frame.
+// a time when changing views while a previous tag is still loading.
 // The vendor creates the creative iframe. The tag itself runs in the document.
 let queue=Promise.resolve();
-function insertDisplayTag(host:HTMLDivElement,unit:typeof units[Slot]){
+function insertDisplayTag(host:HTMLDivElement,unit:typeof units[keyof typeof units]){
   return new Promise<void>((resolve,reject)=>{
     const options=document.createElement("script");
     options.textContent="atOptions = "+JSON.stringify({...unit,format:"iframe",params:{}})+";";
@@ -42,7 +46,7 @@ function insertDisplayTag(host:HTMLDivElement,unit:typeof units[Slot]){
   });
 }
 
-// A page-level flag is only for withdrawal. A banner belongs to one Home
+// A page-level flag is only for withdrawal. A banner belongs to one view
 // visit, not to the lifetime of the app (there is no reload between screens).
 let scriptStarted=false;
 function rememberScript(){
@@ -54,7 +58,7 @@ function rememberScript(){
 }
 
 function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
-  const unit=units[slot];
+  const unit=units[formats[slot]];
   const node=useRef<HTMLDivElement>(null);
   const started=useRef(false);
   const [failed,fail]=useState(false);
@@ -66,7 +70,7 @@ function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
       if(!observing||started.current||!target.isConnected||target.closest("[inert]")||
         document.hidden||!navigator.onLine||location.hash||!choice())return false;
       const rect=target.getBoundingClientRect();
-      return rect.width===unit.width&&rect.left>=0&&rect.right<=document.documentElement.clientWidth&&
+      return rect.width===unit.width&&rect.left>=-0.5&&rect.right<=document.documentElement.clientWidth+0.5&&
         rect.bottom>0&&rect.top<window.innerHeight;
     };
     const load=()=>{
@@ -99,12 +103,12 @@ function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
     };
   },[paused,unit]);
   if(failed)return null;
-  return <section className="cf-sponsor cf-display" data-slot={slot} aria-label={title} inert={paused}
+  return <div role="region" className="cf-sponsor cf-display" data-slot={slot} data-format={formats[slot]} aria-label={title} inert={paused}
       style={{visibility:paused?"hidden":"visible"}}>
     <small>{title}</small>
     <div className="cf-display-slot" ref={node} style={{width:unit.width,minHeight:unit.height,
       marginInline:"calc(50% - "+unit.width/2+"px)"}}/>
-  </section>;
+  </div>;
 }
 export function useDisplayChoice(){
   return useSyncExternalStore(subscribe,choice,()=>null);

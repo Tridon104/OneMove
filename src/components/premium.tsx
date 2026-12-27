@@ -105,7 +105,7 @@ export function Premium({cloud,progress,date,account,collection}:Props){
     <div className="premium-body">
       <ul className="premium-perks">
         <li><div className="perk-icon perk-ads"><MonitorOff strokeWidth={2.6} aria-hidden="true"/></div>
-          <div><h2>{t("Zero banner","No banners")}</h2><p>{t("La Home resta libera anche dopo la sfida.","Keep your Home screen clear after each challenge.")}</p></div></li>
+          <div><h2>{t("Zero banner","No banners")}</h2><p>{t("Gioca, impara e consulta le classifiche senza pubblicità.","Play, learn and check rankings without ads.")}</p></div></li>
         <li><div className="perk-icon perk-loot"><Chest/></div>
           <div><h2><button type="button" className="premium-details" aria-haspopup="dialog" aria-label={t("3 bonus al giorno. Scopri i 7 premi","3 daily bonuses. Explore all 7 rewards")} onClick={()=>setGuide(true)}>
             {t("3 bonus al giorno","3 daily bonuses")}<ChevronRight size={18} strokeWidth={3} aria-hidden="true"/>

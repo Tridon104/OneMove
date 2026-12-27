@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, ChevronRight, Lightbulb, Brain, RotateCcw } from "
 import { labels } from "@/lib/language";
 import { loadProgress, saveProgress, type Progress } from "@/lib/progress";
 import { ChessBoard } from "./chess-board";
+import {Sponsor} from "./sponsor";
 import { Modal } from "./modal";
 
 import { course, steps, type Study } from "@/lib/course";
@@ -142,6 +143,7 @@ function StudyBoard({lesson,progress,complete,next,nextLabel,review}:{
         </div>
       </details>
       {lesson.source && <a href={lesson.source} target="_blank" rel="noreferrer">{t("Approfondisci","Further reading")} ↗</a>}
+      {choice===correct&&<Sponsor slot="lesson"/>}
     </section>
   </div>;
   const due=progress.lessonReviews?.[lesson.id]?.due;

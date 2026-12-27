@@ -1,5 +1,5 @@
 // Only public shell resources are eligible. Never cache Cup requests or RSC data.
-const CACHE = "one-move-shell-chessfive-1.3.37";
+const CACHE = "one-move-shell-chessfive-1.3.38";
 function asset(url) {
   return url.origin === self.location.origin && url.pathname.startsWith("/_next/static/");
 }

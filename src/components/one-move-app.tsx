@@ -6,6 +6,7 @@ import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
+import {Sponsor,SponsorContext} from "./sponsor";
 import {saveDisplayChoice} from "./adsterra";
 import {adsterraEnabled} from "@/lib/advertising";
 import { MessageCircle, BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
@@ -482,14 +483,19 @@ export function OneMoveApp() {
     share: t("Condividi risultato","Share result"),
     result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
-  return <Rewards progress={progress} pass={adFree} ads={canAdvertise&&screen!=="cup"&&!invite&&!location.hash}>
+  const surface=panel==="archive"||panel==="chapters"?panel:
+    panel==="result"?(archiveGame?null:result?.mode==="rush"?"rush":result?.mode==="daily"?"daily":null):
+    screen==="home"||screen==="cup"?screen:null;
+  const sponsor=surface&&freePlan&&!cloud.mismatch&&!invite&&!location.hash?
+    {surface,language,paused:cloud.offline||!!panel&&(surface==="home"||surface==="cup")} as const:null;
+  return <SponsorContext.Provider value={sponsor}><Rewards progress={progress} pass={adFree} ads={canAdvertise&&screen!=="cup"&&!invite&&!location.hash}>
     {screen === "cup" ? <PicoCup saveOffer={saveOffer} key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home premiumLink={premiumLink} showSponsor={freePlan&&!cloud.mismatch&&!invite&&!location.hash} pauseSponsor={!!panel||cloud.offline} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
@@ -631,6 +637,8 @@ export function OneMoveApp() {
           {archiveGame||result.mode==="training"&&result.puzzles.length===1&&!review ? null : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
+        {result.mode==="daily"&&record?.completed&&result.date===date&&<Sponsor slot="daily"/>}
+        {result.mode==="rush"&&<Sponsor slot="rush"/>}
         {archiveGame&&<button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button>}
       </>}
       {panel === "chest" && <Treasure progress={progress} date={opened?.date || date} initial={opened}
@@ -638,5 +646,5 @@ export function OneMoveApp() {
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
     {note && !panel && <div role="status" className="notice">{note}</div>}
-  </Rewards>;
+  </Rewards></SponsorContext.Provider>;
 }

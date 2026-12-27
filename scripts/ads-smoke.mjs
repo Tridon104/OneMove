@@ -102,37 +102,40 @@ try {
       const idle=width===360||width===1280;
       if(idle)await page.clock.install();
       await page.goto(origin);
-      const slot=page.locator('.activities [data-slot="archive"] .cf-display-slot');
-      const lower=page.locator('aside [data-slot="progress"] .cf-display-slot');
-      const large=lower.locator('[data-creative="mock"]');
-      await slot.scrollIntoViewIfNeeded();
-      const creative=slot.locator('[data-creative="mock"]');
-      await creative.waitFor();
+      const placement=async(name,tag)=>{
+        const slot=page.locator('[data-slot="'+name+'"] .cf-display-slot');
+        await slot.scrollIntoViewIfNeeded();
+        const creative=slot.locator('[data-creative="mock"]');
+        await creative.waitFor();
+        assert.equal(await page.locator(".cf-display").count(),1);
+        assert.equal(await page.locator(".cf-display script[src]").count(),1);
+        assert.equal(await slot.locator("script[src]").getAttribute("src"),tag);
+        const rect=await creative.boundingBox();
+        const [w,h]=tag===display?[320,50]:[300,250];
+        assert.ok(rect.width===w&&rect.height===h&&rect.x>=-1&&rect.x+w<=width+1,name+JSON.stringify(rect));
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+        assert.equal(await slot.evaluate(node=>{
+          for(let e=node.parentElement;e;e=e.parentElement){
+            if(getComputedStyle(e).overflowX==="visible")continue;
+            const r=e.getBoundingClientRect(),box=node.getBoundingClientRect();
+            if(box.left<r.left-1||box.right>r.right+1)return e.className;
+          }
+          return "";
+        }),"",name+" clipped");
+        return {slot,creative};
+      };
+      const {slot,creative}=await placement("home",display);
       assert.equal(await slot.locator("iframe").count(),0);
-      assert.equal(await slot.locator("script[src]").count(),1);
-      const rect=await creative.boundingBox();
-      assert.ok(rect.width===320&&rect.height===50&&rect.x>=-1&&rect.x+320<=width+1,JSON.stringify(rect));
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      await lower.scrollIntoViewIfNeeded();
-      await large.waitFor();
-      const bounds=await large.boundingBox();
-      assert.ok(bounds.width===300&&bounds.height===250&&bounds.x>=-1&&bounds.x+300<=width+1,JSON.stringify(bounds));
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      assert.equal(await lower.locator("script[src]").getAttribute("src"),rectangle);
-      assert.equal(await slot.locator("script[src]").getAttribute("src"),display);
       const original=await creative.elementHandle();
-      const second=await large.elementHandle();
-      for(const button of [".daily-chest",".archive",".top .icon-btn"]){
+      for(const button of [".daily-chest",".top .icon-btn"]){
         await page.locator(button).click();
         await page.locator(".modal-x").waitFor();
         await slot.waitFor({state:"hidden"});
         assert.equal(await original.evaluate(node=>node.isConnected),true);
-        assert.equal(await second.evaluate(node=>node.isConnected),true);
         await page.locator(".modal-x").click();
         await slot.scrollIntoViewIfNeeded();
         await creative.waitFor();
         assert.equal(await original.evaluate(node=>node.isConnected),true);
-        assert.equal(await second.evaluate(node=>node.isConnected),true);
       }
       // A failed background sync pauses the existing banner. Recovery must
       // not require a reload or count a second impression.
@@ -155,26 +158,69 @@ try {
       }else await refresh();
       await creative.waitFor();
       assert.equal(await original.evaluate(node=>node.isConnected),true);
-      assert.equal(await second.evaluate(node=>node.isConnected),true);
-      assert.deepEqual([...network].sort(),[display,rectangle].sort());
-      // Leaving Home removes the slot. A new Home visit can show it again.
+      assert.deepEqual(network,[display]);
       await page.locator("nav:visible button").last().click();
       await slot.waitFor({state:"detached"});
       await page.locator(".top .identity").click();
-      await slot.scrollIntoViewIfNeeded();
-      await creative.waitFor();
-      await lower.scrollIntoViewIfNeeded();
-      await large.waitFor();
-      assert.deepEqual([...network].sort(),[display,display,rectangle,rectangle].sort());
+      await placement("home",display);
+      assert.deepEqual(network,[display,display]);
+      await page.locator(".archive").click();
+      await placement("archive",rectangle);
+      assert.equal(await page.locator(".archive-row:nth-child(7) + .cf-display").count(),1);
+      await page.locator(".archive-row").nth(1).click();
+      await page.locator(".archive-selected").waitFor();
+      assert.equal(await page.locator(".cf-display").count(),0);
+      await page.goto(origin+"/?view=chapters");
+      await placement("learn",rectangle);
+      await page.locator(".ratings button").first().click();
+      await page.locator('[data-study="pawn"]').click();
+      await page.locator(".start-study").click();
+      assert.equal(await page.locator(".cf-display").count(),0);
+      for(const sq of ["e2","e4"])await page.locator('[data-square="'+sq+'"]').click();
+      await page.locator(".see-reply").click();
+      for(const sq of ["e4","e5"])await page.locator('[data-square="'+sq+'"]').click();
+      await page.getByRole("button",{name:"Verifica cosa ricordi"}).click();
+      assert.equal(await page.locator(".cf-display").count(),0);
+      await page.getByText(/Alla prima mossa, se entrambe/).click();
+      await placement("lesson",display);
+      await page.route(origin+"/api/cup",route=>{
+        const board={rows:[],total:0};
+        return route.fulfill({json:{date:new Date().toISOString().slice(0,10),today:board,week:board,season:board,played:true}});
+      });
+      await page.goto(origin+"/?view=cup");
+      await placement("cup",display);
+      await page.evaluate(()=>{
+        const k="one-move-progress-v1",p=JSON.parse(localStorage[k]);
+        const date=new Date().toISOString().slice(0,10);
+        p.daily[date].chestOpened=true;
+        localStorage[k]=JSON.stringify(p);
+      });
+      await page.goto(origin);
+      await page.locator(".daily .start").click();
+      await placement("daily",display);
+      await page.evaluate(()=>{
+        const k="one-move-progress-v1",p=JSON.parse(localStorage[k]);
+        const date=new Date().toISOString().slice(0,10);
+        const puzzle={id:"h002",fen:"8/8/5k2/8/8/1b2R3/5K2/8 w - - 0 1",solution:"e3b3",theme:"hanging",difficulty:1};
+        p.resume={target:null,review:false,run:{mode:"rush",date,puzzles:[puzzle],index:0,marks:[],assisted:false,xp:0,combo:0,score:0,started:Date.now(),ms:0,lives:1}};
+        localStorage[k]=JSON.stringify(p);
+      });
+      await page.goto(origin+"/?view=play&mode=rush");
+      await page.locator(".rush-arena").waitFor();
+      assert.equal(await page.locator(".cf-display").count(),0);
+      for(const sq of ["e3","e4"])await page.locator('[data-square="'+sq+'"]').click();
+      await page.locator(".advance").click();
+      await placement("rush",rectangle);
+      const beforeRevocation=network.slice();
       await page.goto(origin+"/?view=privacy");
       await page.locator("details:has(.ad-setting) summary").click();
       await preference.click();
       assert.deepEqual(await saved(),[width!==360,false]);
       await page.goto(origin);
       await page.locator(".archive").scrollIntoViewIfNeeded();
-      assert.deepEqual([...network].sort(),[display,display,rectangle,rectangle].sort());
+      assert.deepEqual(network,beforeRevocation);
       assert.deepEqual(errors,[]);
-      console.log("Both banners, plan, consent, chest, dialogs, offline recovery, navigation and revocation passed",width);
+      console.log("Seven placements, plan, consent, chest, dialogs, offline recovery, navigation and revocation passed",width);
       await context.close();
       continue;
     }

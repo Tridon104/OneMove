@@ -1,6 +1,7 @@
 import {PuzzleReport} from "./report";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, ChevronDown, Globe2, Target, Timer, Trophy } from "lucide-react";
+import {Sponsor} from "./sponsor";
 import { Modal } from "./modal";
 import { SolutionLine } from "./solution-line";
 import { idea } from "@/lib/tactics";
@@ -303,7 +304,10 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
           </section>}
         <WeeklyGoal date={today} progress={progress}/>
       </div>
-      <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
+      <div className="cup-ranking-column">
+        <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
+        {table&&<Sponsor slot="cup" paused={naming||starting}/>}
+      </div>
     </main>{footer}{bottomNav}
   </>;
 }

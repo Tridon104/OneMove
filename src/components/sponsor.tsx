@@ -1,7 +1,7 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {createContext,useContext,useEffect,useRef,useState} from "react";
 import Script from "next/script";
-import {Adsterra} from "./adsterra";
+import {Adsterra,type Slot} from "./adsterra";
 import {adsterraEnabled,consentScript,permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
 
@@ -16,10 +16,19 @@ function GoogleConsent(){
   return consentScript?<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>:null;
 }
 
-export function Sponsor({language,paused,slot}:{language:Language;paused:boolean;slot:"archive"|"progress"}){
+// One active surface per view. A modal with its own placement replaces the
+// underlying banner. Utility dialogs only pause it, preserving the creative.
+export const SponsorContext=createContext<{language:Language;paused:boolean;surface:Slot|"chapters"}|null>(null);
+
+export function Sponsor({slot,paused=false}:{slot:Slot;paused?:boolean}){
+  const state=useContext(SponsorContext);
+  const surface=slot==="lesson"||slot==="learn"?"chapters":slot;
+  if(!state||state.surface!==surface)return null;
+  const {language}=state;
+  const hidden=paused||state.paused;
   return <>
-    {adsterraEnabled&&<Adsterra language={language} paused={paused} slot={slot}/>}
-    {slot==="archive"&&!paused&&<><GoogleConsent/>{placement&&<HomeAd language={language}/>}</>}
+    {adsterraEnabled&&<Adsterra language={language} paused={hidden} slot={slot}/>}
+    {slot==="home"&&!hidden&&<><GoogleConsent/>{placement&&<HomeAd language={language}/>}</>}
   </>;
 }
 

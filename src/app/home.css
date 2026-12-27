@@ -335,8 +335,14 @@ section.cf-pass {flex-direction:column; align-items:stretch;}
 .cf-pass p {font-size:14px;}
 .cf-sponsor.cf-display {min-height:110px}
 .cf-display-slot {line-height:0}
-.dashboard aside .cf-display {margin-block:0;min-height:304px}
-@media (width < 320px){.cf-display[data-slot="archive"]{display:none}}
+.cf-display[data-format="rectangle"] {min-height:304px}
+.modal .cf-display {margin-block:8px}
+.cup-ranking-column {min-width:0}
+/* Allow the full creative to fit even in a narrow result dialog. */
+@media(max-width:344px){
+  .modal:has(.cf-display:not([data-slot="lesson"])) {width:100%;border-radius:16px}
+}
+@media (width < 320px){.cf-display[data-format="strip"]{display:none}}
 @media (width < 300px){.cf-display{display:none}}
 .cf-lab {margin:14px 0;background:white;border:2px solid #dfeaf1;border-radius:20px;padding:12px 14px}
 .cf-lab summary {display:flex;align-items:center;gap:8px;cursor:pointer;font-size:18px;font-weight:800;min-height:44px;color:#106a65}

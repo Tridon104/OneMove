@@ -166,10 +166,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   progress: Progress; date: string; daily: () => void; rush: () => void;
-  premiumLink:ReactNode; showSponsor:boolean; pauseSponsor:boolean; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
+  premiumLink:ReactNode; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ premiumLink,showSponsor,pauseSponsor,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ premiumLink,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -219,6 +219,7 @@ export function Home({ premiumLink,showSponsor,pauseSponsor,reminder,install, pr
           </div>
           {done&&<NextDaily reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
         </section>
+        {done&&<Sponsor slot="home"/>}
         <Consent language={progress.language}/>
         <h2 className="section-label">{t("Altri modi di giocare","More ways to play")}</h2>
         <button className="cup-entry" onClick={cup}>
@@ -244,7 +245,6 @@ export function Home({ premiumLink,showSponsor,pauseSponsor,reminder,install, pr
           </button>
         </div>
         <button className="archive" onClick={archive}><CalendarDays size={20}/>{t("Archivio sfide", "Daily archive")}<ChevronRight size={18}/></button>
-        {done&&showSponsor&&<Sponsor slot="archive" language={progress.language} paused={pauseSponsor}/>}
       </div>
       <aside>
         <h2 className="section-label">{t("I tuoi progressi","Your progress")}</h2>
@@ -256,7 +256,6 @@ export function Home({ premiumLink,showSponsor,pauseSponsor,reminder,install, pr
             <small>{t("Completa 5 sfide del giorno","Complete 5 Daily Fives")}</small></span>
           <b>{Math.min(5,seasonDays(progress,date))}/5</b>
         </button>
-        {done&&showSponsor&&<Sponsor slot="progress" language={progress.language} paused={pauseSponsor}/>}
         <button className="plain-btn" onClick={info}>{t("Informazioni e regole","Information & rules")}</button>
       </aside>
     </div>

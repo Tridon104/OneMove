@@ -1,4 +1,5 @@
-import {useState} from "react";
+import {Sponsor} from "./sponsor";
+import {Fragment,useState} from "react";
 import {ArrowRight, GraduationCap, BookOpen, Check, ChevronRight, RotateCcw, Search} from "lucide-react";
 import {catalogue, outcomes, plan, studyCount} from "@/lib/academy";
 import {practicals} from "@/lib/practicals";
@@ -103,14 +104,16 @@ export function Academy({progress,band,chapter,open,openTest,chooseBand,chooseUn
         <div className="catalog-heading"><h3>{t("Percorsi","Learning paths")}</h3><span>{t("Rating indicativo","Approx. rating")}</span></div>
         <div className="ratings pathways">{course.map((b,i)=>{
           const items=b.units.flatMap(u=>u.lessons),n=count(items);
-          return <button key={b.rating} data-band={i} onClick={()=>chooseBand(b)}>
+          return <Fragment key={b.rating}>
+            {i===3&&<Sponsor slot="learn"/>}
+            <button data-band={i} onClick={()=>chooseBand(b)}>
             <PathArt level={i} piece={pieces[i]}/>
             <span className="tier-copy"><span><em>{b.rating}</em>{n===items.length&&<Check size={17}/>}</span><b>{levels[i]}</b>
               <small>{themes[i]}</small>
               <span><progress max={items.length} value={n} aria-label={levels[i]}/><strong>{n}/{items.length}</strong></span>
             </span>
             <ChevronRight size={17}/>
-          </button>;
+          </button></Fragment>;
         })}</div>
         <small className="rating-note">{t("Fasce indicative. Tutti i percorsi sono aperti.","Ratings are approximate. All paths are open.")}</small>
         <button className="action light" onClick={training}>{t("Allenamento libero","Free practice")}</button>

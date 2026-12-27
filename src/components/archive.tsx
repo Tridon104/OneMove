@@ -1,5 +1,6 @@
 "use client";
-import {useEffect, useMemo, useRef, useState} from "react";
+import {Sponsor} from "./sponsor";
+import {Fragment,useEffect, useMemo, useRef, useState} from "react";
 import {ArrowLeft, CalendarDays, Check, ChevronRight, Clock3, Play, Search} from "lucide-react";
 import {measure} from "@/lib/metrics";
 import {dailyPuzzles} from "@/lib/schedule";
@@ -159,13 +160,15 @@ export function Archive({progress,date,day,select,play}:Props) {
         visible.length===1 ? t("1 sfida","1 challenge") : visible.length+" "+t("sfide","challenges")}
     </div>
     <div ref={list} className="archive-list">
-      {visible.map(r=><button key={r.key} data-day={r.key} className="archive-row" onClick={()=>select(r.key)}
+      {visible.map((r,i)=><Fragment key={r.key}>
+        {i===7&&!query&&filter==="all"&&<Sponsor slot="archive"/>}
+        <button data-day={r.key} className="archive-row" onClick={()=>select(r.key)}
           data-state={r.done?"done":r.ongoing?"ongoing":"todo"}>
         <DateTile row={r}/>
         <span className="archive-day">{r.title}{query&&r.themes.some(matches)&&<small>{r.themes.find(matches)}</small>}</span>
         <span className="archive-status">{r.done?<Check size={14}/>:r.ongoing?<Clock3 size={14}/>:null}{r.status}</span>
         <ChevronRight size={17}/>
-      </button>)}
+      </button></Fragment>)}
     </div>
     {!visible.length&&<div className="archive-empty">
       <p>{t("Nessuna sfida trovata.","No challenges found.")}</p>
