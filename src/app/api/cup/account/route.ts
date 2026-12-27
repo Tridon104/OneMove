@@ -1,3 +1,4 @@
+import {billingEnabled,canErase,paymentLink,planState} from "@/server/billing";
 import {reserveMail} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {NextRequest, NextResponse} from "next/server";
@@ -19,7 +20,8 @@ export async function GET(req:NextRequest){
     const pending=!user&&challenge&&token.test(challenge)&&!!(await (await cupStore()).db.execute({
       sql:"SELECT 1 FROM login_ticket WHERE challenge=? AND expires>? AND attempts<5",args:[playerId(challenge),Date.now()]
     })).rows.length;
-    return answer({pending,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
+    const plan=user?await planState((await cupStore()).db,String(user.player)):billingEnabled()?"available":"off";
+    return answer({pending,plan,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}
@@ -76,6 +78,11 @@ export async function POST(req:NextRequest){
     }
     if(!user||body.id!==user.player)return fail(401);
     const player=String(user.player);
+    if(action==="checkout"||action==="portal"){
+      if(req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
+      if(!await limit(db,"billing:"+player,8,60))return fail(429);
+      return answer({url:await paymentLink(db,player,String(user.email),action==="portal")});
+    }
     if(action==="sync"){
       if(!Number.isSafeInteger(body.revision))return fail();
       const progress=portable(body.progress);
@@ -92,6 +99,7 @@ export async function POST(req:NextRequest){
     }
     if(action==="delete"||action==="logout"){
       if(action==="delete"){
+        if(!await canErase(db,player))return fail(409);
         await db.batch(["magic","login_ticket"].map(table=>({sql:"DELETE FROM "+table+" WHERE email=?",args:[String(user.email)]})),"write");
         await store.deletePlayer(player,true);
       }else await db.execute({sql:"DELETE FROM session WHERE token=?",args:[playerId(req.cookies.get(sessionCookie)!.value)]});

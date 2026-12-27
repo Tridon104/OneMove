@@ -329,3 +329,11 @@
 .cf-sponsor {text-align:center;min-width:0;width:100%;padding:12px 0;margin-block:18px;border-block:1px solid #dfeaf1}
 .cf-sponsor small {display:block;font-size:12px;font-weight:700;color:#526b83;margin-bottom:8px}
 .cf-sponsor:has(ins[data-ad-status="unfilled"]) {display:none}
+
+.cf-pass { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:16px; width:100%; margin:12px 0; border-radius:18px; color:#204974; background:#e8f4ff; border:1px solid #cce4fa; }
+section.cf-pass {flex-direction:column; align-items:stretch;}
+.cf-pass p {font-size:14px;}
+.cf-sponsor.cf-display {min-height:110px}
+.cf-display iframe {display:block;position:relative;left:50%;transform:translateX(-50%);border:none;max-width:none}
+@media (width < 320px){.cf-display{display:none}}
+.cf-ad-choice button[aria-pressed=true]{background:#007962;color:white}

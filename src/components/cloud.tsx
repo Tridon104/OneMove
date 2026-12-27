@@ -7,7 +7,7 @@ import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
 import {measure} from "@/lib/metrics";
 
-type Identity={pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
+type Identity={plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
 const ownerKey="cf_owner";
 export function clearLocalSync(){
@@ -143,6 +143,12 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
       }
       const payload=await call({action,club:action==="verify"?progress.club:undefined,id:user?.id,email:email.trim(),language:progress.language,hour,
         zone:Intl.DateTimeFormat().resolvedOptions().timeZone,key:link?link[2]:action==="verify"?pin:undefined});
+      if(action==="checkout"||action==="portal"){
+        const url=new URL(payload.url);
+        if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(url.origin))throw Error();
+        location.assign(url.href);
+        return;
+      }
       if(action==="request")setSent(true);
       if(action==="verify"||action==="unsubscribe"){
         history.replaceState(history.state,"",location.pathname+location.search);
@@ -162,7 +168,8 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
       window.dispatchEvent(new Event("cf-refresh"));
     }catch(error){
       setFailed(true);
-      setMessage(String(error).includes("429")?t("Troppi tentativi. Attendi 15 minuti.","Too many attempts. Wait 15 minutes."):
+      setMessage(action==="delete"&&String(error).includes("409")?t("Disattiva il rinnovo in Gestisci abbonamento prima di eliminare l’account.","Cancel renewal in Manage subscription before deleting your account."):
+        String(error).includes("429")?t("Troppi tentativi. Attendi 15 minuti.","Too many attempts. Wait 15 minutes."):
         action==="verify"&&!link?t("Codice errato o scaduto. Dopo 5 tentativi richiedine uno nuovo.","Incorrect or expired code. Request a new one after 5 attempts."):
         action==="verify"?t("Torna al gioco nel browser originale e inserisci il codice ricevuto. Se è scaduto, richiedine uno nuovo.","Enter your email code in the original browser. Request a new code if it expired."):t("Operazione non riuscita. Riprova.","Could not complete the request. Try again."));
     }finally{setBusy(false);}
@@ -191,6 +198,16 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
       <small>{offline?<CloudOff size={17}/>:<CircleUserRound size={17}/>}{offline?t("Sincronizzazione in pausa","Sync paused"):t("Account collegato","Signed in")}</small>
     </div></div>
     {verified&&<p className="account-notice" role="status">{t("Accesso riuscito. I tuoi progressi ti seguono anche su altri dispositivi.","Signed in. Your progress follows you across devices.")}</p>}
+    {user.plan&&user.plan!=="off"&&<section className="cf-pass">
+      <strong>{t("ChessFive senza pubblicità","Ad-free ChessFive")}</strong>
+      <p>{user.plan==="active"?t("Attivo · 2,99 € al mese","Active · €2.99 per month"):
+        user.plan==="ending"?t("Rinnovo disattivato. Accesso fino alla scadenza.","Renewal cancelled. Access until the end of your term."):
+        user.plan==="unknown"?t("Verifica abbonamento in corso. Riprova tra poco.","Checking membership. Try again shortly."):
+        user.plan==="manage"?t("Controlla il pagamento su Stripe.","Check your payment on Stripe."):
+        t("2,99 € al mese con rinnovo automatico. Puoi disdire dal tuo account.","€2.99 per month, automatically renewed. Cancel from your account.")}</p>
+      {user.plan!=="unknown"&&<button className="action" disabled={busy||offline} onClick={()=>submit(user.plan==="available"?"checkout":"portal")}>
+        {user.plan==="available"?t("Abbonati con Stripe","Subscribe with Stripe"):t("Gestisci abbonamento","Manage subscription")}</button>}
+    </section>}
     {(user.reminders||user.reminder)&&progress.lastDailyDate&&<section className="reminder-box">
       <h3><Bell size={20}/>{t("Promemoria giornaliero","Daily reminder")}</h3>
       <p>{t("Ricevi un’email solo se non hai completato la sfida.","Get an email only if you haven’t finished today’s challenge.")}</p>

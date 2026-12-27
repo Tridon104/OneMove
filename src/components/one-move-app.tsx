@@ -190,6 +190,8 @@ export function OneMoveApp() {
   }, []);
   const install=useInstallPrompt();
   const cloud=useCloud();
+  const adFree=cloud.user?.plan==="active"||cloud.user?.plan==="ending";
+  const canAdvertise=!!cloud.user&&!cloud.offline&&!cloud.mismatch&&!adFree&&cloud.user.plan!=="unknown";
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
@@ -478,13 +480,14 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home showSponsor={!panel&&!invite&&!location.hash} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home showSponsor={canAdvertise&&!panel&&!invite&&!location.hash} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
           <AccountLink cloud={cloud} progress={progress} open={openAccount} profile/>
+          {cloud.user?.plan==="available"&&<button className="cf-pass" onClick={openAccount}><strong>{t("Togli la pubblicità","Remove ads")} · {t("2,99 € al mese","€2.99 per month")}</strong> <ChevronRight size={18}/></button>}
           <div className="options profile-tabs sliding-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>

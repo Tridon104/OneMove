@@ -1,5 +1,5 @@
 import {AdChoices} from "./sponsor";
-import {placement} from "@/lib/advertising";
+import {placement,adsterraEnabled} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
 import {RELEASE} from "@/lib/release";
 import {Consent} from "./consent";
@@ -14,7 +14,8 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
     {address?<a className="action light" href={"mailto:"+address}>{address}</a>:<p>{t("Il recapito ufficiale è in corso di attivazione.","Our official email address is being set up.")}</p>}
   </>;
   if(page==="terms")return <div className="cf-info">
-    <h3>{t("Regole della beta gratuita","Free beta rules")}</h3>
+    <h3>{t("Regole di ChessFive","ChessFive rules")}</h3>
+    <p>{t("L’abbonamento facoltativo senza pubblicità costa 2,99 € al mese. Si rinnova automaticamente. Puoi disdire da Account → Gestisci abbonamento e usarlo fino alla fine del periodo pagato.","The optional ad-free plan costs €2.99 per month and renews automatically. Cancel in Account → Manage subscription and retain access until the end of your paid term.")}</p>
     {contact}
     {c?.minimum&&<p>{t("Età minima","Minimum age")} · {c.minimum==="18"?t("18 anni","18 years"):c.minimum}</p>}
     <p>{t("Ogni giorno alle 00:00 UTC arrivano cinque quesiti. Risolvi tutti e cinque per continuare la serie. Dopo un errore o un aiuto mantieni gli XP base, ma perdi il bonus.","Five puzzles arrive at 00:00 UTC. Solve all five to keep your streak. Hints and mistakes remove the bonus but you keep base XP.")}</p>
@@ -28,6 +29,7 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
     {contact}
     <p>{t("Per fornire il gioco richiesto salviamo progressi e preferenze nel browser. Restano qui finché li elimini. Come ospite puoi esportarli e importarli nelle impostazioni.","To provide the game you request, we store progress and preferences in your browser until you clear them. Guests can export and import progress in settings.")}</p>
     <p>{t("Hosting, distribuzione ed email di servizio","Hosting, delivery and service emails")} · Hostinger{c?.provider&&" · "+c.provider}</p>
+    <p>{t("Se scegli l’abbonamento, Stripe riceve l’email per gestire pagamenti e rinnovi. Conserviamo il riferimento cliente per verificare l’accesso fino alla cancellazione dell’account.","If you subscribe, Stripe receives your email to manage payments and renewals. We keep your customer reference to verify access until account deletion.")} <a href="https://stripe.com/privacy">Stripe Privacy</a></p>
     <details open><summary>{t("Dati necessari al servizio","Data needed for the service")}</summary>
       <p>{t("Il server usa un cookie casuale per la Coppa e i gruppi (180 giorni). Conserva lo pseudonimo e l’adesione al gruppo fino alla cancellazione o all’uscita. I membri vedono nome e risultati. Chi ha il link di invito può entrare. Puoi nascondere il punteggio pubblico.","The server uses a random Cup and group cookie (180 days). It stores the nickname until deletion and membership until you leave. Members see names and scores. Anyone with an invitation link can join. You can hide your public score.")}</p>
       <p>{t("Se crei un account, trattiamo email e progressi per fornirti il servizio di accesso, recupero e sincronizzazione fino alla cancellazione. Le copie di sicurezza giornaliere vengono sostituite dopo 14 backup riusciti. Codice e link condividono un solo accesso e cinque tentativi. Scadono con il cookie di verifica dopo 15 minuti. Il cookie di sessione dura 30 giorni. Le email di promemoria richiedono un consenso separato, revocabile dalle impostazioni o dal link nel messaggio.","If you create an account, we use your email and progress to provide sign-in, recovery and sync until deletion. Daily backup copies are rotated after 14 successful backups. The code and link share a single use and five attempts. Both expire with the verification cookie after 15 minutes. A session cookie lasts 30 days. Reminder emails require separate consent. Withdraw it in settings or using the email link.")}</p>
@@ -38,7 +40,7 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
       {process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&<p>{t("Solo con consenso aggiuntivo, per misurare le campagne inviamo a Meta tramite API indirizzo IP, user agent, pagina senza parametri, ora e tipo di evento (demo risolta, prima sfida completata, registrazione, ritorno in gioco il giorno successivo). Non inviamo email, link o codici di accesso. Puoi revocare il consenso qui sotto.",
         "With additional consent only, to measure campaigns we send Meta your IP address, user agent, page without query parameters, time and event type (demo solved, first challenge completed, registration, next-day play) via API. We do not send email addresses, sign-in links or codes. Withdraw below.")} <a rel="noreferrer" href="https://www.facebook.com/privacy/policy/">Meta Privacy</a></p>}
       <Consent language={language} settings/>
-      {!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
+      {!adsterraEnabled&&!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
     </details>
     <AdChoices language={language}/>
     <details><summary>{t("I tuoi diritti","Your rights")}</summary>

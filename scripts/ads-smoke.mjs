@@ -1,9 +1,10 @@
-// Local production build only. Every Google request is served by a test double.
+// Local production build only. Every external request is served by a test double.
 import assert from "node:assert/strict";
 import {chromium} from "playwright";
 
 const origin=new URL(process.env.TEST_BASE_URL||"http://127.0.0.1:3000").origin;
 assert.ok(["localhost","127.0.0.1"].includes(new URL(origin).hostname));
+const display="https://bauval.org/22/e43718937e843a57e97114243b612e06";
 const cmp="https://fundingchoicesmessages.google.com/i/pub-3394497759215986?ers=1";
 const ads="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3394497759215986";
 const mockConsent=`
@@ -18,16 +19,18 @@ const mockConsent=`
 const browser=await chromium.launch();
 try {
   for(const width of [320,360,390,500,1280]){
-    const context=await browser.newContext({viewport:{width,height:740},locale:"it-IT",serviceWorkers:"block",reducedMotion:"reduce"});
+    const context=await browser.newContext({viewport:{width,height:740},locale:"it-IT",serviceWorkers:process.argv.includes("--adsterra")?"allow":"block",reducedMotion:"reduce"});
     const network=[],errors=[];
     await context.route("**/*",route=>{
       const url=route.request().url();
       if(new URL(url).origin===origin)return route.continue();
       network.push(url);
+      if(url===display)return route.fulfill({contentType:"application/javascript",body:"document.write(atOptions.width+'x'+atOptions.height);"});
       if(url!==cmp&&url!==ads)return route.abort();
       return route.fulfill({contentType:"application/javascript",headers:{"Access-Control-Allow-Origin":"*"},
         body:url===cmp?mockConsent:"window.adsbygoogle=[];"});
     });
+    if(process.argv.includes("--adsterra"))await context.addInitScript(()=>{if(window===top)navigator.serviceWorker.register=async()=>({});});
     const page=await context.newPage();
     page.setDefaultTimeout(10000);
     page.on("pageerror",error=>errors.push(String(error)));
@@ -41,6 +44,30 @@ try {
       data.streak=1;data.lastDailyDate=date;localStorage[k]=JSON.stringify(data);
     });
     await page.reload();
+    if(process.argv.includes("--adsterra")){
+      const buttons=page.locator(".cf-ad-choice button");
+      await buttons.first().click();
+      await page.reload();
+      await page.locator(".archive").scrollIntoViewIfNeeded();
+      assert.deepEqual(network,[]);
+      await page.goto(origin+"/?view=privacy");
+      await buttons.last().click();
+      await page.goto(origin);
+      await page.locator(".cf-display").scrollIntoViewIfNeeded();
+      const frame=page.locator(".cf-display iframe");
+      await frame.contentFrame().getByText("320x50").waitFor();
+      const rect=await frame.boundingBox();
+      assert.ok(rect.width===320&&rect.height===50&&rect.x>=-1&&rect.x+320<=width+1,JSON.stringify(rect));
+      await page.goto(origin+"/?view=privacy");
+      await buttons.first().click();
+      await page.goto(origin);
+      await page.locator(".archive").scrollIntoViewIfNeeded();
+      assert.deepEqual(network,[display]);
+      assert.deepEqual(errors,[]);
+      console.log("Adsterra opt-in, dimensions, revocation passed",width);
+      await context.close();
+      continue;
+    }
     if(process.argv.includes("--off")){
       await page.locator(".daily").waitFor();
       await page.locator(".archive").scrollIntoViewIfNeeded();

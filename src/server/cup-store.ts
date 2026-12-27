@@ -113,7 +113,7 @@ export class CupStore {
 
   async deletePlayer(player:string, account=false) {
     await this.db.batch([
-      ...(account?["session","account"].map(table=>({sql:"DELETE FROM "+table+" WHERE player=?",args:[player]})):[]),
+      ...(account?["billing","session","account"].map(table=>({sql:"DELETE FROM "+table+" WHERE player=?",args:[player]})):[]),
       {sql:"DELETE FROM cup_hidden WHERE player=?",args:[player]},
       {sql:"DELETE FROM cup_attempt WHERE player=?",args:[player]},
       {sql:"DELETE FROM cup_points WHERE player=?",args:[player]},

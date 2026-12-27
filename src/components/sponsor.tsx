@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Script from "next/script";
-import {consentScript,permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
+import {Adsterra} from "./adsterra";
+import {adsterraEnabled,consentScript,permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
 
 type AdWindow=Window & {
@@ -16,9 +17,9 @@ function GoogleConsent(){
 }
 
 export function Sponsor({language}:{language:Language}){
-  if(!consentScript)return null;
   return <>
     <GoogleConsent/>
+    {adsterraEnabled&&<Adsterra language={language}/>}
     {placement&&<HomeAd language={language}/>}
   </>;
 }
@@ -100,9 +101,10 @@ function HomeAd({language}:{language:Language}){
 export function AdChoices({language}:{language:Language}){
   const [unavailable,show]=useState(false);
   const t=labels(language);
-  if(!consentScript)return null;
+  if(!consentScript)return adsterraEnabled?<Adsterra language={language} settings/>:null;
   return <>
     <GoogleConsent/>
+    {adsterraEnabled&&<Adsterra language={language} settings/>}
     <p>{t("Google gestisce le preferenze per gli annunci. Puoi rifiutare o cambiare la tua scelta senza perdere l’accesso al gioco.",
       "Google manages ad preferences. You can decline or change your choice and keep playing.")}</p>
     <p>{t("Con il consenso pubblicitario, Google AdSense può usare cookie e dati del dispositivo per erogare e misurare annunci. Le preferenze pubblicitarie sono separate dalle statistiche del gioco.",

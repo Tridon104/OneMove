@@ -31,3 +31,5 @@ export function permitsAd(data?:ConsentSignal){
     (data.eventStatus==="tcloaded"||data.eventStatus==="useractioncomplete")&&
     data.purpose?.consents?.[1]===true&&data.purpose.consents[2]===true&&data.vendor?.consents?.[755]===true;
 }
+
+export const adsterraEnabled=!placement&&process.env.NEXT_PUBLIC_ADSTERRA_ENABLED!=="false";
