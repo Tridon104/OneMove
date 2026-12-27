@@ -33,7 +33,7 @@ try{
     const date=new Date().toISOString().slice(0,10);
     p.daily={[date]:{marks:Array(5).fill("first"),completed:true,xp:150,chestOpened:true,chestXP:50}};
     localStorage[k]=JSON.stringify(p);
-    localStorage["cf-adsterra-v1"]=JSON.stringify({ok:true,time:Date.now()});
+    localStorage["cf-adsterra-v2"]=JSON.stringify({ok:true,time:Date.now()});
   },key);
   await page.goto(base);
   await page.locator(".archive").scrollIntoViewIfNeeded();

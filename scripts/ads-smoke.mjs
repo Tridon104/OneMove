@@ -19,18 +19,28 @@ const mockConsent=`
 const browser=await chromium.launch();
 try {
   for(const width of [320,360,390,500,1280]){
-    const context=await browser.newContext({viewport:{width,height:740},locale:"it-IT",serviceWorkers:process.argv.includes("--adsterra")?"allow":"block",reducedMotion:"reduce"});
+    const context=await browser.newContext({viewport:{width,height:740},locale:"it-IT",serviceWorkers:"block",reducedMotion:"reduce"});
     const network=[],errors=[];
+    let plan="off";
     await context.route("**/*",route=>{
       const url=route.request().url();
+      if(process.argv.includes("--adsterra")&&url===origin+"/api/cup/account"){
+        return route.fulfill({json:{plan,enabled:true,...(width===390?{id:"player",revision:0,email:"mock@example.org"}:{})}});
+      }
       if(new URL(url).origin===origin)return route.continue();
       network.push(url);
-      if(url===display)return route.fulfill({contentType:"application/javascript",body:"document.write(atOptions.width+'x'+atOptions.height);"});
+      if(url===display)return route.fulfill({contentType:"application/javascript",body:`
+        const script=document.currentScript;
+        if(top!==window||script.dataset.cfasync!=="false"||atOptions.format!=="iframe"||
+          atOptions.key!=="e43718937e843a57e97114243b612e06")throw Error("Invalid placement");
+        const creative=document.createElement("div");
+        creative.dataset.creative="mock";
+        creative.style.cssText="width:"+atOptions.width+"px;height:"+atOptions.height+"px";
+        script.after(creative);`});
       if(url!==cmp&&url!==ads)return route.abort();
       return route.fulfill({contentType:"application/javascript",headers:{"Access-Control-Allow-Origin":"*"},
         body:url===cmp?mockConsent:"window.adsbygoogle=[];"});
     });
-    if(process.argv.includes("--adsterra"))await context.addInitScript(()=>{if(window===top)navigator.serviceWorker.register=async()=>({});});
     const page=await context.newPage();
     page.setDefaultTimeout(10000);
     page.on("pageerror",error=>errors.push(String(error)));
@@ -46,25 +56,49 @@ try {
     await page.reload();
     if(process.argv.includes("--adsterra")){
       const buttons=page.locator(".cf-ad-choice button");
+      await buttons.first().waitFor();
+      await page.evaluate(()=>{
+        localStorage["cf-adsterra-v1"]=JSON.stringify({ok:true,time:Date.now()});
+      });
+      await page.reload();
       await buttons.first().click();
       await page.reload();
       await page.locator(".archive").scrollIntoViewIfNeeded();
       assert.deepEqual(network,[]);
       await page.goto(origin+"/?view=privacy");
       await buttons.last().click();
+      for(const protectedPlan of ["active","ending","unknown"]){
+        plan=protectedPlan;
+        const checked=page.waitForResponse(r=>r.url()===origin+"/api/cup/account");
+        await page.goto(origin);
+        await checked;
+        await page.locator(".archive").scrollIntoViewIfNeeded();
+        assert.equal(await page.locator(".cf-display,.cf-ad-choice").count(),0);
+      }
+      assert.deepEqual(network,[]);
+      plan=width===390?"available":"off";
       await page.goto(origin);
-      await page.locator(".cf-display").scrollIntoViewIfNeeded();
-      const frame=page.locator(".cf-display iframe");
-      await frame.contentFrame().getByText("320x50").waitFor();
-      const rect=await frame.boundingBox();
+      const slot=page.locator(".cf-display-slot");
+      await slot.scrollIntoViewIfNeeded();
+      const creative=slot.locator('[data-creative="mock"]');
+      await creative.waitFor();
+      assert.equal(await slot.locator("iframe").count(),0);
+      assert.equal(await slot.locator("script[src]").count(),1);
+      const rect=await creative.boundingBox();
       assert.ok(rect.width===320&&rect.height===50&&rect.x>=-1&&rect.x+320<=width+1,JSON.stringify(rect));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.locator(".archive").click();
+      await slot.waitFor({state:"detached"});
+      await page.locator(".modal-x").click();
+      await page.locator(".archive").scrollIntoViewIfNeeded();
+      assert.equal(await slot.count(),0);
       await page.goto(origin+"/?view=privacy");
       await buttons.first().click();
       await page.goto(origin);
       await page.locator(".archive").scrollIntoViewIfNeeded();
       assert.deepEqual(network,[display]);
       assert.deepEqual(errors,[]);
-      console.log("Adsterra opt-in, dimensions, revocation passed",width);
+      console.log("Direct placement, plan, consent, single load, revocation passed",width);
       await context.close();
       continue;
     }

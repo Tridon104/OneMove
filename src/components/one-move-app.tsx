@@ -193,7 +193,7 @@ export function OneMoveApp() {
   const install=useInstallPrompt();
   const cloud=useCloud();
   const adFree=cloud.user?.plan==="active"||cloud.user?.plan==="ending";
-  const canAdvertise=!!cloud.user&&!cloud.offline&&!cloud.mismatch&&!adFree&&cloud.user.plan!=="unknown";
+  const canAdvertise=!!cloud.user?.plan&&!cloud.offline&&!cloud.mismatch&&["off","available","manage"].includes(cloud.user.plan);
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
