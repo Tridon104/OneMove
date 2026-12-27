@@ -101,10 +101,9 @@ function HomeAd({language}:{language:Language}){
 export function AdChoices({language}:{language:Language}){
   const [unavailable,show]=useState(false);
   const t=labels(language);
-  if(!consentScript)return adsterraEnabled?<Adsterra language={language} settings/>:null;
+  if(!consentScript)return null;
   return <>
     <GoogleConsent/>
-    {adsterraEnabled&&<Adsterra language={language} settings/>}
     <p>{t("Google gestisce le preferenze per gli annunci. Puoi rifiutare o cambiare la tua scelta senza perdere l’accesso al gioco.",
       "Google manages ad preferences. You can decline or change your choice and keep playing.")}</p>
     <p>{t("Con il consenso pubblicitario, Google (AdSense e Ad Manager) può usare cookie e dati del dispositivo per erogare e misurare annunci. Le preferenze pubblicitarie sono separate dalle statistiche del gioco.",

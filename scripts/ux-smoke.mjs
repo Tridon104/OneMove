@@ -60,7 +60,7 @@ try {
     await page.getByRole("heading",{name:"Impostazioni"}).waitFor();
     await assertNoOverflow(page,"settings "+width);
     const accept=width!==320;
-    await page.locator(".settings-list").getByRole("button",{name:accept?"Accetta":"Rifiuta",exact:true}).click();
+    await page.locator(".settings-list").getByRole("button",{name:accept?"Accetta tutto":"Rifiuta tutto",exact:true}).click();
     const preference=page.getByRole("switch",{name:"Statistiche facoltative",checked:accept});
     await preference.waitFor();
     assert.equal(await page.locator(".cf-choice").count(),0);
@@ -185,12 +185,12 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.29");
+  assert.equal((await response.json()).release,"Beta 1.3.30");
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.29",{exact:true}).waitFor();
+  await page.getByText("ChessFive · Beta 1.3.30",{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();
@@ -269,7 +269,7 @@ try {
   page.on("request",r=>{if(new URL(r.url()).pathname==="/api/metrics")metrics.push(r.postDataJSON());});
   await open(page,"gioca?utm_source=meta&utm_medium=paid&utm_campaign=unique&utm_content=reel-b&fbclid=discard");
   await page.locator("header .brand .art-rook").waitFor();
-  await page.getByRole("button",{name:"Rifiuta",exact:true}).click();
+  await page.getByRole("button",{name:"Rifiuta tutto",exact:true}).click();
   await page.locator(".cf-choice").waitFor({state:"hidden"});
   for(const sq of ["e1","e4","e1","e8"])await page.locator('.demo-board [data-square="'+sq+'"]').click();
   await page.locator(".demo-win").waitFor();

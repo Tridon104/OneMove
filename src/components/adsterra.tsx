@@ -49,6 +49,10 @@ function Banner({title}:{title:string}){
       if(rect.width!==320||rect.left<0||rect.right>document.documentElement.clientWidth||
         rect.bottom<=0||rect.top>=window.innerHeight)return;
       served=true;
+      // The script outlives this component. Honour withdrawal in other tabs too.
+      window.addEventListener("storage",event=>{
+        if((!event.key||event.key===key)&&!choice())location.reload();
+      });
       observer.disconnect();
       insertDisplayTag(target);
     };
@@ -69,25 +73,19 @@ function Banner({title}:{title:string}){
     <div className="cf-display-slot" ref={node}/>
   </section>;
 }
-export function Adsterra({language,settings=false}:{language:Language;settings?:boolean}){
+export function useDisplayChoice(){
+  return useSyncExternalStore(subscribe,choice,()=>null);
+}
+export function saveDisplayChoice(ok:boolean){
+  try{
+    localStorage.setItem(key,JSON.stringify({ok,time:Date.now()}));
+    window.dispatchEvent(new Event(key));
+    // Removing a script element cannot undo code that has already run.
+    if(!ok&&served)location.reload();
+    return true;
+  }catch{return false;}
+}
+export function Adsterra({language}:{language:Language}){
   const t=labels(language);
-  const allowed=useSyncExternalStore(subscribe,choice,()=>null);
-  const [failed,fail]=useState(false);
-  function save(ok:boolean){
-    try{
-      localStorage.setItem(key,JSON.stringify({ok,time:new Date().getTime()}));
-      window.dispatchEvent(new Event(key));
-      fail(false);
-      // A script that has already run cannot be unloaded just by removing the tag.
-      if(!ok&&served)location.reload();
-    }catch{fail(true);}
-  }
-  if(!settings&&allowed!==null)return allowed?<Banner title={t("Pubblicità","Advertisement")}/>:null;
-  return <section className="cf-choice cf-ad-choice">
-    <strong>{t("Banner facoltativo","Optional banner")}</strong>
-    <p>{t("Consenti di caricare lo script di Adsterra in questa pagina? Può accedere ai dati locali del browser e usare cookie e indirizzo IP per mostrare e misurare gli annunci. Puoi giocare anche se rifiuti. Modifica la scelta in Privacy e dati.","Allow the Adsterra script on this page? It can access local browser data and use cookies and your IP address to show and measure ads. You can play if you decline. Change your choice in Privacy and data.")} <a href="https://adsterra.com/privacy-policy/" target="_blank" rel="noreferrer">Adsterra Privacy</a></p>
-    {settings&&<small>{t("Scelta salvata su questo dispositivo per 180 giorni.","Choice stored on this device for 180 days.")}</small>}
-    <div>{[false,true].map(ok=><button key={String(ok)} aria-pressed={allowed===ok} onClick={()=>save(ok)}>{ok?t("Accetta","Accept"):t("Rifiuta","Decline")}</button>)}</div>
-    {failed&&<small role="alert">{t("Impossibile salvare la scelta.","Could not save your choice.")}</small>}
-  </section>;
+  return useDisplayChoice()===true?<Banner title={t("Pubblicità","Advertisement")}/>:null;
 }

@@ -6,6 +6,8 @@ import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
+import {saveDisplayChoice} from "./adsterra";
+import {adsterraEnabled} from "@/lib/advertising";
 import { MessageCircle, BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,AccountLink,SavePrompt,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
@@ -121,8 +123,10 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
         if(!response.ok)throw Error();
       }
       consent(false);
+      window.dispatchEvent(new Event("cf-choice"));
       clearLocalSync();
       saveProgress({...defaultProgress(),language:progress.language,languageChosen:progress.languageChosen,...(reset==="local"?{username:progress.username,club:progress.club,clubName:progress.clubName}:{})});
+      if(adsterraEnabled)saveDisplayChoice(false);
       setStatus(t("Progressi azzerati.","Progress reset."));setReset(null);
     } catch {setStatus(t("Non è stato possibile cancellare i dati sul server. Nessun progresso locale è stato modificato. Riprova.","Could not delete server data. Your local progress was not changed. Try again."));}
     finally {setBusy(false);}

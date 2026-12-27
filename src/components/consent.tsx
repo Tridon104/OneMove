@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import {ChartNoAxesColumn} from "lucide-react";
+import {ChartNoAxesColumn,RectangleHorizontal} from "lucide-react";
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {labels,type Language} from "@/lib/language";
 import {choice,consent,measure,visit} from "@/lib/metrics";
+import {adsterraEnabled} from "@/lib/advertising";
+import {saveDisplayChoice,useDisplayChoice} from "./adsterra";
 
 function subscribe(update:()=>void){
   window.addEventListener("cf-choice",update);
@@ -11,36 +13,67 @@ function subscribe(update:()=>void){
   return ()=>{window.removeEventListener("cf-choice",update);window.removeEventListener("storage",update);};
 }
 const snapshot=()=>choice()?.enabled;
-const adsEnabled=process.env.NEXT_PUBLIC_META_CONVERSIONS==="true";
-const adsChoice=()=>choice()?.meta;
+const metaEnabled=process.env.NEXT_PUBLIC_META_CONVERSIONS==="true";
+const metaChoice=()=>choice()?.meta;
 const server=()=>undefined;
+function analytics(ok:boolean,allowMeta=false){
+  consent(ok,metaEnabled&&allowMeta);
+  window.dispatchEvent(new Event("cf-choice"));
+}
+
 export function Consent({language,settings=false,landing=false}:{language:Language;settings?:boolean;landing?:boolean}){
   const enabled=useSyncExternalStore(subscribe,snapshot,server);
+  const meta=useSyncExternalStore(subscribe,metaChoice,server);
+  const display=useDisplayChoice();
   const t=labels(language);
-  const meta=useSyncExternalStore(subscribe,adsChoice,server);
-  const [optIn,setOptIn]=useState(false);
-  const disclosure=t("Misurazione Meta facoltativa. Per attribuire le conversioni alle campagne, Meta riceve IP, browser, percorso della pagina, ora ed evento di gioco o registrazione. Revocabile nelle impostazioni.",
-    "Optional Meta measurement. To attribute conversions to campaigns, Meta receives your IP, browser, page path, time and game or registration event. Withdraw in settings.");
-  function choose(ok:boolean,allowMeta=false){
-    consent(ok,adsEnabled&&allowMeta);
-    window.dispatchEvent(new Event("cf-choice"));
+  const [draft,edit]=useState<{stats:boolean;ads:boolean;meta:boolean}|null>(null);
+  const [failed,fail]=useState(false);
+  const disclosure=t("Per misurare le campagne, Meta riceve IP, browser, percorso della pagina, ora ed evento di gioco o registrazione.",
+    "To measure campaigns, Meta receives your IP, browser, page path, time and game or registration event.");
+  const title=t("Statistiche facoltative","Optional analytics");
+  const adTitle=t("Banner pubblicitario","Ad banner");
+  const error=failed&&<small role="alert">{t("Impossibile salvare la scelta.","Could not save your choice.")}</small>;
+  function choose(stats:boolean,ads:boolean,allowMeta:boolean){
+    analytics(stats,allowMeta);
+    fail(choice()?.enabled!==stats||(adsterraEnabled&&!saveDisplayChoice(ads)));
+    edit(null);
   }
   useEffect(()=>{
     if(landing&&enabled){visit();measure("landing");}
   },[landing,enabled]);
-  const title=t("Statistiche facoltative","Optional analytics");
-  if(enabled!==undefined){
+  // Older analytics opt-ins never grant ad permission. Keep prior refusals quiet.
+  if(enabled!==undefined&&(!adsterraEnabled||display!==null||!enabled)){
     if(!settings)return null;
     return <><button type="button" className="setting analytics-setting" role="switch"
-      aria-checked={enabled} onClick={()=>choose(!enabled)}>
+      aria-checked={enabled} onClick={()=>analytics(!enabled)}>
       <ChartNoAxesColumn size={21} aria-hidden="true"/>{title}<span className="switch"/>
     </button>
-    {adsEnabled&&enabled&&<label className="meta-consent"><input type="checkbox" checked={!!meta} onChange={e=>choose(true,e.target.checked)}/>{disclosure}</label>}</>;
+    {metaEnabled&&enabled&&<label className="meta-consent"><input type="checkbox" checked={!!meta} onChange={e=>analytics(true,e.target.checked)}/>{disclosure}</label>}
+    {adsterraEnabled&&<button type="button" className="setting ad-setting" role="switch"
+      aria-checked={!!display} onClick={()=>fail(!saveDisplayChoice(!display))}>
+      <RectangleHorizontal size={21} aria-hidden="true"/>{adTitle}<span className="switch"/>
+    </button>}
+    {error}</>;
   }
-  return <section className="cf-choice" aria-label={t("Preferenze privacy","Privacy choices")}>
-    <strong>{title}</strong>
-    <p>{t("Possiamo contare partite, provenienza dalle campagne e ritorni? Senza consenso usiamo solo i dati necessari al gioco.","May we count plays, campaign sources and return visits? Otherwise we only use data needed for the game.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
-    {adsEnabled&&<label className="meta-consent"><input type="checkbox" checked={optIn} onChange={e=>setOptIn(e.target.checked)}/>{disclosure}</label>}
-    <div>{[false,true].map(ok=><button type="button" key={String(ok)} onClick={()=>choose(ok,optIn)}>{ok?t("Accetta","Accept"):t("Rifiuta","Decline")}</button>)}</div>
+  const heading=t("Le tue scelte sulla privacy","Your privacy choices");
+  return <section className="cf-choice" aria-label={heading}>
+    <strong>{heading}</strong>
+    <p>{t("Con il tuo consenso contiamo partite, provenienza dalle campagne e ritorni.","With your permission we count plays, campaign sources and return visits.")}
+      {adsterraEnabled&&t(" Per mostrare e misurare il banner dopo la sfida, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure the banner after play, the Adsterra script can access local browser data and use cookies and your IP address.")}
+      {metaEnabled&&" "+disclosure}</p>
+    <p>{t("Puoi giocare anche se rifiuti e cambiare scelta nelle Impostazioni.","You can play if you decline and change your choices in Settings.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
+    {draft&&<fieldset>
+      <label className="meta-consent"><input type="checkbox" checked={draft.stats} onChange={e=>edit({...draft,stats:e.target.checked,meta:e.target.checked&&draft.meta})}/>{title}</label>
+      {adsterraEnabled&&<label className="meta-consent"><input type="checkbox" checked={draft.ads} onChange={e=>edit({...draft,ads:e.target.checked})}/>{adTitle} · Adsterra</label>}
+      {metaEnabled&&<label className="meta-consent"><input type="checkbox" disabled={!draft.stats} checked={draft.meta} onChange={e=>edit({...draft,meta:e.target.checked})}/>{t("Campagne Meta (richiede statistiche)","Meta campaigns (requires analytics)")}</label>}
+    </fieldset>}
+    <div>
+      <button type="button" onClick={()=>choose(false,false,false)}>{t("Rifiuta tutto","Decline all")}</button>
+      <button type="button" onClick={()=>choose(true,true,true)}>{t("Accetta tutto","Accept all")}</button>
+    </div>
+    {(adsterraEnabled||metaEnabled)&&<button type="button" className="cf-choose" onClick={()=>draft?choose(draft.stats,draft.ads,draft.meta):edit({stats:!!enabled,ads:!!display,meta:!!meta})}>
+      {draft?t("Salva scelte","Save choices"):t("Personalizza","Customize")}
+    </button>}
+    {error}
   </section>;
 }

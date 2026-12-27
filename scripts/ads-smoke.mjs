@@ -55,18 +55,37 @@ try {
     });
     await page.reload();
     if(process.argv.includes("--adsterra")){
-      const buttons=page.locator(".cf-ad-choice button");
-      await buttons.first().waitFor();
+      const prompt=page.locator(".dashboard .cf-choice");
+      const preference=page.locator(".ad-setting");
+      await prompt.waitFor();
+      assert.equal(await page.locator(".cf-choice").count(),1);
       await page.evaluate(()=>{
         localStorage["cf-adsterra-v1"]=JSON.stringify({ok:true,time:Date.now()});
+        localStorage["cf-choice-v1"]=JSON.stringify({enabled:true});
       });
       await page.reload();
-      await buttons.first().click();
+      await prompt.waitFor();
+      await page.locator(".archive").scrollIntoViewIfNeeded();
+      assert.equal(await page.locator(".cf-display").count(),0);
+      assert.deepEqual(network,[]);
+      await prompt.getByRole("button",{name:/Rifiuta tutto|Decline all/}).click();
       await page.reload();
       await page.locator(".archive").scrollIntoViewIfNeeded();
+      assert.equal(await page.locator(".cf-choice,.cf-display").count(),0);
       assert.deepEqual(network,[]);
-      await page.goto(origin+"/?view=privacy");
-      await buttons.last().click();
+      plan="active";
+      await page.evaluate(()=>{
+        localStorage.removeItem("cf-choice-v1");
+        localStorage.removeItem("cf-adsterra-v2");
+      });
+      await page.reload();
+      if(width===360){
+        await prompt.locator(".cf-choose").click();
+        await prompt.locator("input").nth(1).check();
+        await prompt.locator(".cf-choose").click();
+      }else await prompt.getByRole("button",{name:/Accetta tutto|Accept all/}).click();
+      const saved=()=>page.evaluate(()=>[JSON.parse(localStorage["cf-choice-v1"]).enabled,JSON.parse(localStorage["cf-adsterra-v2"]).ok]);
+      assert.deepEqual(await saved(),[width!==360,true]);
       for(const protectedPlan of ["active","ending","unknown"]){
         plan=protectedPlan;
         const checked=page.waitForResponse(r=>r.url()===origin+"/api/cup/account");
@@ -93,7 +112,9 @@ try {
       await page.locator(".archive").scrollIntoViewIfNeeded();
       assert.equal(await slot.count(),0);
       await page.goto(origin+"/?view=privacy");
-      await buttons.first().click();
+      await page.locator("details:has(.ad-setting) summary").click();
+      await preference.click();
+      assert.deepEqual(await saved(),[width!==360,false]);
       await page.goto(origin);
       await page.locator(".archive").scrollIntoViewIfNeeded();
       assert.deepEqual(network,[display]);
