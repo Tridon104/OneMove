@@ -1,35 +1,10 @@
 import {Report,useStatus} from "./report";
 import { RATED_CUP_START } from "@/lib/schedule";
 import { useState } from "react";
-import { Check, Globe2, RefreshCw, Users } from "lucide-react";
+import { Globe2, RefreshCw, Users } from "lucide-react";
 import { Icon } from "./art/icon";
-import { CUP_TOTAL, clock, weekDates, type CupTable, type CupEntry } from "@/lib/cup";
+import { CUP_TOTAL, clock, type CupTable, type CupEntry } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
-import { cupCrowns, type Progress } from "@/lib/progress";
-
-export function WeeklyGoal({ progress, date }: { progress: Progress; date: string }) {
-  const t = labels(progress.language);
-  const days = weekDates(date);
-  const stamps = cupCrowns(progress, date);
-  const won = stamps >= 3;
-  return <section className="panel weekly-goal">
-    <div className="cup-section-title"><Icon name="crown"/><h2>{t("Tripla corona","Triple Crown")}</h2>
-      <span>{won ? <Check size={18}/> : Math.min(3, stamps) + "/3"} · +120 XP</span>
-    </div>
-    <p>{won ? t("Hai conquistato la corona di questa settimana!", "You earned this week’s crown!") :
-      t("Risolvi almeno 4 puzzle su 8 in tre giorni diversi questa settimana.",
-        "Score 4/8 or better on three different days this week.")}</p>
-    <div className="cup-days">
-      {days.map((day,i) => {
-        const done = progress.cup[day]?.hits >= 4;
-        const name = t(["Lun","Mar","Mer","Gio","Ven","Sab","Dom"][i], ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]);
-        return <div key={day} aria-current={day === date ? "date" : undefined} className={done ? "earned" : ""}>
-          <div>{done ? <Icon name="crown"/> : Number(day.slice(-2))}</div>{name}
-        </div>;
-      })}
-    </div>
-  </section>;
-}
 
 export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
   table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean; updatedAt?:number;

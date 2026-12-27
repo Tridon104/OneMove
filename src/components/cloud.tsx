@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
-import {labels} from "@/lib/language";
+import {labels,type Language} from "@/lib/language";
 import {Bell,Check,ChevronRight,CircleUserRound,CloudOff,LogOut,Mail,MailCheck,Send,ShieldCheck,Trash2} from "lucide-react";
 import {AccountEmblem} from "./art/account-emblem";
 import {Pico} from "./art/pico";
@@ -276,8 +276,8 @@ export function Account({progress,cloud,close,premium=false}:{progress:Progress;
   </section>;
 }
 
-export function Transfer({progress}:{progress:Progress}){
-  const t=labels(progress.language);
+export function Transfer({language}:{language:Language}){
+  const t=labels(language);
   const [message,setMessage]=useState("");
   async function backup(){
     const server=await call({action:"export"}).catch(()=>null);
@@ -299,7 +299,7 @@ export function Transfer({progress}:{progress:Progress}){
     }catch{setMessage(t("File non valido. Seleziona un’esportazione di ChessFive o OneMove.","Invalid file. Choose a ChessFive or OneMove backup."));}
   }
   return <section className="cf-account">
-    <button className="plain-btn" onClick={backup}>{t("Esporta progressi (JSON)","Export progress (JSON)")}</button>
+    <button className="plain-btn" onClick={backup}>{t("Scarica una copia dei tuoi dati","Download a copy of your data")}</button>
     <label>{t("Importa un salvataggio","Restore backup")}<input type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)void restore(f);e.target.value="";}}/></label>
     {message&&<p role="status">{message}</p>}
   </section>;

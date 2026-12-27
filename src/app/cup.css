@@ -46,13 +46,7 @@
 .cup-section-title h2 { font-size:24px; }
 .cup-section-title > span { display:flex; align-items:center; margin-left:auto; white-space:nowrap; padding:5px 10px; font-size:14px; font-weight:900; color:#604190; background:#f1ebff; border-radius:12px; }
 .cup-section-title .icon-btn { margin-left:auto; width:35px; height:35px; }
-.weekly-goal, .standings { display:grid; gap:15px; padding:24px; }
-.cup-days { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
-.cup-days > div { display:grid; justify-items:center; gap:7px; font-size:13px; font-weight:900; color:var(--secondary-ink); }
-.cup-days > div > div { display:grid; width:min(100%,45px); aspect-ratio:1; place-items:center; border-radius:50%; background:#edf3f7; font:580 17px var(--display); }
-.cup-days > div[aria-current] > div { outline:2px solid #8571f1; outline-offset:2px; color:#5c42c7; background:#f0edff; }
-.cup-days > div.earned > div { background:#fff1b7; box-shadow:0 3px #ffd561; }
-.cup-days svg { width:76%; }
+.standings { display:grid; gap:15px; padding:24px; }
 .standings .options [aria-pressed=true] { color:#5541bf; }
 .standings .options { background:#f1effe; }
 .cup-empty { min-height:160px; display:grid; justify-items:center; align-content:center; text-align:center; color:var(--secondary-ink); padding:22px; background:#f6f9fc; border-radius:18px; gap:12px; }
@@ -120,7 +114,7 @@
   .cup-entry .cup-art { width:23%; }
   .cup-page { gap:18px; }
   .cup-left { gap:18px; }
-  .cup-controls,.cup-recap,.weekly-goal,.standings { padding:18px; gap:13px; }
+  .cup-controls,.cup-recap,.standings { padding:18px; gap:13px; }
   .cup-ticket { min-height:153px; padding-block:18px; }
   .cup-ticket h1 { font-size:clamp(30px,8.7vw,41px); margin:10px 0 7px; }
   .cup-ticket p { font-size:15px; }
@@ -148,7 +142,7 @@
   .cup-pace { grid-template-columns:47px 1fr 15px; gap:5px; font-size:14px; }
   .cup-pace > div { gap:3px; }
   .cup-section-title h2 { font-size:18px; }
-  .cup-controls,.cup-recap,.weekly-goal,.standings { padding:14px; }
+  .cup-controls,.cup-recap,.standings { padding:14px; }
 }
 @media(max-height:740px) and (orientation:portrait), (max-height:500px) and (orientation:landscape) {
   .cup-tracks { gap:6px; }
@@ -231,8 +225,6 @@
 .cup-return time { font-variant-numeric:tabular-nums; }
 .cup-share { background:#f5f8fc; border-radius:16px; }
 .cup-share[open] { padding:0 10px 10px; }
-.cup-page .weekly-goal { background:linear-gradient(158deg,#fff5d9,white 71%); border-color:#f1dfb6; }
-.weekly-goal .cup-section-title > span { background:#ffebb2; color:#84460a; }
 .cup-page .standings { gap:10px; }
 .standings .cup-section-title .icon-btn { width:44px; height:44px; background:#f1effe; border-radius:15px; }
 .standings .options button { min-height:44px; }

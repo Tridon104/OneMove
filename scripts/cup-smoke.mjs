@@ -34,6 +34,7 @@ try {
     await page.goto(base+"/?view=cup");
     await page.locator(".cup-ranks li").first().waitFor();
     assert.equal(await page.locator(".cup-review").count(),0);
+    assert.equal(await page.locator(".weekly-goal").count(),0);
     await check("start");
     await page.locator(".cup-rules summary").click();
     assert.equal(await page.locator(".cup-rules span").count(),8);

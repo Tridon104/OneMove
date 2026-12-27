@@ -21,7 +21,7 @@ function analytics(ok:boolean,allowMeta=false){
   window.dispatchEvent(new Event("cf-choice"));
 }
 
-export function Consent({language,settings=false,landing=false}:{language:Language;settings?:boolean;landing?:boolean}){
+export function Consent({language,settings=false,privacy=false,landing=false}:{language:Language;settings?:boolean;privacy?:boolean;landing?:boolean}){
   const enabled=useSyncExternalStore(subscribe,snapshot,server);
   const meta=useSyncExternalStore(subscribe,metaChoice,server);
   const display=useDisplayChoice();
@@ -49,7 +49,7 @@ export function Consent({language,settings=false,landing=false}:{language:Langua
       <ChartNoAxesColumn size={21} aria-hidden="true"/>{title}<span className="switch"/>
     </button>
     {metaEnabled&&enabled&&<label className="meta-consent"><input type="checkbox" checked={!!meta} onChange={e=>analytics(true,e.target.checked)}/>{disclosure}</label>}
-    {adsterraEnabled&&<button type="button" className="setting ad-setting" role="switch"
+    {privacy&&adsterraEnabled&&<button type="button" className="setting ad-setting" role="switch"
       aria-checked={!!display} onClick={()=>fail(!saveDisplayChoice(!display))}>
       <RectangleHorizontal size={21} aria-hidden="true"/>{adTitle}<span className="switch"/>
     </button>}
@@ -61,7 +61,7 @@ export function Consent({language,settings=false,landing=false}:{language:Langua
     <p>{t("Con il tuo consenso misuriamo partite, ritorni e banner visibili e colleghiamo gli acquisti alla campagna.","With your permission we measure plays, visits and visible banners and link purchases to campaigns.")}
       {adsterraEnabled&&t(" Per mostrare e misurare i banner fuori dalle partite, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure banners outside gameplay, the Adsterra script can access local browser data and use cookies and your IP address.")}
       {metaEnabled&&" "+disclosure}</p>
-    <p>{t("Puoi giocare anche se rifiuti e cambiare scelta nelle Impostazioni.","You can play if you decline and change your choices in Settings.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
+    <p>{t("Puoi giocare anche se rifiuti e cambiare scelta in Privacy e dati.","You can play if you decline and change your choices in Privacy & data.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
     {draft&&<fieldset>
       <label className="meta-consent"><input type="checkbox" checked={draft.stats} onChange={e=>edit({...draft,stats:e.target.checked,meta:e.target.checked&&draft.meta})}/>{title}</label>
       {adsterraEnabled&&<label className="meta-consent"><input type="checkbox" checked={draft.ads} onChange={e=>edit({...draft,ads:e.target.checked})}/>{adTitle} · Adsterra</label>}

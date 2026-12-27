@@ -11,7 +11,7 @@ import {Sponsor,SponsorContext} from "./sponsor";
 import {saveDisplayChoice} from "./adsterra";
 import {adsterraEnabled} from "@/lib/advertising";
 import { MessageCircle, BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
-import {Account,AccountLink,SavePrompt,Transfer,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
+import {Account,AccountLink,SavePrompt,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
@@ -156,11 +156,10 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
     <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Come si muovono i pezzi","How the pieces move")}<ChevronRight size={18}/></button>
     <div className="settings-storage">
       <h3>{t("Salvataggio locale","Local storage")}</h3>
-      <p>{t("Come ospite puoi trasferire i progressi esportando e importando un file.","Guests can move progress using a backup file.")}</p>
+      <p>{t("I progressi degli ospiti restano su questo dispositivo.","Guest progress stays on this device.")}</p>
       <p>{t("Nuove sfide e missioni alle ","New puzzles and quests at ")}<b>{resetTime}</b> {t("(ora locale).","(local time).")}</p>
     </div>
     <PublicScores key={cloud.user?.id} progress={progress}/>
-    <Transfer progress={progress}/>
     {!cloud.user?.id&&<>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Elimina progressi e dati della Coppa","Delete progress and Cup data")}</button>

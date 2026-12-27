@@ -2,6 +2,7 @@ import {AdChoices} from "./sponsor";
 import {placement,adsterraEnabled} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
 import {RELEASE} from "@/lib/release";
+import {Transfer} from "./cloud";
 import {Consent} from "./consent";
 import {Report,useStatus} from "./report";
 
@@ -27,7 +28,8 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
   if(page==="privacy")return <div className="cf-info">
     <h3>{t("Dati personali e cookie","Personal data and cookies")}</h3>
     {contact}
-    <p>{t("Per fornire il gioco richiesto salviamo progressi e preferenze nel browser. Restano qui finché li elimini. Come ospite puoi esportarli e importarli nelle impostazioni.","To provide the game you request, we store progress and preferences in your browser until you clear them. Guests can export and import progress in settings.")}</p>
+    <details><summary>{t("Copia e ripristino dei dati","Back up and restore your data")}</summary><Transfer language={language}/></details>
+    <p>{t("Per fornire il gioco richiesto salviamo progressi e preferenze nel browser. Restano qui finché li elimini. Usa “Copia e ripristino dei dati” per trasferirli.","To provide the game you request, we store progress and preferences in your browser until you clear them. Use “Back up and restore your data” to transfer your progress.")}</p>
     <p>{t("Hosting, distribuzione ed email di servizio","Hosting, delivery and service emails")} · Hostinger{c?.provider&&" · "+c.provider}</p>
     <p>{t("Se scegli l’abbonamento, Stripe riceve l’email per gestire pagamenti e rinnovi. Conserviamo il riferimento cliente per verificare l’accesso fino alla cancellazione dell’account.","If you subscribe, Stripe receives your email to manage payments and renewals. We keep your customer reference to verify access until account deletion.")} <a href="https://stripe.com/privacy">Stripe Privacy</a></p>
     <p>{t("Per verificare gli incassi conserviamo per 180 giorni date, importi e stato delle fatture e delle disdette. Con il consenso alle statistiche associamo la campagna del checkout all’account per lo stesso periodo. Puoi scollegarla disattivando le statistiche mentre sei connesso.","To reconcile revenue we keep invoice and cancellation dates, amounts and status for 180 days. With analytics consent we link the checkout campaign to your account for the same period. Disconnect it by disabling analytics while signed in.")}</p>
@@ -40,13 +42,13 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
       <p>{t("Solo con il consenso inviamo conteggi di utilizzo, canale, campagna e creatività, giorno di adesione e ritorni, senza identificativi del giocatore. La scelta con data e versione rimane sul dispositivo. I dati aggregati sono soggetti a pulizia dopo 180 giorni.","Only with consent do we send usage counts, source, campaign, creative, opt-in day and returns without player IDs. Your dated, versioned choice stays on this device. Aggregates are scheduled for deletion after 180 days.")}</p>
       {process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&<p>{t("Solo con consenso aggiuntivo, per misurare le campagne inviamo a Meta tramite API indirizzo IP, user agent, pagina senza parametri, ora e tipo di evento (demo risolta, prima sfida completata, registrazione, ritorno in gioco il giorno successivo). Non inviamo email, link o codici di accesso. Puoi revocare il consenso qui sotto.",
         "With additional consent only, to measure campaigns we send Meta your IP address, user agent, page without query parameters, time and event type (demo solved, first challenge completed, registration, next-day play) via API. We do not send email addresses, sign-in links or codes. Withdraw below.")} <a rel="noreferrer" href="https://www.facebook.com/privacy/policy/">Meta Privacy</a></p>}
-      {adsterraEnabled&&<p>{t("Fuori dalle partite, solo se acconsenti, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP per mostrare e misurare i banner. La scelta resta sul dispositivo per 180 giorni. Puoi cambiarla qui o nelle Impostazioni.","Outside gameplay, only with your permission, the Adsterra script can access local browser data and use cookies and your IP address to show and measure banners. Your choice is saved on this device for 180 days. Change it here or in Settings.")} <a href="https://adsterra.com/privacy-policy/" target="_blank" rel="noreferrer">Adsterra Privacy</a></p>}
-      <Consent language={language} settings/>
+      {adsterraEnabled&&<p>{t("Fuori dalle partite, solo se acconsenti, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP per mostrare e misurare i banner. La scelta resta sul dispositivo per 180 giorni. Puoi cambiarla qui sotto.","Outside gameplay, only with your permission, the Adsterra script can access local browser data and use cookies and your IP address to show and measure banners. Your choice is saved on this device for 180 days. Change it below.")} <a href="https://adsterra.com/privacy-policy/" target="_blank" rel="noreferrer">Adsterra Privacy</a></p>}
+      <Consent language={language} settings privacy/>
       {!adsterraEnabled&&!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
     </details>
     <AdChoices language={language}/>
     <details><summary>{t("I tuoi diritti","Your rights")}</summary>
-      <p>{t("Puoi revocare il consenso in ogni momento senza effetti retroattivi. Nelle impostazioni puoi esportare i dati ed eliminare il profilo. Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opposizione al titolare e presentare un reclamo al Garante.","Withdraw consent at any time without affecting prior processing. Export your data and delete your profile in settings. You can request access, correction, erasure, restriction or portability, object to processing and complain to a supervisory authority.")}</p>
+      <p>{t("Puoi revocare il consenso in ogni momento senza effetti retroattivi. Puoi scaricare i dati da questa pagina ed eliminare il profilo nelle impostazioni. Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità e opposizione al titolare e presentare un reclamo al Garante.","Withdraw consent at any time without affecting prior processing. Download your data here and delete your profile in settings. You can request access, correction, erasure, restriction or portability, object to processing and complain to a supervisory authority.")}</p>
       <a href="https://www.garanteprivacy.it/" rel="noreferrer">Garante per la protezione dei dati personali</a>
     </details>
   </div>;

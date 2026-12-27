@@ -12,7 +12,7 @@ import { validUsername } from "@/lib/cup";
 import { CupArt } from "./art/cup";
 import { Medal, Confetti } from "./art/medal";
 import { CupGame, Pace, type CupStart } from "./cup-game";
-import { Leaderboard, WeeklyGoal } from "./cup-standings";
+import { Leaderboard } from "./cup-standings";
 import { ShareChallenge } from "./share-challenge";
 import { dayLabel } from "./home";
 import { badgeInfo } from "@/lib/achievements";
@@ -322,7 +322,6 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
               {!opponent && best && played && <CupShare invite={{kind:"cup", date, round:best}} progress={progress}/>}
             </div>
           </section>}
-        <WeeklyGoal date={today} progress={progress}/>
       </div>
       <div className="cup-ranking-column">
         <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
