@@ -19,7 +19,7 @@ import { PicoCup } from "./pico-cup";
 import { Friends } from "./friends";
 import { DailyReview } from "./daily-review";
 import { Chapters,type ChapterSelection } from "./chapters";
-import { Premium } from "./premium";
+import { Premium, PremiumLink } from "./premium";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
@@ -467,6 +467,7 @@ export function OneMoveApp() {
   const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
+  const premiumLink=<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
   const backPanel=panel==="share"||panel==="account"&&!!accountReturn;
   const titles = {
     basics:t("Come si muovono i pezzi","How the pieces move"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
@@ -488,7 +489,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home showSponsor={freePlan&&!cloud.mismatch&&!invite&&!location.hash} pauseSponsor={!!panel||cloud.offline} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home premiumLink={premiumLink} showSponsor={freePlan&&!cloud.mismatch&&!invite&&!location.hash} pauseSponsor={!!panel||cloud.offline} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
@@ -496,12 +497,12 @@ export function OneMoveApp() {
           play={()=>start("daily",dailyPuzzles(date))}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
           <AccountLink cloud={cloud} progress={progress} open={openAccount} profile/>
-          {cloud.user?.plan==="available"&&<button className="cf-pass" onClick={openAccount}><strong>{t("Togli la pubblicità","Remove ads")} · {t("2,99 € al mese","€2.99 per month")}</strong> <ChevronRight size={18}/></button>}
+          {premiumLink}
           <div className="options profile-tabs sliding-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
           </div>
-          <Cabinet date={date} progress={progress} screen={screen} save={saveSettings} />
+          <Cabinet premium={adFree&&!cloud.mismatch} date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
     </main>{footer}{bottomNav}</>}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")} selection={chapterSelection} select={setChapterSelection}/>}
@@ -575,7 +576,7 @@ export function OneMoveApp() {
         <Information page={panel} language={language}/>
         <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
       </>}
-      {panel==="account"&&<Account key={linkRevision} cloud={cloud} progress={progress} close={dismiss}/>}
+      {panel==="account"&&<Account premium={screen==="premium"} key={linkRevision} cloud={cloud} progress={progress} close={dismiss}/>}
       {panel === "settings" && <Settings access={openAccount} cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}

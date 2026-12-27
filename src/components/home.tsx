@@ -1,3 +1,4 @@
+import {RoyalCrest} from "./art/royal-crest";
 import {Sponsor} from "./sponsor";
 import {NextDaily} from "./next-daily";
 import { Brand } from "@/components/brand";
@@ -6,7 +7,7 @@ import {Consent} from "./consent";
 import { AnimatedNumber } from "./animated-number";
 import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import type { CupTable } from "@/lib/cup";
 import { BookOpen, Users, CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
@@ -82,7 +83,7 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
   );
 }
 
-export function Profile({ progress, compact = false }: { progress: Progress; compact?: boolean }) {
+export function Profile({ progress, compact = false, premium = false }: { progress: Progress; compact?: boolean; premium?: boolean }) {
   const [open,setOpen] = useState(false);
   const lang = progress.language;
   const t = labels(lang);
@@ -96,7 +97,7 @@ export function Profile({ progress, compact = false }: { progress: Progress; com
   return (
     <>
     <button className={"panel profile" + (compact ? " ascent" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
-      {!compact && <div className="pass-top"><span>CHESSFIVE ✦ {t("RANGO","RANK")}</span><b>{progress.username ?? t("Giocatore","Player")}</b></div>}
+      {!compact && <div className="pass-top">{premium?<span className="premium-badge"><RoyalCrest/> Premium</span>:<span>CHESSFIVE ✦ {t("RANGO","RANK")}</span>}<b>{progress.username ?? t("Giocatore","Player")}</b></div>}
       {compact ? <div className="route">
         <Crest level={level}/>
         <div><small>{t("Livello","Level")} {level}</small><h2>{localName(rank.title,lang)}</h2></div>
@@ -165,10 +166,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   progress: Progress; date: string; daily: () => void; rush: () => void;
-  showSponsor:boolean; pauseSponsor:boolean; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
+  premiumLink:ReactNode; showSponsor:boolean; pauseSponsor:boolean; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ showSponsor,pauseSponsor,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ premiumLink,showSponsor,pauseSponsor,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -248,6 +249,7 @@ export function Home({ showSponsor,pauseSponsor,reminder,install, progress, date
       <aside>
         <h2 className="section-label">{t("I tuoi progressi","Your progress")}</h2>
         <Profile progress={progress} compact />
+        {premiumLink}
         <Missions progress={progress} date={date} claim={claim} />
         <button className="panel month-goal" onClick={profile}>
           <Icon name="trophy"/><span>{t("Trofeo del mese","Monthly trophy")}

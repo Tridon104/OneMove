@@ -122,7 +122,7 @@ export function AccountLink({progress,cloud,open,profile=false}:{progress:Progre
   </button>;
 }
 
-export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudState;close:()=>void}){
+export function Account({progress,cloud,close,premium=false}:{progress:Progress;cloud:CloudState;close:()=>void;premium?:boolean}){
   const t=labels(progress.language);
   const {user,offline}=cloud;
   const [email,setEmail]=useState("");
@@ -250,10 +250,10 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
       <button className="action light" disabled={busy} onClick={resetLink}>{t("Cambia email o riprova","Change email or try again")}</button>
     </div>:<>
       <div className="account-hero"><Pico mood={confirming?"cheer":"wave"}/><div>
-        <h3>{confirming?t("Un ultimo passo","One last step"):t("Porta con te i tuoi progressi","Take your progress with you")}</h3>
+        <h3>{confirming?t("Un ultimo passo","One last step"):premium?t("Collega Premium al tuo account","Link Premium to your account"):t("Porta con te i tuoi progressi","Take your progress with you")}</h3>
         <div className="account-stats"><span><Icon name="gem"/>{progress.xp} XP</span><span><Icon name="flame"/>{progress.streak}</span></div>
       </div></div>
-      <p>{confirming?t("Conferma per unire i progressi di questo dispositivo al tuo account.","Confirm to merge this device’s progress with your account."):t("Ritrova serie, premi e lezioni anche se cambi telefono. Basta l’email, senza password.","Keep your streak, rewards and lessons when you switch phones. Just your email, no password.")}</p>
+      <p>{confirming?t("Conferma per unire i progressi di questo dispositivo al tuo account.","Confirm to merge this device’s progress with your account."):premium?t("Accedi con la tua email. Potrai confermare l’abbonamento su Stripe dopo l’accesso. Accedere è gratis.","Sign in with your email for free. You can confirm your subscription on Stripe after signing in."):t("Ritrova serie, premi e lezioni anche se cambi telefono. Basta l’email, senza password.","Keep your streak, rewards and lessons when you switch phones. Just your email, no password.")}</p>
       {confirming?<>{!failed&&<button className="action" disabled={busy} onClick={()=>submit("verify")}><Check/>{t("Conferma accesso e unisci","Confirm sign-in and merge")}</button>}
         {failed&&<button className="action" onClick={resetLink}>{t("Richiedi un altro link","Request a new link")}</button>}</>:
         <form onSubmit={e=>{e.preventDefault();void submit("request");}}>

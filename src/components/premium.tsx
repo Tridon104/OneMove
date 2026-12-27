@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
-import {ArrowRight,MonitorOff,ShieldCheck} from "lucide-react";
+import {ArrowRight,ChevronRight,Gift,Heart,Lightbulb,MonitorOff,Palette,PanelsTopLeft,ShieldCheck,Snowflake,Zap} from "lucide-react";
+import {Modal} from "./modal";
 import {RoyalCrest} from "./art/royal-crest";
 import {Chest} from "./art/chest";
 import {ChessPiece} from "./chess-piece";
@@ -10,6 +11,49 @@ import type {Progress} from "@/lib/progress";
 import {todays} from "@/lib/video-rewards";
 
 type Props={cloud:CloudState;progress:Progress;date:string;account:()=>void;collection:()=>void};
+
+function balance(progress:Progress,date:string){
+  return Math.max(0,3-todays(progress.videos,date).length);
+}
+
+export function PremiumLink({cloud,progress,date,open}:Pick<Props,"cloud"|"progress"|"date">&{open:()=>void}){
+  const {user,offline,mismatch}=cloud;
+  const member=user?.plan==="active"||user?.plan==="ending";
+  if(offline||mismatch||!user||(!member&&(user.plan!=="available"||(!user.id&&!user.enabled))))return null;
+  const t=labels(progress.language);
+  return <button type="button" className="premium-link" data-member={member} onClick={open}>
+    <RoyalCrest/>
+    <span><strong>ChessFive <b>Premium</b></strong>
+      <small>{member?t("Bonus rimasti oggi","Bonuses left today")+" · "+balance(progress,date)+"/3":
+        t("Zero banner · 3 bonus al giorno","No banners · 3 daily bonuses")}</small>
+    </span>
+    <ChevronRight size={20} strokeWidth={3} aria-hidden="true"/>
+  </button>;
+}
+
+function BonusGuide({language,close}:{language:Progress["language"];close:()=>void}){
+  const t=labels(language);
+  const options=[
+    [Heart,1,t("Vita extra in Rush","Extra Rush life"),t("Quando finisci le vite, una volta per partita.","When you run out of lives, once per game.")],
+    [Zap,1,t("XP doppi","Double XP"),t("Raddoppia gli XP del forziere del giorno.","Double the XP from your daily chest.")],
+    [Gift,1,t("Secondo forziere","Second chest"),t("Altri 50 XP dopo il primo forziere, una volta al giorno.","Get 50 extra XP after your first chest, once a day.")],
+    [Snowflake,1,t("Salvaserie","Streak protection"),t("Ricaricalo se è vuoto, una volta ogni 7 giorni.","Refill it when empty, once every 7 days.")],
+    [Lightbulb,1,t("Indizio tattico","Tactical clue"),t("In allenamento, fino a due volte al giorno.","In training, up to twice a day.")],
+    [PanelsTopLeft,1,t("Prova una scacchiera","Try a board"),t("Scegli un tema bloccato in Collezione per 24 ore.","Try a locked theme in Collection for 24 hours.")],
+    [Palette,3,t("Scacchiera personalizzata","Custom board"),t("Crea i tuoi colori per 24 ore. Puoi usare i 3 bonus anche in giorni diversi.","Design your own colours for 24 hours. You can spend the 3 credits over several days.")],
+  ] as const;
+  return <Modal title={t("I bonus Premium","Premium bonuses")} closeLabel={t("Chiudi","Close")} onClose={close}>
+    <div className="premium-guide">
+      <p>{t("Ogni giorno puoi usare 3 bonus senza guardare video. Scegli come spenderli mentre giochi.","You get 3 credits each day, with no videos. Choose how to spend them as you play.")}</p>
+      <ul>{options.map(([Icon,cost,title,description])=>
+        <li key={title}>
+          <Icon aria-hidden="true" size={23} strokeWidth={2.6}/>
+          <div><strong>{title}</strong><p>{description}</p></div>
+          <b>{cost} {t("bonus",cost>1?"credits":"credit")}</b>
+        </li>)}</ul>
+    </div>
+  </Modal>;
+}
 
 function NightSky(){
   return <div className="royal-sky" aria-hidden="true">
@@ -24,8 +68,9 @@ export function Premium({cloud,progress,date,account,collection}:Props){
   const t=labels(progress.language);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState(false);
+  const [guide,setGuide]=useState(false);
   const member=plan==="active"||plan==="ending";
-  const remaining=Math.max(0,3-todays(progress.videos,date).length);
+  const remaining=balance(progress,date);
   const loading=!user&&!offline;
   const unavailable=offline||plan==="unknown"||!plan||plan==="off"||(!user?.id&&!user?.enabled);
   const manage=member||plan==="manage";
@@ -62,9 +107,11 @@ export function Premium({cloud,progress,date,account,collection}:Props){
         <li><div className="perk-icon perk-ads"><MonitorOff strokeWidth={2.6} aria-hidden="true"/></div>
           <div><h2>{t("Zero banner","No banners")}</h2><p>{t("La Home resta libera anche dopo la sfida.","Keep your Home screen clear after each challenge.")}</p></div></li>
         <li><div className="perk-icon perk-loot"><Chest/></div>
-          <div><h2>{t("3 bonus al giorno","3 daily bonuses")}</h2><p>{t("Raddoppia gli XP del forziere o continua Rush con una vita extra. Senza video.","Double your chest XP or get an extra Rush life. No videos required.")}</p></div></li>
+          <div><h2><button type="button" className="premium-details" aria-haspopup="dialog" aria-label={t("3 bonus al giorno. Scopri i 7 premi","3 daily bonuses. Explore all 7 rewards")} onClick={()=>setGuide(true)}>
+            {t("3 bonus al giorno","3 daily bonuses")}<ChevronRight size={18} strokeWidth={3} aria-hidden="true"/>
+          </button></h2><p>{t("Scegli fra 7 premi, tra cui XP doppi e una vita in Rush. Senza video.","Pick from 7 rewards, including double XP and an extra Rush life. No videos.")}</p></div></li>
         <li><div className="perk-icon perk-board"><ChessPiece type="n" color="w"/></div>
-          <div><h2>{t("Scacchiere da provare","Try new boards")}</h2><p>{t("Usa un bonus per provare un tema per 24 ore o tre per creare il tuo.","Use one bonus to try a theme for 24 hours or three to design your own.")}</p></div></li>
+          <div><h2>{t("Scacchiere da provare","Try new boards")}</h2><p>{t("Per 24 ore, prova un tema con 1 bonus o crea il tuo con 3.","For 24 hours, try a theme for 1 credit or design your own for 3.")}</p></div></li>
       </ul>
       <div className="premium-offer">
         {member&&!mismatch&&!offline&&<div className="premium-balance">
@@ -83,5 +130,6 @@ export function Premium({cloud,progress,date,account,collection}:Props){
         </>}
       </div>
     </div>
+    {guide&&<BonusGuide language={progress.language} close={()=>setGuide(false)}/>}
   </article>;
 }

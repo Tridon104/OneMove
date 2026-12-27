@@ -13,7 +13,7 @@ import { playSound } from "@/lib/sound";
 import { Medal } from "./art/medal";
 import { Icon } from "./art/icon";
 
-type Props = { progress: Progress; screen: "awards" | "collection"; save: (next: Partial<Progress>) => void };
+type Props = { premium:boolean; progress: Progress; screen: "awards" | "collection"; save: (next: Partial<Progress>) => void };
 
 export function Swatch({ theme }: { theme: BoardTheme }) {
   return (
@@ -27,7 +27,7 @@ export function Swatch({ theme }: { theme: BoardTheme }) {
   );
 }
 
-function Awards({ progress, save }: Omit<Props, "screen">) {
+function Awards({ progress, save, premium }: Omit<Props, "screen">) {
   const [selected, setSelected] = useState<string | null>(null);
   const lang = progress.language;
   const t = labels(lang);
@@ -44,7 +44,7 @@ function Awards({ progress, save }: Omit<Props, "screen">) {
     <div className="cabinet">
       <h1>{t("I tuoi traguardi", "Your achievements")}</h1>
       <div className="player-row">
-        <Profile progress={progress}/>
+        <Profile progress={progress} premium={premium}/>
         <div className="stats">
           {stats.map(([icon,name,value]) => <div key={icon} data-stat={icon}><Icon name={icon}/><strong>{value.toLocaleString(lang)}</strong><small>{name}</small></div>)}
         </div>
@@ -86,12 +86,12 @@ function Awards({ progress, save }: Omit<Props, "screen">) {
   );
 }
 
-export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
+export function Cabinet({progress, screen, save, date, premium}: Props & {date:string}) {
   const lang = progress.language;
   const t = labels(lang);
   const [lockedInfo,setLockedInfo] = useState<{title:string;requirement:string;progressText?:string}|null>(null);
   const trial=useTrial();
-  if (screen === "awards") return <Awards progress={progress} save={save}/>;
+  if (screen === "awards") return <Awards progress={progress} save={save} premium={premium}/>;
   const months = new Set(Object.keys(progress.daily).map(key=>key.slice(0,7)));
   const trophies = [...months].filter(month=>seasonDays(progress,month)>=5).sort().reverse();
   const scarves = [
