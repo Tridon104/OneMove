@@ -6,7 +6,7 @@ import {Bell,Check,ChevronRight,CircleUserRound,CloudOff,LogOut,Mail,MailCheck,S
 import {AccountEmblem} from "./art/account-emblem";
 import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
-import {measure} from "@/lib/metrics";
+import {measure,checkoutSource} from "@/lib/metrics";
 
 type Identity={plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
@@ -23,9 +23,10 @@ const call=async(body?:object)=>{
 
 // Both the account and Premium screens use the same authenticated server flow.
 export async function openBilling(action:"checkout"|"portal",id:string){
-  const payload=await call({action,id});
+  const payload=await call({action,id,...(action==="checkout"?{source:checkoutSource()}:{})});
   const url=new URL(payload.url);
   if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(url.origin))throw Error();
+  if(url.origin==="https://checkout.stripe.com")measure("checkout",false,true);
   location.assign(url.href);
 }
 

@@ -1,5 +1,6 @@
 "use client";
-import {useState} from "react";
+import {measure} from "@/lib/metrics";
+import {useEffect,useState} from "react";
 import {ArrowRight,ChevronRight,Gift,Heart,Lightbulb,MonitorOff,Palette,PanelsTopLeft,ShieldCheck,Snowflake,Zap} from "lucide-react";
 import {Modal} from "./modal";
 import {RoyalCrest} from "./art/royal-crest";
@@ -68,6 +69,7 @@ export function Premium({cloud,progress,date,account,collection}:Props){
   const t=labels(progress.language);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState(false);
+  useEffect(()=>{measure("premiumView",false,true);},[]);
   const [guide,setGuide]=useState(false);
   const member=plan==="active"||plan==="ending";
   const remaining=balance(progress,date);

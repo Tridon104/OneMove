@@ -1,3 +1,4 @@
+import {syncRevenue} from "@/server/economics";
 import {privateKey} from "@/server/private-key";
 import {authorized} from "@/server/http";
 import {cupStore} from "@/server/cup-store";
@@ -12,8 +13,9 @@ export async function POST(req:Request){
     {sql:"DELETE FROM report WHERE created<=?",args:[now-30*86400000]},
     ...["magic","login_ticket","session","request_limit"].map(name=>({sql:"DELETE FROM "+name+" WHERE expires<=?",args:[now]})),
     ...["cup_best","cup_points"].map(name=>"DELETE FROM "+name+" WHERE day<date('now','-31 days')"),
-    ...["daily_metric","funnel"].map(name=>"DELETE FROM "+name+" WHERE day<date('now','-180 days')"),
+    ...["daily_metric","funnel","cash_source","revenue"].map(name=>"DELETE FROM "+name+" WHERE day<date('now','-180 days')"),
     "DELETE FROM cup_club WHERE club NOT IN (SELECT club FROM cup_group)",
   ],"write");
+  await syncRevenue(db).catch(()=>console.warn("Billing reports postponed"));
   return Response.json({ok:true});
 }

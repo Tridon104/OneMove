@@ -13,7 +13,11 @@ export function choice(){
 export function consent(enabled:boolean,meta=false) {
   try {
     localStorage.setItem(consentKey,JSON.stringify({enabled,meta:enabled&&meta,at:new Date().toISOString(),version:2}));
-    if (!enabled) return localStorage.removeItem(key);
+    if (!enabled) {
+      if(localStorage.getItem(key))void fetch("/api/cup/account",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"forgetCampaign"}),keepalive:true}).catch(()=>{});
+      return localStorage.removeItem(key);
+    }
     if(localStorage.getItem(key)&&JSON.parse(localStorage.getItem(key)!).source)return;
     localStorage.setItem(key,JSON.stringify({ first:todayKey(),sent:[],day:todayKey(),daily:[],source:campaign(new URLSearchParams(location.search)) }));
     measure("joined");
@@ -27,7 +31,10 @@ export function reminderVisit(event:"returnLink"|"returnMove"|"returnFinish"){
     measure(event);
 }
 
-export function measure(event:string, once=false) {
+export function checkoutSource():string|undefined{
+  try{return choice()?.enabled?JSON.parse(localStorage.getItem(key)||"null")?.source:undefined;}catch{return;}
+}
+export function measure(event:string, once=false,repeat=false) {
   try {
     if(!choice()?.enabled)return;
     const raw = localStorage.getItem(key);
@@ -36,8 +43,10 @@ export function measure(event:string, once=false) {
     const date = todayKey();
     if (state.day !== date) { state.day = date; state.daily = []; }
     const seen = once ? state.sent : state.daily;
-    if (seen.includes(event)) return;
-    seen.push(event);
+    if (!repeat){
+      if(seen.includes(event))return;
+      seen.push(event);
+    }
     const firstFinish=event==="dailyDone"&&date===state.first;
     if(firstFinish)state.completedFirst=true;
     localStorage.setItem(key,JSON.stringify(state));

@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useRef,useState,useSyncExternalStore} from "react";
+import {unitFor,type Slot} from "@/lib/economics";
+import {measure} from "@/lib/metrics";
 import {labels,type Language} from "@/lib/language";
 
 // Do not carry consent for the old sandboxed placement over to a direct page script.
@@ -23,12 +25,7 @@ const units={
   strip:{key:"e43718937e843a57e97114243b612e06",width:320,height:50},
   rectangle:{key:"2bf3431e99af1eead567a65018e74044",width:300,height:250}
 };
-const formats={
-  home:"strip",daily:"strip",lesson:"strip",cup:"strip",
-  archive:"rectangle",rush:"rectangle",learn:"rectangle"
-} as const;
-export type Slot=keyof typeof formats;
-
+export type {Slot} from "@/lib/economics";
 // Both publisher scripts read the same global atOptions. Run one loader at
 // a time when changing views while a previous tag is still loading.
 // The vendor creates the creative iframe. The tag itself runs in the document.
@@ -58,10 +55,31 @@ function rememberScript(){
 }
 
 function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
-  const unit=units[formats[slot]];
+  const unit=units[unitFor(slot)];
   const node=useRef<HTMLDivElement>(null);
   const started=useRef(false);
   const [failed,fail]=useState(false);
+  const [loaded,setLoaded]=useState(false);
+  const counted=useRef(false);
+  // A loaded container in view is a proxy, never proof of a paid impression.
+  useEffect(()=>{
+    const target=node.current;
+    if(!target||!loaded||paused||counted.current)return;
+    let timer:number|undefined,inView=false;
+    const update=()=>{
+      clearTimeout(timer);
+      if(inView&&!document.hidden&&!counted.current)timer=window.setTimeout(()=>{
+        if(target.isConnected&&!target.closest("[inert]")&&choice()){
+          counted.current=true;
+          measure("ad_"+slot,false,true);
+        }
+      },1000);
+    };
+    const observer=new IntersectionObserver(([entry])=>{inView=entry.intersectionRatio>=0.5;update();},{threshold:0.5});
+    observer.observe(target);
+    document.addEventListener("visibilitychange",update);
+    return ()=>{clearTimeout(timer);observer.disconnect();document.removeEventListener("visibilitychange",update);};
+  },[slot,loaded,paused]);
   useEffect(()=>{
     const target=node.current;
     if(!target||paused||started.current||window.top!==window||!window.IntersectionObserver)return;
@@ -82,7 +100,7 @@ function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
         started.current=true;
         rememberScript();
         observer.disconnect();
-        return insertDisplayTag(target,unit);
+        return insertDisplayTag(target,unit).then(()=>setLoaded(true));
       }).catch(()=>fail(true));
     };
     const observer=new IntersectionObserver(entries=>{
@@ -103,7 +121,7 @@ function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
     };
   },[paused,unit]);
   if(failed)return null;
-  return <div role="region" className="cf-sponsor cf-display" data-slot={slot} data-format={formats[slot]} aria-label={title} inert={paused}
+  return <div role="region" className="cf-sponsor cf-display" data-slot={slot} data-format={unitFor(slot)} aria-label={title} inert={paused}
       style={{visibility:paused?"hidden":"visible"}}>
     <small>{title}</small>
     <div className="cf-display-slot" ref={node} style={{width:unit.width,minHeight:unit.height,

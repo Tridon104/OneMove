@@ -1,4 +1,9 @@
 export const schema=[
+  "CREATE TABLE IF NOT EXISTS ad_report(day TEXT,format TEXT,impressions INTEGER,cents INTEGER,PRIMARY KEY(day,format))",
+  "CREATE TABLE IF NOT EXISTS revenue(id TEXT PRIMARY KEY,player TEXT,day TEXT,kind TEXT,cents INTEGER)",
+  "CREATE INDEX IF NOT EXISTS revenue_player ON revenue(player)",
+  "CREATE TABLE IF NOT EXISTS cash_check(player TEXT PRIMARY KEY,checked INTEGER,ok INTEGER)",
+  "CREATE TABLE IF NOT EXISTS cash_source(player TEXT PRIMARY KEY,day TEXT,source TEXT)",
   "CREATE TABLE IF NOT EXISTS billing(player TEXT PRIMARY KEY,customer TEXT UNIQUE NOT NULL)",
   "CREATE TABLE IF NOT EXISTS login_ticket (challenge TEXT PRIMARY KEY, token TEXT NOT NULL, pin TEXT NOT NULL, email TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS mail_delivery(at INTEGER NOT NULL)",

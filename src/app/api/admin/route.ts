@@ -1,3 +1,4 @@
+import {finances,syncRevenue,report} from "@/server/economics";
 import {mailLimits} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {authorized,jsonBody} from "@/server/http";
@@ -8,6 +9,13 @@ export async function POST(req:Request){
   const body=await jsonBody(req).catch(()=>null);
   if(!body)return new Response(null,{status:400});
   const db=(await cupStore()).db;
+  if(body.action==="syncRevenue")await syncRevenue(db);
+  if(body.action==="report"){
+    const input=report.safeParse(body.report);
+    if(!input.success)return new Response(null,{status:400});
+    const {day,format,impressions,cents}=input.data;
+    await db.execute({sql:"INSERT OR REPLACE INTO ad_report VALUES (?,?,?,?)",args:[day,format,impressions,cents]});
+  }
   if(body.action==="close"||body.action==="rename"){
     if(typeof body.id!=="string")return new Response(null,{status:400});
     if(body.action==="rename"){
@@ -26,5 +34,5 @@ export async function POST(req:Request){
     "SELECT day,event,total FROM daily_metric WHERE day>=date('now','-30 days') ORDER BY day DESC,event",
     {sql:"SELECT COUNT(*) AS used FROM mail_delivery WHERE at>?",args:[Date.now()-86400000]},
   ],"read");
-  return Response.json({today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+  return Response.json({money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
 }

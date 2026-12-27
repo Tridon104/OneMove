@@ -1,3 +1,4 @@
+import {validBucket} from "@/lib/campaign";
 import {offer,canErase,paymentLink,planState} from "@/server/billing";
 import {reserveMail} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
@@ -73,15 +74,23 @@ export async function POST(req:NextRequest){
     }
     if(action==="export"){
       const player=user?String(user.player):guest;
-      return answer({account:user?{billingCustomer:(await db.execute({sql:"SELECT customer FROM billing WHERE player=?",args:[String(user.player)]})).rows[0]?.customer,email:user.email,reminder:user.reminder,zone:user.zone,opted:user.opted,progress:JSON.parse(String(user.data))}:null,
+      return answer({account:user?{campaign:(await db.execute({sql:"SELECT day,source FROM cash_source WHERE player=?",args:[String(user.player)]})).rows[0],billingCustomer:(await db.execute({sql:"SELECT customer FROM billing WHERE player=?",args:[String(user.player)]})).rows[0]?.customer,email:user.email,reminder:user.reminder,zone:user.zone,opted:user.opted,progress:JSON.parse(String(user.data))}:null,
         cup:player?await exported(db,player):{}});
+    }
+    if(action==="forgetCampaign"&&user&&req.headers.get("origin")===process.env.APP_ORIGIN){
+      await db.execute({sql:"DELETE FROM cash_source WHERE player=?",args:[user.player]});
+      return answer({ok:true});
     }
     if(!user||body.id!==user.player)return fail(401);
     const player=String(user.player);
     if(action==="checkout"||action==="portal"){
       if(req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
       if(!await limit(db,"billing:"+player,8,60))return fail(429);
-      return answer({url:await paymentLink(db,player,String(user.email),action==="portal")});
+      const url=await paymentLink(db,player,String(user.email),action==="portal");
+      if(action==="checkout"&&url.startsWith("https://checkout.stripe.com/")&&typeof body.source==="string"&&validBucket(body.source)){
+        await db.execute({sql:"INSERT OR IGNORE INTO cash_source SELECT player,date('now'),? FROM billing WHERE player=?",args:[body.source,player]}).catch(()=>{});
+      }
+      return answer({url});
     }
     if(action==="sync"){
       if(!Number.isSafeInteger(body.revision))return fail();
