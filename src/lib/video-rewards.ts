@@ -13,7 +13,8 @@ export type Videos={
   updated:number;
   custom?:Colors&{until:number};
   trial?:{id:string;until:number};
-  equipped?:"trial"|"custom";
+  studio?:Colors;
+  equipped?:"trial"|"custom"|"studio";
 };
 export type Offer={kind:Kind;colors?:Colors;board?:string;run?:Run};
 export const dayMs=86400000;

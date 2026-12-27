@@ -1,3 +1,4 @@
+import {weeklyXP} from "./daily-summary";
 import type { LessonReview } from "./lesson-review";
 import type { PuzzleTheme } from "./puzzles";
 import { compareScores, cupPoints, weekDates, type CupRound } from "./cup";
@@ -17,6 +18,7 @@ export type DailyRecord = {
   completed: boolean;
   chestOpened: boolean;
   chestXP?: number;
+  weeklyBonus?: boolean;
   assisted?: boolean;
   xp?: number; started?: number; ms?: number;
 };
@@ -241,7 +243,13 @@ export function completeDaily(
     }
     progress.lastDailyDate = dateKey;
     progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
-    if (progress.streak > 0 && progress.streak % 7 === 0) progress.freezeAvailable = true;
+    if (progress.streak > 0 && progress.streak % 7 === 0) {
+      progress.freezeAvailable = true;
+      if(!previous?.weeklyBonus){
+        progress.daily[dateKey].weeklyBonus=true;
+        progress.xp+=weeklyXP;
+      }
+    }
     if (grantBadge(progress, "daily-debut")) unlocked.push("daily-debut");
     if (perfect) {
       progress.perfectDailies += 1;

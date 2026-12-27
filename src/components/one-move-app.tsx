@@ -1,6 +1,7 @@
 "use client";
 
 import {Rewards,Bonus} from "./video-rewards";
+import {DailySummary} from "./daily-summary";
 import {NextDaily,useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
@@ -196,15 +197,17 @@ export function OneMoveApp() {
       window.removeEventListener("focus",visit);
     };
   }, []);
-  const install=useInstallPrompt();
+  const installOffer=useInstallPrompt();
   const cloud=useCloud();
-  const adFree=cloud.user?.plan==="active"||cloud.user?.plan==="ending";
+  const adFree=!cloud.mismatch&&(cloud.user?.plan==="active"||cloud.user?.plan==="ending");
   const freePlan=!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
   const canAdvertise=freePlan&&!cloud.offline&&!cloud.mismatch;
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = parseProgress(raw);
+  const twice=Object.values(progress.daily).filter(d=>d?.completed).length>=2;
+  const install=twice?installOffer:null;
   const language = progress.language;
   const t = labels(language);
   const [saved] = useState(() => {
@@ -495,7 +498,7 @@ export function OneMoveApp() {
     {header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <Home week={()=>setPanel("streak")} premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
@@ -543,20 +546,10 @@ export function OneMoveApp() {
           <Icon name="flame"/>{progress.streak} {progress.streak===1?t("giorno","day"):t("giorni","days")}
           <small>{t("Record","Best")} · {progress.bestStreak}</small>
         </div>
-        <p>{t("Risolvi i 5 puzzle del giorno per continuare la serie.","Solve all 5 daily puzzles to keep your streak going.")}</p>
-        <div className="streak-calendar">
-          <strong>{t("Ultime 4 settimane","Last 4 weeks")}</strong>
-          {Array.from({length:28},(_,i)=>{
-            const key=new Date(Date.parse(date)-(27-i)*86400000).toISOString().slice(0,10);
-            const done=!!progress.daily[key]?.completed;
-            return <span key={key} data-done={done} aria-current={key===date?"date":undefined} title={key}
-              aria-label={key+" · "+(done?t("Completato","Done"):t("Non completato","Not done"))}>
-              {Number(key.slice(-2))}{done&&" ✓"}</span>;
-          })}
-        </div>
+        <DailySummary date={date} progress={progress}/>
         <div className="stat-tip">
           <strong><ShieldCheck size={19}/>{progress.freezeAvailable?t("Salvaserie disponibile","Streak freeze ready"):t("Salvaserie in ricarica","Streak freeze recharging")}</strong>
-          {t("Protegge la serie se salti un giorno. Si ricarica ogni 7 giorni di serie.","Covers one missed day. Recharges every 7 streak days.")}
+          {t("Protegge la serie se salti un giorno. Ogni 7 giorni di serie si ricarica e ricevi 100 XP.","Covers one missed day. Every 7 streak days it refills and you earn 100 XP.")}
         </div>
         <Bonus offer={{kind:"freeze"}} label={t("Ricarica il salvaserie","Refill streak protection")}/>
       </>}
@@ -624,7 +617,7 @@ export function OneMoveApp() {
               href={"https://wa.me/?text="+encodeURIComponent(challengeText(dailyScore,language,location.origin+"/",progress.streak))}>
               <MessageCircle size={20}/>{t("Sfida un amico su WhatsApp","Challenge a friend on WhatsApp")}
             </a>
-            <NextDaily date={date} language={language} streak={progress.streak} install={install}/>
+            <NextDaily twice={twice} bonus={record.weeklyBonus} date={date} language={language} streak={progress.streak} install={install}/>
           </>}
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>

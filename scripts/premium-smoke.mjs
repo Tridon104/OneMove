@@ -56,7 +56,7 @@ try{
     const list=page.locator(".premium-guide");
     await list.waitFor();
     assert.equal(await list.locator("li").count(),7);
-    assert.match(await list.locator("li b").last().innerText(),/3 (bonus|credits)/);
+    assert.match(await list.locator("li b").last().innerText(),/Inclusa|Included/);
     await capture("premium-guide");
     await page.locator(".modal-x").click();
     await button.click();

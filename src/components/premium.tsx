@@ -1,7 +1,8 @@
 "use client";
+import {Insights} from "./daily-summary";
 import {measure} from "@/lib/metrics";
 import {useEffect,useState} from "react";
-import {ArrowRight,ChevronRight,Gift,Heart,Lightbulb,MonitorOff,Palette,PanelsTopLeft,ShieldCheck,Snowflake,Zap} from "lucide-react";
+import {ArrowRight,ChartNoAxesCombined,ChevronRight,Gift,Heart,Lightbulb,MonitorOff,Palette,PanelsTopLeft,ShieldCheck,Snowflake,Zap} from "lucide-react";
 import {Modal} from "./modal";
 import {RoyalCrest} from "./art/royal-crest";
 import {Chest} from "./art/chest";
@@ -41,7 +42,7 @@ function BonusGuide({language,close}:{language:Progress["language"];close:()=>vo
     [Snowflake,1,t("Salvaserie","Streak protection"),t("Ricaricalo se è vuoto, una volta ogni 7 giorni.","Refill it when empty, once every 7 days.")],
     [Lightbulb,1,t("Indizio tattico","Tactical clue"),t("In allenamento, fino a due volte al giorno.","In training, up to twice a day.")],
     [PanelsTopLeft,1,t("Prova una scacchiera","Try a board"),t("Scegli un tema bloccato in Collezione per 24 ore.","Try a locked theme in Collection for 24 hours.")],
-    [Palette,3,t("Scacchiera personalizzata","Custom board"),t("Crea i tuoi colori per 24 ore. Puoi usare i 3 bonus anche in giorni diversi.","Design your own colours for 24 hours. You can spend the 3 credits over several days.")],
+    [Palette,0,t("Scacchiera personalizzata","Custom board"),t("Scegli una palette o crea i tuoi colori. Puoi cambiarli senza limiti finché sei abbonato.","Choose a palette or make your own. Change it as often as you like while subscribed.")],
   ] as const;
   return <Modal title={t("I bonus Premium","Premium bonuses")} closeLabel={t("Chiudi","Close")} onClose={close}>
     <div className="premium-guide">
@@ -50,7 +51,7 @@ function BonusGuide({language,close}:{language:Progress["language"];close:()=>vo
         <li key={title}>
           <Icon aria-hidden="true" size={23} strokeWidth={2.6}/>
           <div><strong>{title}</strong><p>{description}</p></div>
-          <b>{cost} {t("bonus",cost>1?"credits":"credit")}</b>
+          <b>{cost?cost+" "+t("bonus","credit"):t("Inclusa","Included")}</b>
         </li>)}</ul>
     </div>
   </Modal>;
@@ -111,10 +112,13 @@ export function Premium({cloud,progress,date,account,collection}:Props){
         <li><div className="perk-icon perk-loot"><Chest/></div>
           <div><h2><button type="button" className="premium-details" aria-haspopup="dialog" aria-label={t("3 bonus al giorno. Scopri i 7 premi","3 daily bonuses. Explore all 7 rewards")} onClick={()=>setGuide(true)}>
             {t("3 bonus al giorno","3 daily bonuses")}<ChevronRight size={18} strokeWidth={3} aria-hidden="true"/>
-          </button></h2><p>{t("Scegli fra 7 premi, tra cui XP doppi e una vita in Rush. Senza video.","Pick from 7 rewards, including double XP and an extra Rush life. No videos.")}</p></div></li>
+          </button></h2><p>{t("Raddoppia gli XP del forziere o recupera una vita in Rush. Senza video.","Double your chest XP or get an extra Rush life. No videos.")}</p></div></li>
         <li><div className="perk-icon perk-board"><ChessPiece type="n" color="w"/></div>
-          <div><h2>{t("Scacchiere da provare","Try new boards")}</h2><p>{t("Per 24 ore, prova un tema con 1 bonus o crea il tuo con 3.","For 24 hours, try a theme for 1 credit or design your own for 3.")}</p></div></li>
+          <div><h2>{t("La tua scacchiera","Your own board")}</h2><p>{t("Tre palette esclusive e colori personalizzabili senza limiti o costi in bonus finché sei abbonato.","Three exclusive palettes and unlimited custom colours at no credit cost while subscribed.")}</p></div></li>
+        {!member&&<li><div className="perk-icon perk-analysis"><ChartNoAxesCombined/></div>
+          <div><h2>{t("Scopri dove migliorare","Know what to practise")}</h2><p>{t("Confronta precisione per difficoltà e tempo medio delle sfide degli ultimi 30 giorni.","Explore first-try rates by difficulty and average time for your last 30 days.")}</p></div></li>}
       </ul>
+      {member&&!mismatch&&<Insights date={date} progress={progress}/>}
       <div className="premium-offer">
         {member&&!mismatch&&!offline&&<div className="premium-balance">
           <strong>{t("Bonus rimasti oggi","Bonuses left today")} · {remaining}/3</strong>

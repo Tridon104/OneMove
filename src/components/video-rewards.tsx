@@ -32,6 +32,7 @@ export function useTrial(){
   const state=useContext(Context);
   const v=state?.progress.videos;
   if(!state||!v?.equipped)return;
+  if(v.equipped==="studio")return state.pass?v.studio:undefined;
   const board=v[v.equipped];
   if(board&&board.until>Math.max(state.now,v.updated))return "id" in board?themeById(board.id):board;
 }
@@ -91,6 +92,11 @@ function Preview({colors}:{colors:Colors}){
   </div>;
 }
 
+const palettes=[
+  {name:["Aurora","Aurora"],light:"#f7eaff",dark:"#9557af",rim:"#412961"},
+  {name:["Laguna reale","Royal lagoon"],light:"#d7fff1",dark:"#16868e",rim:"#13374a"},
+  {name:["Ambra","Amber"],light:"#fff3c9",dark:"#cb7144",rim:"#763949"},
+] as const;
 export function BoardLab(){
   const ctx=useContext(Context)!;
   const {progress,enabled,now,pass}=ctx;
@@ -99,8 +105,14 @@ export function BoardLab(){
   const locked=[...LEVEL_BOARDS,...THEMES].filter(x=>!progress.unlockedThemes.includes(x.id));
   const [id,select]=useState("");
   const trial=locked.find(x=>x.id===id)??locked[0];
-  const [colors,pick]=useState<Colors>(()=>({light:v?.draft?.light??v?.custom?.light??"#fff3d4",dark:v?.draft?.dark??v?.custom?.dark??"#509a93",rim:v?.draft?.rim??v?.custom?.rim??"#203c55"}));
-  function equip(key?:"custom"|"trial"){
+  const [colors,pick]=useState<Colors>(()=>(pass&&v?.studio)||({light:v?.draft?.light??v?.custom?.light??"#fff3d4",dark:v?.draft?.dark??v?.custom?.dark??"#509a93",rim:v?.draft?.rim??v?.custom?.rim??"#203c55"}));
+  function saveDesign(){
+    if(!pass||colors.light===colors.dark)return;
+    const draft=loadProgress();
+    draft.videos={claims:[],parts:0,...draft.videos,updated:Date.now(),studio:{light:colors.light,dark:colors.dark,rim:colors.rim},equipped:"studio"};
+    saveProgress(draft);
+  }
+  function equip(key?:"custom"|"trial"|"studio"){
     const draft=loadProgress();
     if(draft.videos){draft.videos.equipped=key;draft.videos.updated=new Date().getTime();saveProgress(draft);}
   }
@@ -118,7 +130,12 @@ export function BoardLab(){
         <span>{name} · {v?.equipped===key?t("Disattiva","Unequip"):t("Usa","Equip")}<small>{t("Fino al","Until")} {clock(item.until)}</small></span>
       </button>;
     })}
-    {(!v?.custom||v.custom.until<=now)&&<>
+    {pass&&v?.studio&&<button className="cf-bonus" onClick={()=>equip(v.equipped==="studio"?undefined:"studio")}>
+      <Preview colors={v.studio}/><span>{t("Personalizzata","Custom")} · {v.equipped==="studio"?t("Disattiva","Unequip"):t("Usa","Equip")}</span>
+    </button>}
+    {pass&&<div className="studio-colors">{palettes.map(p=><button type="button" key={p.rim} onClick={()=>pick(p)}>
+      <Preview colors={p}/>{t(p.name[0],p.name[1])}</button>)}</div>}
+    {(pass||!v?.custom||v.custom.until<=now)&&<>
       <div className="cf-paints">
         <Preview colors={colors}/>
         {(["light","dark","rim"] as const).map((field,i)=><label key={field}>
@@ -126,10 +143,12 @@ export function BoardLab(){
           {[t("Chiare","Light"),t("Scure","Dark"),t("Bordo","Rim")][i]}
         </label>)}
       </div>
-      {colors.light===colors.dark?<p>{t("Scegli due colori diversi.","Choose two different colours.")}</p>:!enabled?
-        <p>{t("Anteprima dei colori. Lo sblocco per 24 ore non è ancora disponibile.","Colour preview. The 24-hour unlock is not available yet.")}</p>:
+      {colors.light===colors.dark?<p>{t("Scegli due colori diversi.","Choose two different colours.")}</p>:pass?
+        <button className="action" disabled={v?.equipped==="studio"&&v.studio?.light===colors.light&&v.studio.dark===colors.dark&&v.studio.rim===colors.rim}
+          onClick={saveDesign}>{t("Salva e usa · Premium","Save and use · Premium")}</button>:!enabled?
+        <p>{t("Con Premium puoi salvare e usare i tuoi colori senza spendere bonus.","Save and play with your own colours at no credit cost with Premium.")}</p>:
         <>
-          <p>{pass?t("Servono 3 bonus per usarla per 24 ore. Puoi completarli anche domani.","Use 3 credits for 24 hours of play. You can finish tomorrow."):t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
+          <p>{t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
           <Bonus offer={{kind:"custom",colors}} label={t("Colori personalizzati","Custom colours")+" · "+(v?.parts??0)+"/3"}/>
         </>}
     </>}

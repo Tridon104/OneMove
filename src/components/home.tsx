@@ -1,3 +1,4 @@
+import {WeekLink} from "./daily-summary";
 import {RoyalCrest} from "./art/royal-crest";
 import {Sponsor} from "./sponsor";
 import {NextDaily} from "./next-daily";
@@ -166,10 +167,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   progress: Progress; date: string; daily: () => void; rush: () => void;
-  premiumLink:ReactNode; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
+  week:()=>void; premiumLink:ReactNode; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ premiumLink,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ week,premiumLink,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const [board,setBoard] = useState<CupTable>();
@@ -217,7 +218,7 @@ export function Home({ premiumLink,reminder,install, progress, date, daily, rush
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
-          {done&&<NextDaily reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
+          {done&&<NextDaily twice={Object.values(progress.daily).filter(d=>d?.completed).length>=2} bonus={today.weeklyBonus} reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
         </section>
         {done&&<Sponsor slot="home"/>}
         <Consent language={progress.language}/>
@@ -249,6 +250,7 @@ export function Home({ premiumLink,reminder,install, progress, date, daily, rush
       <aside>
         <h2 className="section-label">{t("I tuoi progressi","Your progress")}</h2>
         <Profile progress={progress} compact />
+        <WeekLink date={date} progress={progress} open={week}/>
         {premiumLink}
         <Missions progress={progress} date={date} claim={claim} />
         <button className="panel month-goal" onClick={profile}>

@@ -24,12 +24,13 @@ try{
   await page.reload();
   await lab.locator("summary").click();
   await lab.locator("input").first().fill("#fceadd");
-  await lab.getByRole("button",{name:/Colori personalizzati.*0\/3/}).click();
+  await lab.getByRole("button",{name:/Salva e usa/}).click();
   await lab.getByRole("button",{name:/Personalizzata.*Disattiva/}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
   const key="one-move-progress-v1";
   await page.evaluate(k=>{
     const p=JSON.parse(localStorage[k]);
+    if(p.videos.claims.length||p.videos.studio.light!=="#fceadd")throw Error("Design used credits");
     const date=new Date().toISOString().slice(0,10);
     p.daily={[date]:{marks:Array(5).fill("first"),completed:true,xp:150,chestOpened:true,chestXP:50}};
     localStorage[k]=JSON.stringify(p);
@@ -40,7 +41,7 @@ try{
   assert.equal(await page.locator(".cf-display,.cf-ad-choice").count(),0);
   await page.goto(base+"/?view=chest");
   await page.locator(".modal").waitFor();
-  assert.equal(await page.locator(".cf-bonus").count(),0);
+  assert.ok(await page.locator(".cf-bonus").count()>0);
   await page.goto(base+"/?view=training");
   await page.getByRole("button",{name:/Smart Training/}).click();
   await page.locator(".play-board").waitFor();
@@ -48,5 +49,5 @@ try{
   assert.equal(await color(),"#fceadd");
   assert.deepEqual(external,[]);
   assert.deepEqual(errors,[]);
-  console.log("Board preview, ad-free unlock, quota and training board passed");
+  console.log("Board preview, ad-free unlock, saved palette and training board passed");
 }finally{await browser.close();}
