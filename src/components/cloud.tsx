@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
 import {labels} from "@/lib/language";
 import {Bell,Check,ChevronRight,CircleUserRound,CloudOff,LogOut,Mail,MailCheck,Send,ShieldCheck,Trash2} from "lucide-react";
+import {AccountEmblem} from "./art/account-emblem";
 import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
 import {measure} from "@/lib/metrics";
@@ -114,10 +115,17 @@ export function AccountLink({progress,cloud,open,profile=false}:{progress:Progre
   const t=labels(progress.language);
   const signed=!!cloud.user?.id;
   if(!signed&&!cloud.user?.enabled)return null;
-  return <button className={"account-link"+(profile?" profile-login":"")} onClick={open}>
+  const caption=signed?cloud.offline||cloud.mismatch?t("Sincronizzazione in pausa","Sync paused"):t("Sincronizzazione e promemoria","Sync and reminders"):t("Salva XP, serie e premi","Save XP, streak and rewards");
+  if(profile)return <button type="button" className="profile-shortcut profile-login" onClick={open}>
+    <AccountEmblem/>
+    <span><strong>{signed?t("Il tuo","Your"):t("Accedi con","Sign in with")} <b>{signed?"account":"email"}</b></strong>
+      <small>{caption}</small></span>
+    <ChevronRight size={20} strokeWidth={3} aria-hidden="true"/>
+  </button>;
+  return <button type="button" className="account-link" onClick={open}>
     <span>{signed?<CircleUserRound/>:<Mail/>}</span>
     <div><strong>{signed?t("Il tuo account","Your account"):t("Accedi con email","Sign in with email")}</strong>
-      <small>{signed?cloud.offline||cloud.mismatch?t("Sincronizzazione in pausa","Sync paused"):t("Sincronizzazione e promemoria","Sync and reminders"):t("Salva XP, serie e premi","Save XP, streak and rewards")}</small>
+      <small>{caption}</small>
     </div><ChevronRight size={20}/>
   </button>;
 }

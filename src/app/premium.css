@@ -102,22 +102,25 @@ nav .premium-tab[aria-current], .top nav .premium-tab[aria-current] {
 }
 
 /* Membership shortcuts share the insignia and balance with the main offer. */
-.premium-link {
+.profile-shortcut {
   display:flex; text-align:left; align-items:center; gap:11px; padding:11px 13px;
   border-radius:20px; border:1px solid #f3d996; width:100%;
   color:#342663; background:linear-gradient(112deg,#ffefbb,#fff9e9 74%);
   box-shadow:0 3px #f4e3b8;
 }
-.content > .premium-link { max-width:440px; margin:0 auto 21px; }
-.premium-link .royal-crest { flex:0 0 52px; width:52px; }
-.premium-link strong { font:620 19px/1.16 var(--display); }
+.content > .profile-shortcut { max-width:440px; margin:0 auto 21px; }
+.profile-shortcut > svg:first-child { flex:0 0 52px; width:52px; }
+.profile-shortcut strong { font:620 19px/1.16 var(--display); }
 .premium-link b { color:#784805; font-weight:inherit; }
-.premium-link small { display:block; font-size:14px; font-weight:800; line-height:1.24; margin-top:3px; color:#644e38; }
-.premium-link > svg:last-child { margin-left:auto; flex:none; }
+.profile-shortcut small { display:block; font-size:14px; font-weight:800; line-height:1.24; margin-top:3px; color:#644e38; }
+.profile-shortcut > svg:last-child { margin-left:auto; flex:none; }
+.profile-login { background:linear-gradient(112deg,#bbf4e3,#eefff9 74%); color:#173d53; border-color:#9ce3d3; box-shadow:0 3px #a5e1d6; }
+.profile-login b { color:#007563; font-weight:inherit; }
+.profile-login small { color:#335c60; }
 .premium-link[data-member="true"] { color:white; background:linear-gradient(110deg,#5b4bba,#28205e); border-color:#5747aa; box-shadow:0 3px #221656; }
 .premium-link[data-member="true"] b { color:#ffdc66; }
 .premium-link[data-member="true"] small { color:#eeeaff; }
-.premium-link:active { transform:translateY(2px); }
+.profile-shortcut:active { transform:translateY(2px); }
 .pass-top .premium-badge {
   display:inline-flex; align-items:center; gap:5px; padding:3px 11px 3px 5px;
   background:linear-gradient(120deg,#ffec93,#ffbf31); color:#392260; border:1px solid #fff4bc;
@@ -140,10 +143,10 @@ nav .premium-tab[aria-current], .top nav .premium-tab[aria-current] {
 .premium-guide li strong { display:block; font:600 17px/1.2 var(--display); color:#203657; margin-bottom:3px; }
 .premium-guide li b { background:#fff3ca; color:#77420a; font-size:13px; font-weight:900; padding:4px 8px; border-radius:12px; white-space:nowrap; }
 @media (max-width:370px) {
-  .premium-link { gap:8px; padding-inline:10px; }
-  .premium-link .royal-crest { flex-basis:42px; width:42px; }
-  .premium-link strong { font-size:17px; }
-  .premium-link small,.premium-guide { font-size:13px; }
+  .profile-shortcut { gap:8px; padding-inline:10px; }
+  .profile-shortcut > svg:first-child { flex-basis:42px; width:42px; }
+  .profile-shortcut strong { font-size:17px; }
+  .profile-shortcut small,.premium-guide { font-size:13px; }
   .premium-guide li { grid-template-columns:22px minmax(0,1fr) auto; gap:7px; }
   .premium-guide li strong { font-size:16px; }
   .premium-guide li b { font-size:12px; padding:4px 6px; }

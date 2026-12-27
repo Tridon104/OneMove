@@ -68,7 +68,18 @@ try{
     await profile.click();
     await page.locator(".profile-login").waitFor();
     assert.equal(await page.locator(".premium-badge").count(),0);
+    const checkShortcuts=async()=>{
+      const [login,offer]=await page.locator(".content > .profile-shortcut").evaluateAll(nodes=>nodes.map(node=>{
+        const rect=node.getBoundingClientRect();
+        return [rect.left,rect.width,node.querySelector("strong").getBoundingClientRect().left,getComputedStyle(node).borderRadius];
+      }));
+      assert.deepEqual(login,offer);
+      await page.locator(".profile-login").click();
+      await page.locator(".account-page").waitFor();
+      await page.locator(".modal-x").click();
+    };
     await capture("premium-profile");
+    await checkShortcuts();
     await page.locator("nav:visible button").first().click();
     await homeLink.scrollIntoViewIfNeeded();
     await capture("premium-home");
@@ -87,6 +98,7 @@ try{
       await profile.click();
       await page.locator(".rank-pass .premium-badge").waitFor();
       await capture("premium-pass");
+      await checkShortcuts();
       const link=page.locator('.premium-link[data-member="true"]');
       assert.match(await link.innerText(),/3\/3/);
       await link.click();

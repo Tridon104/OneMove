@@ -21,7 +21,7 @@ export function PremiumLink({cloud,progress,date,open}:Pick<Props,"cloud"|"progr
   const member=user?.plan==="active"||user?.plan==="ending";
   if(offline||mismatch||!user||(!member&&(user.plan!=="available"||(!user.id&&!user.enabled))))return null;
   const t=labels(progress.language);
-  return <button type="button" className="premium-link" data-member={member} onClick={open}>
+  return <button type="button" className="profile-shortcut premium-link" data-member={member} onClick={open}>
     <RoyalCrest/>
     <span><strong>ChessFive <b>Premium</b></strong>
       <small>{member?t("Bonus rimasti oggi","Bonuses left today")+" · "+balance(progress,date)+"/3":
