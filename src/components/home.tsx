@@ -21,7 +21,7 @@ import { seasonDays, loadProgress, saveProgress, type Progress } from "@/lib/pro
 import { LEVEL_BOARDS, RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
-export type Screen = "home" | "cup" | "friends" | "awards" | "collection";
+export type Screen = "home" | "premium" | "cup" | "friends" | "awards" | "collection";
 type Navigate = (to: Screen) => void;
 
 function LanguageFlag({ language }: { language: Language }) {
@@ -40,13 +40,14 @@ function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;s
   const links = [
     ["home", "house", t("Gioca", "Play")],
     ["cup", "trophy", t("Coppa", "Cup")],
+    ["premium", "crown", "Premium"],
     ["friends", "users", t("Amici", "Friends")],
     ["awards", "star", t("Profilo", "Profile")],
   ] as const;
 
   return <nav className={mobile?"bottom-navigation":"desktop-navigation"} aria-label={t("Menu principale", "Main menu")}>
           {links.map(([id, icon, title]) =>
-            <button key={id} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
+            <button key={id} className={id==="premium"?"premium-tab":undefined} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
               {icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
             </button>)}
         </nav>;

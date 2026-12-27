@@ -20,6 +20,14 @@ const call=async(body?:object)=>{
   return response.json();
 };
 
+// Both the account and Premium screens use the same authenticated server flow.
+export async function openBilling(action:"checkout"|"portal",id:string){
+  const payload=await call({action,id});
+  const url=new URL(payload.url);
+  if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(url.origin))throw Error();
+  location.assign(url.href);
+}
+
 export function useCloud(){
   const [user,set]=useState<Identity>();
   const [offline,setOffline]=useState(false);
@@ -142,14 +150,13 @@ export function Account({progress,cloud,close}:{progress:Progress;cloud:CloudSta
         const progress=portable(loadProgress());
         if(JSON.stringify(progress)!==JSON.stringify(remote.progress))await call({action:"sync",id:remote.id,revision:remote.revision,progress});
       }
-      const payload=await call({action,club:action==="verify"?progress.club:undefined,id:user?.id,email:email.trim(),language:progress.language,hour,
-        zone:Intl.DateTimeFormat().resolvedOptions().timeZone,key:link?link[2]:action==="verify"?pin:undefined});
       if(action==="checkout"||action==="portal"){
-        const url=new URL(payload.url);
-        if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(url.origin))throw Error();
-        location.assign(url.href);
+        if(!user?.id)throw Error();
+        await openBilling(action,user.id);
         return;
       }
+      const payload=await call({action,club:action==="verify"?progress.club:undefined,id:user?.id,email:email.trim(),language:progress.language,hour,
+        zone:Intl.DateTimeFormat().resolvedOptions().timeZone,key:link?link[2]:action==="verify"?pin:undefined});
       if(action==="request")setSent(true);
       if(action==="verify"||action==="unsubscribe"){
         history.replaceState(history.state,"",location.pathname+location.search);

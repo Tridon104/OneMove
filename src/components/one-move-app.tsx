@@ -19,6 +19,7 @@ import { PicoCup } from "./pico-cup";
 import { Friends } from "./friends";
 import { DailyReview } from "./daily-review";
 import { Chapters,type ChapterSelection } from "./chapters";
+import { Premium } from "./premium";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
@@ -50,7 +51,7 @@ function readView() {
   const view = typeof window!=="undefined"&&/^#(login|unsubscribe)=[a-f0-9]{64}$/.test(location.hash)
     ? "account" : params.get("view");
   const section = params.get("section") ?? view;
-  const screen: Screen = section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
+  const screen: Screen = section === "premium" || section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
   const day = params.get("day") ?? "";
   const band=params.get("band")??undefined;
@@ -427,7 +428,7 @@ export function OneMoveApp() {
     if (restoring.current) { restoring.current = false; if(href!==location.pathname+location.search+location.hash)history.replaceState({oneMove:true},"",href); currentUrl.current = href; }
     else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
-    const names: Record<string,string> = {account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Impara","Learn"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
+    const names: Record<string,string> = {premium:"Premium",account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Impara","Learn"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "ChessFive · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
   },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
   useEffect(()=>{
@@ -489,6 +490,7 @@ export function OneMoveApp() {
       {screen === "home" ?
         <Home showSponsor={freePlan&&!cloud.mismatch&&!invite&&!location.hash} pauseSponsor={!!panel||cloud.offline} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
+        screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}

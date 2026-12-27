@@ -12,6 +12,7 @@ import "./mobile.css";
 import "./friends.css";
 import "./dialogs.css";
 import "./academy.css";
+import "./premium.css";
 
 export const viewport = { viewportFit: "cover", themeColor: "#f6faff" };
 
