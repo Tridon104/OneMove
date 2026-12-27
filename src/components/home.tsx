@@ -242,7 +242,7 @@ export function Home({ showSponsor,pauseSponsor,reminder,install, progress, date
           </button>
         </div>
         <button className="archive" onClick={archive}><CalendarDays size={20}/>{t("Archivio sfide", "Daily archive")}<ChevronRight size={18}/></button>
-        {done&&showSponsor&&<Sponsor language={progress.language} paused={pauseSponsor}/>}
+        {done&&showSponsor&&<Sponsor slot="archive" language={progress.language} paused={pauseSponsor}/>}
       </div>
       <aside>
         <h2 className="section-label">{t("I tuoi progressi","Your progress")}</h2>
@@ -253,6 +253,7 @@ export function Home({ showSponsor,pauseSponsor,reminder,install, progress, date
             <small>{t("Completa 5 sfide del giorno","Complete 5 Daily Fives")}</small></span>
           <b>{Math.min(5,seasonDays(progress,date))}/5</b>
         </button>
+        {done&&showSponsor&&<Sponsor slot="progress" language={progress.language} paused={pauseSponsor}/>}
         <button className="plain-btn" onClick={info}>{t("Informazioni e regole","Information & rules")}</button>
       </aside>
     </div>

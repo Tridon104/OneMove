@@ -5,6 +5,7 @@ import {chromium} from "playwright";
 const origin=new URL(process.env.TEST_BASE_URL||"http://127.0.0.1:3000").origin;
 assert.ok(["localhost","127.0.0.1"].includes(new URL(origin).hostname));
 const display="https://bauval.org/22/e43718937e843a57e97114243b612e06";
+const rectangle="https://bauval.org/22/2bf3431e99af1eead567a65018e74044";
 const cmp="https://fundingchoicesmessages.google.com/i/pub-3394497759215986?ers=1";
 const ads="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3394497759215986";
 const mockConsent=`
@@ -19,7 +20,7 @@ const mockConsent=`
 const browser=await chromium.launch();
 try {
   for(const width of [320,360,390,500,1280]){
-    const context=await browser.newContext({viewport:{width,height:740},locale:"it-IT",serviceWorkers:"block",reducedMotion:"reduce"});
+    const context=await browser.newContext({viewport:{width,height:width===1280&&process.argv.includes("--adsterra")?1640:740},locale:"it-IT",serviceWorkers:"block",reducedMotion:"reduce"});
     const network=[],errors=[];
     let plan="off";
     await context.route("**/*",route=>{
@@ -29,11 +30,11 @@ try {
       }
       if(new URL(url).origin===origin)return route.continue();
       network.push(url);
-      if(url===display)return route.fulfill({contentType:"application/javascript",body:`
+      if(url===display||url===rectangle)return route.fulfill({contentType:"application/javascript",body:`
         (()=>{
         const script=document.currentScript;
         if(top!==window||script.dataset.cfasync!=="false"||atOptions.format!=="iframe"||
-          atOptions.key!=="e43718937e843a57e97114243b612e06")throw Error("Invalid placement");
+          script.src!=="https://bauval.org/22/"+atOptions.key)throw Error("Invalid placement");
         const creative=document.createElement("div");
         creative.dataset.creative="mock";
         creative.style.cssText="width:"+atOptions.width+"px;height:"+atOptions.height+"px";
@@ -98,8 +99,12 @@ try {
       }
       assert.deepEqual(network,[]);
       plan=width===390?"available":"off";
+      const idle=width===360||width===1280;
+      if(idle)await page.clock.install();
       await page.goto(origin);
-      const slot=page.locator(".cf-display-slot");
+      const slot=page.locator('.activities [data-slot="archive"] .cf-display-slot');
+      const lower=page.locator('aside [data-slot="progress"] .cf-display-slot');
+      const large=lower.locator('[data-creative="mock"]');
       await slot.scrollIntoViewIfNeeded();
       const creative=slot.locator('[data-creative="mock"]');
       await creative.waitFor();
@@ -108,16 +113,26 @@ try {
       const rect=await creative.boundingBox();
       assert.ok(rect.width===320&&rect.height===50&&rect.x>=-1&&rect.x+320<=width+1,JSON.stringify(rect));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await lower.scrollIntoViewIfNeeded();
+      await large.waitFor();
+      const bounds=await large.boundingBox();
+      assert.ok(bounds.width===300&&bounds.height===250&&bounds.x>=-1&&bounds.x+300<=width+1,JSON.stringify(bounds));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      assert.equal(await lower.locator("script[src]").getAttribute("src"),rectangle);
+      assert.equal(await slot.locator("script[src]").getAttribute("src"),display);
       const original=await creative.elementHandle();
+      const second=await large.elementHandle();
       for(const button of [".daily-chest",".archive",".top .icon-btn"]){
         await page.locator(button).click();
         await page.locator(".modal-x").waitFor();
         await slot.waitFor({state:"hidden"});
         assert.equal(await original.evaluate(node=>node.isConnected),true);
+        assert.equal(await second.evaluate(node=>node.isConnected),true);
         await page.locator(".modal-x").click();
         await slot.scrollIntoViewIfNeeded();
         await creative.waitFor();
         assert.equal(await original.evaluate(node=>node.isConnected),true);
+        assert.equal(await second.evaluate(node=>node.isConnected),true);
       }
       // A failed background sync pauses the existing banner. Recovery must
       // not require a reload or count a second impression.
@@ -132,26 +147,34 @@ try {
       await refresh();
       await slot.waitFor({state:"hidden"});
       await page.unroute(accountUrl,failCheck);
-      await refresh();
+      if(idle){
+        // No focus, click, online event or manual refresh to help recovery.
+        const automatic=page.waitForResponse(r=>r.url()===accountUrl&&r.request().method()==="GET");
+        await page.clock.fastForward(61000);
+        await automatic;
+      }else await refresh();
       await creative.waitFor();
       assert.equal(await original.evaluate(node=>node.isConnected),true);
-      assert.deepEqual(network,[display]);
+      assert.equal(await second.evaluate(node=>node.isConnected),true);
+      assert.deepEqual([...network].sort(),[display,rectangle].sort());
       // Leaving Home removes the slot. A new Home visit can show it again.
       await page.locator("nav:visible button").last().click();
       await slot.waitFor({state:"detached"});
       await page.locator(".top .identity").click();
       await slot.scrollIntoViewIfNeeded();
       await creative.waitFor();
-      assert.deepEqual(network,[display,display]);
+      await lower.scrollIntoViewIfNeeded();
+      await large.waitFor();
+      assert.deepEqual([...network].sort(),[display,display,rectangle,rectangle].sort());
       await page.goto(origin+"/?view=privacy");
       await page.locator("details:has(.ad-setting) summary").click();
       await preference.click();
       assert.deepEqual(await saved(),[width!==360,false]);
       await page.goto(origin);
       await page.locator(".archive").scrollIntoViewIfNeeded();
-      assert.deepEqual(network,[display,display]);
+      assert.deepEqual([...network].sort(),[display,display,rectangle,rectangle].sort());
       assert.deepEqual(errors,[]);
-      console.log("Plan, consent, chest, dialogs, offline recovery, navigation and revocation passed",width);
+      console.log("Both banners, plan, consent, chest, dialogs, offline recovery, navigation and revocation passed",width);
       await context.close();
       continue;
     }

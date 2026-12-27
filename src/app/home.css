@@ -334,8 +334,10 @@
 section.cf-pass {flex-direction:column; align-items:stretch;}
 .cf-pass p {font-size:14px;}
 .cf-sponsor.cf-display {min-height:110px}
-.cf-display-slot {width:320px;min-height:50px;margin-inline:calc(50% - 160px);line-height:0}
-@media (width < 320px){.cf-display{display:none}}
+.cf-display-slot {line-height:0}
+.dashboard aside .cf-display {margin-block:0;min-height:304px}
+@media (width < 320px){.cf-display[data-slot="archive"]{display:none}}
+@media (width < 300px){.cf-display{display:none}}
 .cf-lab {margin:14px 0;background:white;border:2px solid #dfeaf1;border-radius:20px;padding:12px 14px}
 .cf-lab summary {display:flex;align-items:center;gap:8px;cursor:pointer;font-size:18px;font-weight:800;min-height:44px;color:#106a65}
 .cf-lab summary::after {content:"+";margin-left:auto}

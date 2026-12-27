@@ -19,22 +19,27 @@ function choice(){
   }catch{}
   return null;
 }
-// Keep the publisher snippet in the top-level document. "iframe" is the
-// vendor's creative format. Never put the publisher tag itself inside a frame.
-function insertDisplayTag(host:HTMLDivElement,onError:()=>void){
-  const options=document.createElement("script");
-  options.textContent=`atOptions = {
-    'key' : 'e43718937e843a57e97114243b612e06',
-    'format' : 'iframe',
-    'height' : 50,
-    'width' : 320,
-    'params' : {}
-  };`;
-  const loader=document.createElement("script");
-  loader.setAttribute("data-cfasync","false");
-  loader.onerror=onError;
-  loader.src="https://bauval.org/22/e43718937e843a57e97114243b612e06";
-  host.append(options,loader);
+const units={
+  archive:{key:"e43718937e843a57e97114243b612e06",width:320,height:50},
+  progress:{key:"2bf3431e99af1eead567a65018e74044",width:300,height:250}
+};
+type Slot=keyof typeof units;
+
+// Both publisher scripts read the same global atOptions. Run one loader at
+// a time even when both placements come into view on the same desktop frame.
+// The vendor creates the creative iframe. The tag itself runs in the document.
+let queue=Promise.resolve();
+function insertDisplayTag(host:HTMLDivElement,unit:typeof units[Slot]){
+  return new Promise<void>((resolve,reject)=>{
+    const options=document.createElement("script");
+    options.textContent="atOptions = "+JSON.stringify({...unit,format:"iframe",params:{}})+";";
+    const loader=document.createElement("script");
+    loader.setAttribute("data-cfasync","false");
+    loader.onload=()=>resolve();
+    loader.onerror=()=>reject(Error("Banner unavailable"));
+    loader.src="https://bauval.org/22/"+unit.key;
+    host.append(options,loader);
+  });
 }
 
 // A page-level flag is only for withdrawal. A banner belongs to one Home
@@ -48,23 +53,33 @@ function rememberScript(){
   });
 }
 
-function Banner({title,paused}:{title:string;paused:boolean}){
+function Banner({title,paused,slot}:{title:string;paused:boolean;slot:Slot}){
+  const unit=units[slot];
   const node=useRef<HTMLDivElement>(null);
   const started=useRef(false);
   const [failed,fail]=useState(false);
   useEffect(()=>{
     const target=node.current;
     if(!target||paused||started.current||window.top!==window||!window.IntersectionObserver)return;
-    const load=()=>{
-      if(started.current||!target.isConnected||target.closest("[inert]")||
-        document.hidden||!navigator.onLine||location.hash||!choice())return;
+    let observing=true,queued=false;
+    const visible=()=>{
+      if(!observing||started.current||!target.isConnected||target.closest("[inert]")||
+        document.hidden||!navigator.onLine||location.hash||!choice())return false;
       const rect=target.getBoundingClientRect();
-      if(rect.width!==320||rect.left<0||rect.right>document.documentElement.clientWidth||
-        rect.bottom<=0||rect.top>=window.innerHeight)return;
-      started.current=true;
-      rememberScript();
-      observer.disconnect();
-      insertDisplayTag(target,()=>fail(true));
+      return rect.width===unit.width&&rect.left>=0&&rect.right<=document.documentElement.clientWidth&&
+        rect.bottom>0&&rect.top<window.innerHeight;
+    };
+    const load=()=>{
+      if(queued||!visible())return;
+      queued=true;
+      queue=queue.then(()=>{
+        queued=false;
+        if(!visible())return;
+        started.current=true;
+        rememberScript();
+        observer.disconnect();
+        return insertDisplayTag(target,unit);
+      }).catch(()=>fail(true));
     };
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(entry=>entry.isIntersecting))load();
@@ -74,6 +89,7 @@ function Banner({title,paused}:{title:string;paused:boolean}){
     window.addEventListener("online",load);
     window.addEventListener("resize",load);
     return ()=>{
+      observing=false;
       document.removeEventListener("visibilitychange",load);
       window.removeEventListener("online",load);
       window.removeEventListener("resize",load);
@@ -81,12 +97,13 @@ function Banner({title,paused}:{title:string;paused:boolean}){
       // React removes the whole slot on navigation. Keep an existing creative
       // intact across dialogs and temporary connection failures.
     };
-  },[paused]);
+  },[paused,unit]);
   if(failed)return null;
-  return <section className="cf-sponsor cf-display" aria-label={title} inert={paused}
+  return <section className="cf-sponsor cf-display" data-slot={slot} aria-label={title} inert={paused}
       style={{visibility:paused?"hidden":"visible"}}>
     <small>{title}</small>
-    <div className="cf-display-slot" ref={node}/>
+    <div className="cf-display-slot" ref={node} style={{width:unit.width,minHeight:unit.height,
+      marginInline:"calc(50% - "+unit.width/2+"px)"}}/>
   </section>;
 }
 export function useDisplayChoice(){
@@ -101,7 +118,7 @@ export function saveDisplayChoice(ok:boolean){
     return true;
   }catch{return false;}
 }
-export function Adsterra({language,paused}:{language:Language;paused:boolean}){
+export function Adsterra({language,paused,slot}:{language:Language;paused:boolean;slot:Slot}){
   const t=labels(language);
-  return useDisplayChoice()===true?<Banner paused={paused} title={t("Pubblicità","Advertisement")}/>:null;
+  return useDisplayChoice()===true?<Banner slot={slot} paused={paused} title={t("Pubblicità","Advertisement")}/>:null;
 }

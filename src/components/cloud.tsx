@@ -25,7 +25,7 @@ export function useCloud(){
   const [offline,setOffline]=useState(false);
   const [mismatch,setMismatch]=useState(false);
   useEffect(()=>{
-    let stop=false,timer=0;
+    let stop=false,timer=0,retry=false;
     async function refresh(){
       if(stop)return;
       if(active){schedule();return;}
@@ -33,6 +33,7 @@ export function useCloud(){
       try{
         const data:Identity=await call();
         if(stop)return;
+        retry=false;
         set(data);
         if(data.id){
           const {portable,mergeProgress}=await import("@/lib/sync");
@@ -58,7 +59,7 @@ export function useCloud(){
           if(localStorage.getItem(ownerKey)===data.id)localStorage.setItem("cf_synced",serialized);
         }
         setOffline(!data.id&&hasOwner());
-      }catch(error){if(!stop){setOffline(true);if(String(error).includes("409"))schedule();}}
+      }catch(error){if(!stop){retry=true;setOffline(true);if(String(error).includes("409"))schedule();}}
       finally{active=false;}
     }
     const schedule=()=>{clearTimeout(timer);timer=window.setTimeout(()=>void refresh(),900);};
@@ -66,7 +67,7 @@ export function useCloud(){
     const unsubscribe=subscribeProgress(()=>{if(hasOwner())schedule();});
     window.addEventListener("focus",schedule);window.addEventListener("online",schedule);
     window.addEventListener("cf-refresh",schedule);
-    const interval=setInterval(()=>{if(!document.hidden&&hasOwner())schedule();},60000);
+    const interval=setInterval(()=>{if(!document.hidden&&(retry||hasOwner()))schedule();},60000);
     void refresh();
     return ()=>{stop=true;clearTimeout(timer);clearInterval(interval);unsubscribe();window.removeEventListener("focus",schedule);window.removeEventListener("online",schedule);window.removeEventListener("cf-refresh",schedule);};
   },[]);

@@ -31,7 +31,7 @@ export function Consent({language,settings=false,landing=false}:{language:Langua
   const disclosure=t("Per misurare le campagne, Meta riceve IP, browser, percorso della pagina, ora ed evento di gioco o registrazione.",
     "To measure campaigns, Meta receives your IP, browser, page path, time and game or registration event.");
   const title=t("Statistiche facoltative","Optional analytics");
-  const adTitle=t("Banner pubblicitario","Ad banner");
+  const adTitle=t("Banner pubblicitari","Ad banners");
   const error=failed&&<small role="alert">{t("Impossibile salvare la scelta.","Could not save your choice.")}</small>;
   function choose(stats:boolean,ads:boolean,allowMeta:boolean){
     analytics(stats,allowMeta);
@@ -59,7 +59,7 @@ export function Consent({language,settings=false,landing=false}:{language:Langua
   return <section className="cf-choice" aria-label={heading}>
     <strong>{heading}</strong>
     <p>{t("Con il tuo consenso contiamo partite, provenienza dalle campagne e ritorni.","With your permission we count plays, campaign sources and return visits.")}
-      {adsterraEnabled&&t(" Per mostrare e misurare il banner dopo la sfida, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure the banner after play, the Adsterra script can access local browser data and use cookies and your IP address.")}
+      {adsterraEnabled&&t(" Per mostrare e misurare i banner dopo la sfida, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure banners after play, the Adsterra script can access local browser data and use cookies and your IP address.")}
       {metaEnabled&&" "+disclosure}</p>
     <p>{t("Puoi giocare anche se rifiuti e cambiare scelta nelle Impostazioni.","You can play if you decline and change your choices in Settings.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
     {draft&&<fieldset>

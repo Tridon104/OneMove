@@ -16,11 +16,10 @@ function GoogleConsent(){
   return consentScript?<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>:null;
 }
 
-export function Sponsor({language,paused}:{language:Language;paused:boolean}){
+export function Sponsor({language,paused,slot}:{language:Language;paused:boolean;slot:"archive"|"progress"}){
   return <>
-    {!paused&&<GoogleConsent/>}
-    {adsterraEnabled&&<Adsterra language={language} paused={paused}/>}
-    {placement&&!paused&&<HomeAd language={language}/>}
+    {adsterraEnabled&&<Adsterra language={language} paused={paused} slot={slot}/>}
+    {slot==="archive"&&!paused&&<><GoogleConsent/>{placement&&<HomeAd language={language}/>}</>}
   </>;
 }
 
