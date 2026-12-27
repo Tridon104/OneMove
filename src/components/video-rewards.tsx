@@ -1,0 +1,145 @@
+"use client";
+import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
+import Script from "next/script";
+import {CirclePlay,Gift,Palette} from "lucide-react";
+import {consentScript} from "@/lib/advertising";
+import {rewardedEnabled,watch} from "@/lib/rewarded-ad";
+import {labels,localName} from "@/lib/language";
+import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
+import {LEVEL_BOARDS,THEMES,themeById} from "@/lib/rewards";
+import {available,grantVideo,todays,type Colors,type Offer} from "@/lib/video-rewards";
+import {todayKey} from "@/lib/schedule";
+
+const Context=createContext<{progress:Progress;now:number;enabled:boolean;pass:boolean}|null>(null);
+export function Rewards({progress,ads,pass,children}:{progress:Progress;ads:boolean;pass:boolean;children:ReactNode}){
+  const [now,tick]=useState(()=>Date.now());
+  const v=progress.videos;
+  useEffect(()=>{
+    const refresh=()=>tick(Date.now());
+    const timeouts=[v?.custom?.until,v?.trial?.until].map(end=>end&&end>Date.now()?window.setTimeout(refresh,Math.min(end-Date.now()+10,2147483647)):undefined);
+    window.addEventListener("focus",refresh);
+    const interval=setInterval(refresh,60000);
+    return ()=>{clearInterval(interval);window.removeEventListener("focus",refresh);timeouts.forEach(timer=>clearTimeout(timer));};
+  },[v?.custom?.until,v?.trial?.until]);
+  const enabled=pass||ads&&rewardedEnabled;
+  return <Context.Provider value={{progress,now,enabled,pass}}>
+    {enabled&&!pass&&consentScript&&<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>}
+    {children}
+  </Context.Provider>;
+}
+
+export function useTrial(){
+  const state=useContext(Context);
+  const v=state?.progress.videos;
+  if(!state||!v?.equipped)return;
+  const board=v[v.equipped];
+  if(board&&board.until>Math.max(state.now,v.updated))return "id" in board?themeById(board.id):board;
+}
+
+let playing=false;
+function lockVideo(value:boolean){playing=value;}
+export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:Progress)=>void}){
+  const ctx=useContext(Context);
+  const [busy,setBusy]=useState(false);
+  const [status,message]=useState("");
+  const ref=useRef<AbortController|null>(null);
+  useEffect(()=>()=>ref.current?.abort(),[]);
+  if(!ctx?.enabled)return null;
+  const {progress,now,pass}=ctx;
+  const t=labels(progress.language);
+  const count=todays(progress.videos,todayKey()).length;
+  const credits=pass&&offer.kind==="custom"?Math.min(3-count,3-(progress.videos?.parts??0)):1;
+  const ok=available(progress,offer,Math.max(now,progress.videos?.updated??0));
+  async function claim(){
+    if(playing||!ok)return;
+    lockVideo(true);setBusy(true);message("");
+    const controller=new AbortController();
+    ref.current=controller;
+    async function attempt(){
+      if(controller.signal.aborted||!available(loadProgress(),offer,Date.now()))return false;
+      if(!pass&&!await watch(controller.signal))return false;
+      const p=loadProgress();
+      const at=Date.now();
+      for(let i=0;i<credits;i++){
+        if(!grantVideo(p,offer,at+i))return false;
+      }
+      saveProgress(p);
+      if(!controller.signal.aborted){
+        message(offer.kind==="custom"&&p.videos?.parts?t("Progresso salvato","Progress saved"):t("Premio ottenuto","Reward received"));
+        resume?.(p);
+      }
+      return true;
+    }
+    try{
+      const success=navigator.locks?await navigator.locks.request("cf-rewards",{ifAvailable:true},lock=>lock?attempt():false):await attempt();
+      if(!success)message(t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
+    }catch{message(t("Servizio non disponibile.","Service unavailable."));}
+    finally{lockVideo(false);setBusy(false);}
+  }
+  return <>
+    {(ok||busy)&&<button disabled={busy} className="cf-bonus" onClick={claim}>
+      {pass?<Gift/>:<CirclePlay/>}
+      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass?t("Usa bonus del piano","Use plan credits")+" × "+credits:t("Guarda 1 video","Watch 1 video")} · {count}/3 {t("oggi","today")}</small></span>
+    </button>}
+    {status&&<small role="status">{status}</small>}
+  </>;
+}
+
+function Preview({colors}:{colors:Colors}){
+  return <div className="cf-board-preview" style={{borderColor:colors.rim}} aria-hidden="true">
+    {Array.from({length:16},(_,i)=><span key={i} style={{background:(i+Math.floor(i/4))%2?colors.dark:colors.light}}/>)}
+  </div>;
+}
+
+export function BoardLab(){
+  const ctx=useContext(Context)!;
+  const {progress,enabled,now,pass}=ctx;
+  const v=progress.videos;
+  const lang=progress.language,t=labels(lang);
+  const locked=[...LEVEL_BOARDS,...THEMES].filter(x=>!progress.unlockedThemes.includes(x.id));
+  const [id,select]=useState("");
+  const trial=locked.find(x=>x.id===id)??locked[0];
+  const [colors,pick]=useState<Colors>(()=>({light:v?.draft?.light??v?.custom?.light??"#fff3d4",dark:v?.draft?.dark??v?.custom?.dark??"#509a93",rim:v?.draft?.rim??v?.custom?.rim??"#203c55"}));
+  function equip(key?:"custom"|"trial"){
+    const draft=loadProgress();
+    if(draft.videos){draft.videos.equipped=key;draft.videos.updated=new Date().getTime();saveProgress(draft);}
+  }
+  const clock=(end:number)=>new Date(end).toLocaleString(lang,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const remaining=3-todays(v,todayKey()).length;
+  return <details className="cf-lab">
+    <summary><Palette size={20}/>{t("Crea la tua scacchiera","Design your board")}</summary>
+    {enabled&&<p>{remaining?t(`Premi rimasti oggi · ${remaining}/3`,`Rewards left today · ${remaining}/3`):t("Limite raggiunto. Torna domani!","Daily limit reached. Come back tomorrow!")}</p>}
+    {(["custom","trial"] as const).map(key=>{
+      const item=v?.[key];
+      if(!item||item.until<=now)return null;
+      const name="id" in item?localName(themeById(item.id).name,lang):t("Personalizzata","Custom");
+      return <button className="cf-bonus" key={key} onClick={()=>equip(v?.equipped===key?undefined:key)}>
+        <Preview colors={"id" in item?themeById(item.id):item}/>
+        <span>{name} · {v?.equipped===key?t("Disattiva","Unequip"):t("Usa","Equip")}<small>{t("Fino al","Until")} {clock(item.until)}</small></span>
+      </button>;
+    })}
+    {(!v?.custom||v.custom.until<=now)&&<>
+      <div className="cf-paints">
+        <Preview colors={colors}/>
+        {(["light","dark","rim"] as const).map((field,i)=><label key={field}>
+          <input type="color" value={colors[field]} onChange={e=>pick({...colors,[field]:e.target.value})}/>
+          {[t("Chiare","Light"),t("Scure","Dark"),t("Bordo","Rim")][i]}
+        </label>)}
+      </div>
+      {colors.light===colors.dark?<p>{t("Scegli due colori diversi.","Choose two different colours.")}</p>:!enabled?
+        <p>{t("Anteprima dei colori. Lo sblocco per 24 ore non è ancora disponibile.","Colour preview. The 24-hour unlock is not available yet.")}</p>:
+        <>
+          <p>{pass?t("Servono 3 bonus per usarla per 24 ore. Puoi completarli anche domani.","Use 3 credits for 24 hours of play. You can finish tomorrow."):t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
+          <Bonus offer={{kind:"custom",colors}} label={t("Colori personalizzati","Custom colours")+" · "+(v?.parts??0)+"/3"}/>
+        </>}
+    </>}
+    {enabled&&trial&&(!v?.trial||v.trial.until<=now)&&<>
+      <div className="cf-paints"><Preview colors={trial}/>
+        <select aria-label={t("Scacchiera da provare","Board to try")} value={trial.id} onChange={e=>select(e.target.value)}>
+          {locked.map(x=><option key={x.id} value={x.id}>{localName(x.name,lang)}</option>)}
+        </select>
+      </div>
+      <Bonus offer={{kind:"trial",board:trial.id}} label={t("Prova per 24 ore","Try for 24 hours")}/>
+    </>}
+  </details>;
+}

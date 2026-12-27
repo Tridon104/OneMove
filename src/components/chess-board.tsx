@@ -1,5 +1,6 @@
 "use client";
 
+import {useTrial} from "./video-rewards";
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent } from "react";
 import { Chess, type Square, type Color } from "chess.js";
 import { ChessPiece } from "@/components/chess-piece";
@@ -71,7 +72,7 @@ export function ChessBoard({
   const [drop, setDrop] = useState<{ x: number; y: number; from:Square; to:Square } | null>(null);
   const t = labels(language);
   const chess = useMemo(() => new Chess(fen), [fen]);
-  const theme = themeById(themeId);
+  const theme = useTrial()??themeById(themeId);
   const targets = useMemo(() => selected && !locked ? new Set(
     chess.moves({ square: selected as Square, verbose: true })
       .filter(move => move.captured !== "k").map(move => move.to)

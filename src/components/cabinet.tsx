@@ -1,3 +1,4 @@
+import {BoardLab,useTrial} from "./video-rewards";
 import { useState } from "react";
 import { Check, LockKeyhole, Pin, PinOff } from "lucide-react";
 import { Pico } from "./art/pico";
@@ -89,6 +90,7 @@ export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
   const lang = progress.language;
   const t = labels(lang);
   const [lockedInfo,setLockedInfo] = useState<{title:string;requirement:string;progressText?:string}|null>(null);
+  const trial=useTrial();
   if (screen === "awards") return <Awards progress={progress} save={save}/>;
   const months = new Set(Object.keys(progress.daily).map(key=>key.slice(0,7)));
   const trophies = [...months].filter(month=>seasonDays(progress,month)>=5).sort().reverse();
@@ -111,10 +113,11 @@ export function Cabinet({progress, screen, save, date}: Props & {date:string}) {
     <p>{t("Trofeo mensile · Completa 5 sfide giornaliere","Monthly trophy · Finish 5 Daily Fives")} · {Math.min(seasonDays(progress,date),5)}/5</p>
     {trophies.length>0 && <div className="prize"><Icon name="trophy"/>{trophies.join(" · ")}</div>}
     <h2>{t("Scacchiere", "Boards")} <small>{progress.unlockedThemes.length} / {THEMES.length + LEVEL_BOARDS.length}</small></h2>
+    <BoardLab/>
     <div className="theme-grid">{[...THEMES, ...LEVEL_BOARDS].map(theme => {
       const locked = !progress.unlockedThemes.includes(theme.id);
-      return <button key={theme.id} data-locked={locked} aria-pressed={theme.id === progress.activeTheme}
-        className="panel board-option" onClick={() => { if(locked){setLockedInfo({title:localName(theme.name,lang),progressText:LEVEL_BOARDS.includes(theme)?Math.min(progress.xp,RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp)+"/"+RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Forzieri aperti: ","Chests opened: ")+progress.chestsOpened,requirement:LEVEL_BOARDS.includes(theme)?RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Apri i forzieri giornalieri per trovare questa scacchiera.","Open daily chests to find this board.")});return;} save({activeTheme: theme.id}); playSound("select",progress.muted); }}>
+      return <button key={theme.id} data-locked={locked} aria-pressed={!trial&&theme.id === progress.activeTheme}
+        className="panel board-option" onClick={() => { if(locked){setLockedInfo({title:localName(theme.name,lang),progressText:LEVEL_BOARDS.includes(theme)?Math.min(progress.xp,RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp)+"/"+RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Forzieri aperti: ","Chests opened: ")+progress.chestsOpened,requirement:LEVEL_BOARDS.includes(theme)?RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp+" XP":t("Apri i forzieri giornalieri per trovare questa scacchiera.","Open daily chests to find this board.")});return;} save({activeTheme: theme.id,videos:progress.videos?{...progress.videos,equipped:undefined,updated:Date.now()}:undefined}); playSound("select",progress.muted); }}>
         <Swatch theme={theme}/>
         <span>{localName(theme.name,lang)}{locked && LEVEL_BOARDS.includes(theme) && " · " + RANKS[LEVEL_BOARDS.indexOf(theme)+1].minXp + " XP"} {locked ? <LockKeyhole /> : theme.id === progress.activeTheme && <Check/>}</span>
       </button>;

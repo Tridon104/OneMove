@@ -107,8 +107,8 @@ export function AdChoices({language}:{language:Language}){
     {adsterraEnabled&&<Adsterra language={language} settings/>}
     <p>{t("Google gestisce le preferenze per gli annunci. Puoi rifiutare o cambiare la tua scelta senza perdere l’accesso al gioco.",
       "Google manages ad preferences. You can decline or change your choice and keep playing.")}</p>
-    <p>{t("Con il consenso pubblicitario, Google AdSense può usare cookie e dati del dispositivo per erogare e misurare annunci. Le preferenze pubblicitarie sono separate dalle statistiche del gioco.",
-      "With advertising consent, Google AdSense may use cookies and device data to deliver and measure ads. Advertising choices are separate from game analytics.")} <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google Privacy</a></p>
+    <p>{t("Con il consenso pubblicitario, Google (AdSense e Ad Manager) può usare cookie e dati del dispositivo per erogare e misurare annunci. Le preferenze pubblicitarie sono separate dalle statistiche del gioco.",
+      "With advertising consent, Google (AdSense and Ad Manager) may use cookies and device data to deliver and measure ads. Advertising choices are separate from game analytics.")} <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google Privacy</a></p>
     <button className="plain-btn" onClick={()=>{
       const cmp=(window as AdWindow).googlefc;
       if(cmp?.showRevocationMessage){show(false);cmp.showRevocationMessage();}else show(true);

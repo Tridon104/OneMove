@@ -1,3 +1,5 @@
+import {Bonus} from "./video-rewards";
+import {todayKey} from "@/lib/schedule";
 import { useState } from "react";
 import { Check, Play, Sparkles } from "lucide-react";
 import { Chest } from "./art/chest";
@@ -64,7 +66,7 @@ export function Treasure({ progress, date, play, collection, close, cup, initial
 
   function equip() {
     const draft = loadProgress();
-    if (cosmetic?.kind === "theme") draft.activeTheme = cosmetic.id;
+    if (cosmetic?.kind === "theme") {draft.activeTheme = cosmetic.id;if(draft.videos){delete draft.videos.equipped;draft.videos.updated=Date.now();}}
     if (cosmetic?.kind === "title") draft.activeTitle = cosmetic.title;
     saveProgress(draft);
     playSound("good", draft.muted);
@@ -103,6 +105,10 @@ export function Treasure({ progress, date, play, collection, close, cup, initial
     </> : <>
       <p className="center">{t("Risolvi tutti e cinque i puzzle del giorno per ottenere 50 XP e un premio.", "Solve all five daily puzzles to unlock 50 XP and a prize.")}</p>
       <button className="action" onClick={play}><Play/>{t("Vai alla sfida", "Play Daily Five")}</button>
+    </>}
+    {record?.chestOpened&&date===todayKey()&&<>
+      <Bonus offer={{kind:"double"}} label={t("Raddoppia gli XP","Double chest XP")+" · +"+record.chestXP+" XP"}/>
+      <Bonus offer={{kind:"extra"}} label={t("Apri il secondo forziere","Open second chest")+" · +50 XP"}/>
     </>}
   </>;
 }

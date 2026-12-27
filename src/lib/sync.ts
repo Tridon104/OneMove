@@ -1,3 +1,4 @@
+import {kinds,mergeVideos} from "./video-rewards";
 import { z } from "zod";
 import { defaultProgress, type Progress } from "./progress";
 import { LEVEL_BOARDS, THEMES } from "./rewards";
@@ -10,12 +11,21 @@ const round=z.object({hits:n,ms:n,points:n.optional(),marks:z.array(z.boolean())
 const review=z.object({due:n, interval:n});
 const theme=z.enum([...THEMES,...LEVEL_BOARDS].map(t=>t.id));
 const day=z.object({
-  course, marks:z.array(z.enum(["first","retry","miss","study"])).max(5),completed:z.boolean(),chestOpened:z.boolean(),
+  course, marks:z.array(z.enum(["first","retry","miss","study"])).max(5),completed:z.boolean(),chestOpened:z.boolean(),chestXP:z.union([z.literal(50),z.literal(80)]).optional(),
   assisted:z.boolean().optional(),xp:n.optional(),started:n.optional(),ms:n.optional()
 }).refine(row=>!row.completed||row.marks.length===5);
 
 // Device permissions, consent, live runs and authentication are never imported.
+const color=z.string().regex(/^#[0-9a-f]{6}$/i);
+const time=n.max(8640000000000000);
 const schema=z.object({
+  videos:z.object({
+    updated:time,parts:n.max(2),equipped:z.enum(["trial","custom"]).optional(),
+    claims:z.array(z.object({at:time,kind:z.enum(kinds),match:n.optional(),spent:z.boolean().optional()})).max(24),
+    draft:z.object({light:color,dark:color,rim:color}).optional(),
+    custom:z.object({light:color,dark:color,rim:color,until:time}).optional(),
+    trial:z.object({id:theme,until:time}).optional()
+  }).optional(),
   xp:n,streak:n,bestStreak:n,lastDailyDate:date.nullable(),freezeAvailable:z.boolean(),
   daily:z.record(date,day),archiveDone:z.record(date,z.boolean()).optional(),cup:z.record(date,round),
   bestCombo:n,cleanSolves:n,bestCupWeek:n,bestCup:n,bestRush:n,chestsOpened:n,solves:n,mates:n,forks:n,
@@ -41,13 +51,14 @@ export function readBackup(raw:string){
 
 type Save=ReturnType<typeof portable>;
 const union=<T,>(a:T[]=[],b:T[]=[])=>Array.from(new Set([...a,...b]));
-function dailyXP(s:Save){return Object.values(s.daily).reduce((sum,d)=>sum+(d.xp??0),0);}
+function dailyXP(s:Pick<Progress,"daily">){return Object.values(s.daily).reduce((sum,d)=>sum+(d.xp??0),0);}
 
 // Concurrent edits reconcile by day. Older clients lack a full XP ledger,
 // so preserve the larger non-daily balance instead of counting it twice.
 export function mergeProgress(local:Progress, other:Save):Progress {
   const own=portable(local);
   const merged:Progress={...local,...(local.xp===0?other:{}),daily:{...other.daily,...own.daily},
+    videos:mergeVideos(own.videos,other.videos),
     cup:{...other.cup,...own.cup},archiveDone:{...other.archiveDone,...own.archiveDone},
     badges:union(own.badges,other.badges),unlockedThemes:union(own.unlockedThemes,other.unlockedThemes),
     unlockedTitles:union(own.unlockedTitles,other.unlockedTitles),lessons:union(own.lessons,other.lessons),
@@ -61,7 +72,7 @@ export function mergeProgress(local:Progress, other:Save):Progress {
     const a=own.daily[key];
     if(!a)continue;
     const strength=(v:typeof d)=>Number(v.completed)*100+v.marks.length*10+v.marks.filter(m=>m==="first"||m==="retry").length;
-    merged.daily[key]={...(strength(d)>strength(a)?d:a),chestOpened:a.chestOpened||d.chestOpened,xp:Math.max(a.xp??0,d.xp??0)};
+    merged.daily[key]={...(strength(d)>strength(a)?d:a),chestOpened:a.chestOpened||d.chestOpened,chestXP:a.chestXP??d.chestXP,xp:Math.max(a.xp??0,d.xp??0)};
   }
   for(const [key,d] of Object.entries(other.skills))if(d.attempts>(own.skills[key]?.attempts??0))merged.skills[key]=d;
   for(const [key,d] of Object.entries(other.lessonReviews??{}))if(d.due>(own.lessonReviews?.[key]?.due??0))merged.lessonReviews![key]=d;

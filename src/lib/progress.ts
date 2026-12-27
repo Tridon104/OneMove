@@ -16,11 +16,13 @@ export type DailyRecord = {
   marks: DailyMark[];
   completed: boolean;
   chestOpened: boolean;
+  chestXP?: number;
   assisted?: boolean;
   xp?: number; started?: number; ms?: number;
 };
 
 export type Progress = {
+  videos?:import("./video-rewards").Videos;
   resume?: {run:Run; target:Invite|null; review:boolean; archiveDay?:string};
   duels: {course?:2 | 3; date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
@@ -288,6 +290,7 @@ export function openDailyChest(progress: Progress, dateKey: string): ChestReward
     rewards.push({ kind: "xp", amount: 30, label: "+30 XP" });
   }
 
+  record.chestXP=rewards.reduce((sum,r)=>sum+(r.kind==="xp"?r.amount:0),0);
   record.chestOpened = true;
   progress.chestsOpened += 1;
   for (const id of ["collector", "chest-5"]) {

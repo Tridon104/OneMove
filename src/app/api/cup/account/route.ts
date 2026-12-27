@@ -73,7 +73,7 @@ export async function POST(req:NextRequest){
     }
     if(action==="export"){
       const player=user?String(user.player):guest;
-      return answer({account:user?{email:user.email,reminder:user.reminder,zone:user.zone,opted:user.opted,progress:JSON.parse(String(user.data))}:null,
+      return answer({account:user?{billingCustomer:(await db.execute({sql:"SELECT customer FROM billing WHERE player=?",args:[String(user.player)]})).rows[0]?.customer,email:user.email,reminder:user.reminder,zone:user.zone,opted:user.opted,progress:JSON.parse(String(user.data))}:null,
         cup:player?await exported(db,player):{}});
     }
     if(!user||body.id!==user.player)return fail(401);

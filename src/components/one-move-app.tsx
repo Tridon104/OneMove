@@ -1,5 +1,6 @@
 "use client";
 
+import {Rewards,Bonus} from "./video-rewards";
 import {NextDaily,useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
@@ -82,6 +83,7 @@ function Training({ language, start }: { language: Language; start: (puzzles: Ru
     <button className="action" onClick={() => start(smartCourse(skills,todayKey(),side))}><Sparkles/>Smart Training · 10</button>
     <p>{t("Ritrova gli errori delle sfide passate e allena i tuoi punti deboli.",
       "Review mistakes from previous challenges and practise your weakest tactics.")}</p>
+    <Bonus offer={{kind:"hint"}} label={t("Un indizio tattico per oggi","One tactical clue for today")}/>
     <h3>{t("Partite reali · 5 puzzle","Real games · 5 puzzles")}</h3>
     <div className="practice-levels">
       {([1,2,3] as const).map((level,i)=><button className="action light" key={level}
@@ -450,7 +452,7 @@ export function OneMoveApp() {
   },[game,panel,accountReturn,result,archiveGame]);
 
   if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand"><Brand/></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
-  if (game) return <PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} />;
+  if (game) return <Rewards progress={progress} pass={adFree} ads={false}><PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} /></Rewards>;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
   const saveOffer=<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
@@ -473,7 +475,7 @@ export function OneMoveApp() {
     share: t("Condividi risultato","Share result"),
     result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
   };
-  return <>
+  return <Rewards progress={progress} pass={adFree} ads={canAdvertise&&screen!=="cup"&&!invite&&!location.hash}>
     {screen === "cup" ? <PicoCup saveOffer={saveOffer} key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
@@ -542,6 +544,7 @@ export function OneMoveApp() {
           <strong><ShieldCheck size={19}/>{progress.freezeAvailable?t("Salvaserie disponibile","Streak freeze ready"):t("Salvaserie in ricarica","Streak freeze recharging")}</strong>
           {t("Protegge la serie se salti un giorno. Si ricarica ogni 7 giorni di serie.","Covers one missed day. Recharges every 7 streak days.")}
         </div>
+        <Bonus offer={{kind:"freeze"}} label={t("Ricarica il salvaserie","Refill streak protection")}/>
       </>}
       {panel==="trophy" && <>
         <p>{t("Completa cinque sfide del giorno nello stesso mese per raggiungere il traguardo.","Complete five Daily Fives in the same month to reach the goal.")}</p>
@@ -611,6 +614,9 @@ export function OneMoveApp() {
           </>}
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>
+          {result.mode==="rush"&&<Bonus offer={{kind:"life",run:result}} label={t("Continua con una vita extra","Continue with one extra life")} resume={p=>{
+            if(p.resume){setPanel(null);setResult(null);setGame(p.resume.run);}
+          }}/>}
           {result.mode === "rush" && <p>{t("Record personale", "Personal best")} · {progress.bestRush}</p>}
           {result.mode === "training" && result.puzzles.length === 1 && !review &&
             <button className="action" onClick={()=>start("daily",dailyPuzzles(date))}>{t("Vai alla sfida","Play Daily Five")}</button>}
@@ -624,5 +630,5 @@ export function OneMoveApp() {
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
     {note && !panel && <div role="status" className="notice">{note}</div>}
-  </>;
+  </Rewards>;
 }

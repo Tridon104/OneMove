@@ -16,6 +16,7 @@ export type Run = {
   score: number;
   started: number; ms: number;
   lives: number;
+  revived?: boolean;
 };
 
 export function baseXp(puzzle: Puzzle) {

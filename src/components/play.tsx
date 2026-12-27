@@ -1,4 +1,6 @@
 "use client";
+import {todays} from "@/lib/video-rewards";
+import {todayKey} from "@/lib/schedule";
 import {PuzzleReport} from "./report";
 
 import { AnimatedNumber } from "./animated-number";
@@ -46,6 +48,7 @@ type Feedback = {
 export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }: Props) {
   const [run, setRun] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
+  const [clue,setClue]=useState(-1);
   const [hint, setHint] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [replay,setReplay] = useState(false);
@@ -67,6 +70,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   // Rush has already recorded the miss and saved the next board. Replays are practice only.
   const practice = rush && run.marks[index] === "miss";
   const tutorial = mode === "training" && puzzles.length === 1 && puzzle.id === "h002";
+  const extra=mode==="training"&&!archiveDate&&!tutorial&&!hint&&!feedback;
   const guide = tutorial && !won ? (selected===coach.answer.from?coach.answer:{from:coach.answer.from}) : !won && hint === 2 ? coach.answer : !won && hint === 1 ? { from: coach.answer.from } : null;
   const hintLabel = hint === 0 ? t("Suggerimento","Hint") : hint === 1 ? t("Mostra la mossa","Show move") : t("Segui la freccia","Follow the arrow");
   const heading = won ? puzzle.theme==="mate" ? t("Scacco matto!","Checkmate!") : t("Ottima mossa!","Great move!") :
@@ -74,9 +78,9 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     canRetry ? t("Mossa da rivedere","Review this move") :
     feedback ? t("Tocca a te","Your move") :
     hint ? t("Suggerimento","Hint")+" "+hint+"/2" :
-    practice ? t("Ripasso","Practice") : coach.objective;
+    extra&&clue===index?t("Indizio tattico","Tactical clue"):practice ? t("Ripasso","Practice") : coach.objective;
   const info = feedback?.message ?? (tutorial ? selected===coach.answer.from?coach.second:coach.first : hint === 2 ? coach.second : hint === 1 ? coach.first :
-    selected ? t("I punti indicano le mosse, i cerchi le catture.", "Dots show moves, rings show captures.") :
+    extra&&clue===index?coach.why:selected ? t("I punti indicano le mosse, i cerchi le catture.", "Dots show moves, rings show captures.") :
     practice ? t("Puoi riprovare senza perdere vite o punti.", "Try again without losing lives or points.") :
     t(`Tocca o trascina un pezzo ${color.toLowerCase()}.`, `Tap or drag a ${color.toLowerCase()} piece.`));
 
@@ -85,6 +89,18 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     setFeedback(null);
     setHint(0);
     setSelected(null);
+  }
+
+  function revealClue(){
+    const draft=loadProgress();
+    const token=todays(draft.videos,todayKey()).find(c=>c.kind==="hint"&&!c.spent);
+    if(!token||!extra)return;
+    token.spent=true;
+    const updated=assistedRun(run,draft);
+    if(draft.resume)draft.resume.run=updated;
+    setRun(updated);
+    saveProgress(draft);
+    setClue(index);
   }
 
   function help() {
@@ -275,6 +291,8 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             {canRetry && <button className={practice ? "action light retry-action" : "action retry-action"} onClick={retry}>
               <RotateCcw size={18}/>{t("Riprova","Try again")}
             </button>}
+            {extra&&clue!==index&&todays(progress.videos,todayKey()).some(c=>c.kind==="hint"&&!c.spent)&&
+              <button className="action light" onClick={revealClue}>{t("Indizio","Clue")}</button>}
             {(!canRetry || hint<2) && <button className={`action light hint-action ${canRetry?"compact":""}`}
               onClick={help} disabled={hint===2} aria-label={hintLabel} title={hintLabel}>
               <Lightbulb size={20} fill="#ffd655" color="#9b6306"/>{!canRetry && hintLabel}
