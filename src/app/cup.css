@@ -95,7 +95,7 @@
 .cup-gains span, .cup-gains .my-place { display:inline-flex; align-items:center; gap:4px; border-radius:12px; padding:6px 10px; color:#13669f; background:#e1f3ff; font-weight:900; font-size:14px; }
 .cup-badge { display:flex; align-items:center; justify-content:center; gap:12px; border-radius:15px; background:#fff4d7; color:#8d520c; padding:9px; font-weight:900; }
 .cup-badge .medal { width:42px; }
-.cup-review { color:#5444c8; }
+.cup-recap .action.cup-review { color:white; }
 @media(min-width:941px) and (max-width:1160px) {
   .top nav { gap:3px; }
   .top nav button { font-size:15px; gap:5px; padding-inline:8px; }
@@ -159,8 +159,7 @@
 
 .standings { scroll-margin-block:20px; }
 .standings:focus-visible { outline:3px solid #9182ed; outline-offset:3px; }
-.cup-controls .see-rankings { color:#5444c8; margin-block:-6px; }
-@media(min-width:941px) { .cup-controls .see-rankings { display:none; } }
+
 .cup-name { display:grid; gap:12px; font-weight:850; }
 .cup-name input { width:100%; min-width:0; border:2px solid #ccc9f9; padding:13px; border-radius:17px; font-size:18px; }
 .cup-name input:focus { outline:3px solid #dedafd; }
@@ -177,15 +176,6 @@
 .loading-spin { animation:refresh-spin .8s linear infinite; }
 @keyframes refresh-spin { to { transform:rotate(360deg); } }
 .ranking-updated { font-size:13px; color:#38536a; min-height:18px; }
-
-.cup-rules > div { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px; }
-.cup-rules span {
-  display:flex; flex-wrap:wrap; justify-content:center; align-items:center; column-gap:6px;
-  padding:8px 4px; background:#f0edff; color:#5240a8; border-radius:14px; font-weight:850; font-size:13px;
-}
-.cup-rules span b { font:600 20px var(--display); }
-.cup-rules span small { width:100%; text-align:center; font-size:13px; }
-.cup-rules p { font-size:15px; font-weight:740; color:var(--secondary-ink); }
 
 .cup-clock { font-variant-numeric:tabular-nums; }
 .cup-arena .run-stats { color:#5843ac; }
@@ -207,4 +197,64 @@
 @media(max-width:365px), (max-width:680px) and (orientation:landscape) {
   .cup-clock { min-width:64px; padding:6px; font-size:13px; }
   .cup-clock svg { display:none; }
+}
+
+.cup-lobby .cup-ticket { padding-bottom:45px; background-color:#5142c9; }
+.cup-lobby .cup-ticket h1 { font-size:clamp(28px,8vw,42px); }
+.cup-lobby .cup-art { width:38%; top:45%; }
+.cup-lobby .cup-controls { padding-top:0; }
+.cup-lobby .cup-controls::before { content:""; height:0; margin-bottom:-5px; }
+.cup-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.cup-stats:first-child { position:relative; margin-top:-38px; }
+.cup-stats > div { background:#e0f8f0; color:#006753; border:3px solid white; box-shadow:0 2px #dce5ed;
+  border-radius:17px; padding:10px 0; display:grid; justify-items:center; align-content:center; font-size:14px; font-weight:900; }
+.cup-stats > div:nth-child(2) { background:#fff1cf; color:#894800; }
+.cup-stats > div:nth-child(3) { background:#eeebff; color:#523aae; }
+.cup-stats b { font:620 clamp(20px,5.6vw,27px)/1.2 var(--display); }
+.cup-shortcuts { position:relative; border-top:1px solid #dfe7ef; padding-top:6px; margin-bottom:-8px; }
+.cup-shortcuts button,.cup-page :is(.cup-share,.cup-rules) summary { display:flex; align-items:center; justify-content:center;
+  gap:6px; min-height:46px; color:#5041b5; font-weight:900; cursor:pointer; font-size:16px; }
+.cup-shortcuts > button { position:absolute; width:52%; left:0; }
+.cup-rules summary { margin-left:52%; }
+.cup-page summary::-webkit-details-marker { display:none; }
+.cup-page details[open] > summary svg:last-child { transform:rotate(180deg); }
+.cup-rules { font-size:15px; font-weight:720; color:var(--secondary-ink); line-height:1.45; }
+.cup-rules strong { display:block; margin:12px 0 7px; color:#45358b; }
+.cup-rules > div { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin-bottom:10px; }
+.cup-rules span { display:grid; justify-items:center; background:#f0edff; color:#5240a8; border-radius:10px; padding:4px 0; }
+.cup-rules span:nth-child(n+5) { background:#e4ddff; }
+.cup-rules span b { font:600 17px var(--display); }
+.cup-rules span small { font-size:12px; }
+.cup-start-warning,.cup-return { display:flex; align-items:center; gap:9px; font-weight:800; font-size:15px; padding:12px; border-radius:16px; color:#513aa4; background:#f1eeff; }
+.cup-start-warning svg { flex:none; }
+.cup-return { justify-content:center; flex-wrap:wrap; }
+.cup-return time { font-variant-numeric:tabular-nums; }
+.cup-share { background:#f5f8fc; border-radius:16px; }
+.cup-share[open] { padding:0 10px 10px; }
+.cup-page .weekly-goal { background:linear-gradient(158deg,#fff5d9,white 71%); border-color:#f1dfb6; }
+.weekly-goal .cup-section-title > span { background:#ffebb2; color:#84460a; }
+.cup-page .standings { gap:10px; }
+.standings .cup-section-title .icon-btn { width:44px; height:44px; background:#f1effe; border-radius:15px; }
+.standings .options button { min-height:44px; }
+.cup-player-count strong { margin-left:auto; color:#5541bf; }
+.cup-page .standings :is(.ranking-updated,.cup-period) { font-size:13px; text-align:center; }
+.cup-ranks .my-score { outline:2px solid #dbd3ff; }
+.cup-ranks li:not(.my-score):nth-child(odd) { background:#f7f9fd; }
+.cup-ranks strong { white-space:nowrap; }
+@media(max-width:420px) {
+  .cup-stats { gap:3px; margin-inline:-6px; }
+  .cup-stats > div { font-size:12px; }
+  .cup-stats b { font-size:18px; }
+  .cup-shortcuts button,.cup-page .cup-rules summary { font-size:14px; gap:4px; }
+  .cup-page .cup-ranks li { gap:7px; }
+  .cup-page .cup-ranks strong { font-size:18px; }
+  .cup-page .cup-ranks li > div { font-size:14px; }
+}
+@media(max-width:390px) {
+  .standings .options.sliding-tabs:has(>button:nth-child(4)) { grid-template-columns:1fr 1.55fr 1fr 1fr; }
+  .standings .options.sliding-tabs:has(>button:nth-child(4))::before { display:none; }
+  .standings .options.sliding-tabs:has(>button:nth-child(4)) button { padding-inline:1px; font-size:13px; }
+  .standings .options.sliding-tabs:has(>button:nth-child(4)) [aria-pressed=true] {
+    background:white!important; box-shadow:0 2px 6px #263a5420!important;
+  }
 }

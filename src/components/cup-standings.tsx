@@ -14,7 +14,7 @@ export function WeeklyGoal({ progress, date }: { progress: Progress; date: strin
   const won = stamps >= 3;
   return <section className="panel weekly-goal">
     <div className="cup-section-title"><Icon name="crown"/><h2>{t("Tripla corona","Triple Crown")}</h2>
-      <span>{won ? <Check size={18}/> : Math.min(3, stamps) + "/3"} · 120 XP</span>
+      <span>{won ? <Check size={18}/> : Math.min(3, stamps) + "/3"} · +120 XP</span>
     </div>
     <p>{won ? t("Hai conquistato la corona di questa settimana!", "You earned this week’s crown!") :
       t("Risolvi almeno 4 puzzle su 8 in tre giorni diversi questa settimana.",
@@ -49,7 +49,7 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
   const level = Math.min(6, Math.floor(points / divisionSize));
   return <section className="panel standings" id="cup-rankings" tabIndex={-1} aria-labelledby="cup-ranking-label">
     <div className="cup-section-title">
-      <Globe2/><h2 id="cup-ranking-label">{t("Classifica mondiale","World rankings")}</h2>
+      <Globe2/><h2 id="cup-ranking-label">{period==="friends"?t("Gruppo di amici","Friend group"):t("Classifica","Rankings")}</h2>
       <button className="icon-btn" disabled={pending} onClick={refresh} title={t("Aggiorna classifica","Refresh rankings")} aria-label={t("Aggiorna classifica","Refresh rankings")}><RefreshCw size={18} className={pending?"loading-spin":""}/></button>
     </div>
     <div className="options sliding-tabs">
@@ -58,24 +58,21 @@ export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
       <button aria-pressed={period === "season"} onClick={() => setPeriod("season")}>{t("Mese","Month")}</button>
       {table?.friends && <button aria-pressed={period === "friends"} onClick={() => setPeriod("friends")}>{t("Amici","Friends")}</button>}
     </div>
-    <p role="status" className="ranking-updated">{pending?t("Aggiornamento…","Refreshing…"):table===null?t("Aggiornamento non riuscito","Refresh failed"):updatedAt?t("Aggiornata alle ","Updated at ")+new Date(updatedAt).toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"}):""}</p>
     {table && period === "week" && <p className="division">{divisions[level]} · {points} {t("punti settimanali","weekly points")}
       {level < 6 && " · " + ((level+1)*divisionSize-points) + " → " + divisions[level+1]}</p>}
-    {mine && board && board.total >= 30 && <p>Top {Math.ceil(100*mine.rank/board.total)}%</p>}
-    <p>{period === "today" ? t("Conta il primo tentativo ufficiale. A parità di punti vince il tempo più basso.",
-      "Your first ranked attempt counts. Faster time breaks a tie.") :
-      period === "season" ? t("Stagione mensile · Somma dei punti ufficiali del mese.", "Monthly season · All ranked points this month.") :
-      period === "friends" ? t("Il tuo gruppo privato da lunedì.", "Your private group since Monday.") :
-      t("Punti ufficiali da lunedì. A parità vince il tempo migliore.", "Ranked points since Monday. Fastest total time wins ties.")}</p>
     {board && rows?.length ? <>
-      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}</div>
+      <div className="cup-player-count"><Users size={15}/>{board.total} {board.total === 1 ? t("giocatore","player") : t("giocatori","players")}
+        {mine && <strong>{t("Tu","You")} #{mine.rank}{board.total>=30 && " · Top "+Math.ceil(100*mine.rank/board.total)+"%"}</strong>}
+      </div>
       <CupRows rows={rows} language={language} period={period} rated={rated}/>
     </> : <div className="cup-empty" role="status">
       <Icon name="trophy"/>
       {table === undefined ? t("Carico la classifica…","Loading the leaderboard…") : table === null ?
         t("Classifica non disponibile. Controlla la connessione.", "Rankings unavailable. Check your connection.") :
-        t("Il podio è libero. Fai il primo punto in classifica!", "The podium is open. Score the first point in a ranked round!")}
+        period==="friends"?t("Il gruppo non ha ancora segnato punti questa settimana.","No group scores this week yet."):t("Il podio è libero. Nessun punteggio per ora.","The podium is open. No scores yet.")}
     </div>}
+    {table && period!=="today" && <p className="cup-period">{period==="season"?t("Somma dei punti del mese.","Total points this month."):t("Somma dei punti da lunedì.","Total points since Monday.")}</p>}
+    <p role="status" className="ranking-updated">{pending?t("Aggiornamento…","Refreshing…"):table===null?t("Aggiornamento non riuscito","Refresh failed"):updatedAt?t("Aggiornata alle ","Updated at ")+new Date(updatedAt).toLocaleTimeString(language,{hour:"2-digit",minute:"2-digit"}):""}</p>
   </section>;
 }
 
