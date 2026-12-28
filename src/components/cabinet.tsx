@@ -1,3 +1,4 @@
+import {RoyalBoards} from "./royal-boards";
 import {BoardLab,useTrial} from "./video-rewards";
 import { useState } from "react";
 import { Check, LockKeyhole, Pin, PinOff, Crown, Grid2X2, Shirt, ChevronRight } from "lucide-react";
@@ -8,7 +9,7 @@ import { ChessPiece } from "./chess-piece";
 import { seasonDays, type Progress } from "@/lib/progress";
 import { labels, localName } from "@/lib/language";
 import { badgeCount, badgeInfo } from "@/lib/achievements";
-import { WELCOME_BOARDS,WELCOME_TITLES,BADGES, LEVEL_BOARDS, RANKS, THEMES, TITLES, type BoardTheme } from "@/lib/rewards";
+import { ROYAL_TITLE,WELCOME_BOARDS,WELCOME_TITLES,BADGES, LEVEL_BOARDS, RANKS, THEMES, TITLES, type BoardTheme } from "@/lib/rewards";
 import { playSound } from "@/lib/sound";
 import { Medal } from "./art/medal";
 import { Icon } from "./art/icon";
@@ -28,15 +29,16 @@ export function Swatch({ theme }: { theme: BoardTheme }) {
   );
 }
 
-function TitleGrid({progress,save,lockedInfo,close}:Pick<Props,"progress"|"save">&{
+function TitleGrid({progress,save,premium,lockedInfo,close}:Pick<Props,"progress"|"save"|"premium">&{
   lockedInfo?:(title:string)=>void; close?:()=>void;
 }){
-  const owned=progress.unlockedTitles;
-  const titles=allTitles.filter(name=>owned.includes(name)).reverse();
+  const owned=premium?[...progress.unlockedTitles,ROYAL_TITLE]:progress.unlockedTitles;
+  const titles:string[]=allTitles.filter(name=>owned.includes(name)).reverse();
+  if(premium)titles.unshift(ROYAL_TITLE);
   if(lockedInfo)titles.push(...allTitles.filter(name=>!owned.includes(name)));
   return <div className="title-grid">{titles.map(name=>{
     const locked=!owned.includes(name);
-    const active=progress.activeTitle===name;
+    const active=(progress.activeTitle===ROYAL_TITLE&&!premium?"Quiet Eye":progress.activeTitle)===name;
     return <button className="panel title-option" key={name} data-locked={locked} aria-pressed={active}
       onClick={()=>{
         if(locked){lockedInfo?.(name);return;}
@@ -94,7 +96,7 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
         })}
       </div>
       {choosingTitle&&<Modal title={t("Titolo del profilo","Profile title")} onClose={()=>chooseTitle(false)} closeLabel={t("Chiudi","Close")}>
-        <TitleGrid progress={progress} save={save} close={()=>chooseTitle(false)}/>
+        <TitleGrid premium={premium} progress={progress} save={save} close={()=>chooseTitle(false)}/>
         {progress.unlockedTitles.length<allTitles.length&&<p className="center">{t("Apri i forzieri giornalieri per trovare altri titoli.","Open daily chests to find more titles.")}</p>}
       </Modal>}
       {badge && <Modal title={badge.name} onClose={() => setSelected(null)} closeLabel={t("Chiudi","Close")}>
@@ -138,7 +140,7 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
   const lockedBoards=boards.filter(b=>!progress.unlockedThemes.includes(b.id));
   const groups=[
     ["boards",t("Scacchiere","Boards"),Grid2X2,unlocked.length,boards.length],
-    ["titles",t("Titoli","Titles"),Crown,progress.unlockedTitles.length,allTitles.length],
+    ["titles",t("Titoli","Titles"),Crown,progress.unlockedTitles.length+Number(premium),allTitles.length+Number(premium)],
     ["scarves",t("Sciarpe","Scarves"),Shirt,scarves.filter(([, ,owned])=>owned).length,scarves.length],
   ] as const;
   return <div className="cabinet">
@@ -161,6 +163,7 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
     {trophies.length>0 && <div className="prize"><Icon name="trophy"/>{trophies.join(" · ")}</div>}
     </>}
     {group==="boards"&&<>
+    {premium&&<RoyalBoards progress={progress} member/>}
     <BoardLab/>
     <p>{t("Scegli una scacchiera. Trovi nuovi colori nei forzieri e salendo di livello.","Choose a board. Unlock new colours in chests and as you level up.")}</p>
     <div className="theme-grid">{[...unlocked,...lockedBoards].map(theme => {
@@ -176,7 +179,7 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
     </>}
     {group==="titles"&&<>
       <p>{t("Tocca un titolo per mostrarlo sul profilo. Ne trovi altri nei forzieri giornalieri.","Tap a title to show it on your profile. Find more in daily chests.")}</p>
-      <TitleGrid progress={progress} save={save} lockedInfo={name=>setLockedInfo(WELCOME_TITLES.some(s=>s===name)?{
+      <TitleGrid premium={premium} progress={progress} save={save} lockedInfo={name=>setLockedInfo(WELCOME_TITLES.some(s=>s===name)?{
         title:localName(name,lang),requirement:t("Percorso di benvenuto · Tappa ","Welcome journey · Step ")+(name===WELCOME_TITLES[0]?3:6)
       }:{
         title:localName(name,lang),progressText:t("Forzieri aperti · ","Chests opened · ")+progress.chestsOpened,

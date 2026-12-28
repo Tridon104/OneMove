@@ -7,23 +7,24 @@ export const kinds=["life","freeze","extra","double","hint","trial","custom"] as
 export type Kind=typeof kinds[number];
 export type Colors=Pick<BoardTheme,"light"|"dark"|"rim">;
 export type Videos={
-  claims:{at:number;kind:Kind;match?:number;spent?:boolean}[];
+  claims:{at:number;kind:Kind;match?:number;spent?:boolean;included?:boolean}[];
   parts:number;
   draft?:Colors;
   updated:number;
   custom?:Colors&{until:number};
   trial?:{id:string;until:number};
   studio?:Colors;
-  equipped?:"trial"|"custom"|"studio";
+  royal?:number;
+  equipped?:"royal"|"trial"|"custom"|"studio";
 };
 export type Offer={kind:Kind;colors?:Colors;board?:string;run?:Run};
 export const dayMs=86400000;
 export function todays(v:Videos|undefined,date:string){
-  return v?.claims.filter(c=>todayKey(new Date(c.at))===date)??[];
+  return v?.claims.filter(c=>!c.included&&todayKey(new Date(c.at))===date)??[];
 }
-export function available(p:Progress,o:Offer,now:number){
+export function available(p:Progress,o:Offer,now:number,member=false){
   const v=p.videos,date=todayKey(new Date(now)),used=todays(v,date);
-  if(used.length>=3)return false;
+  if(used.length>=3&&!(member&&o.kind==="freeze"))return false;
   const count=used.filter(c=>c.kind===o.kind).length;
   switch(o.kind){
     case "life":return !!o.run&&o.run.mode==="rush"&&!o.run.revived&&o.run.lives===0&&o.run.marks.length<o.run.puzzles.length
@@ -38,14 +39,14 @@ export function available(p:Progress,o:Offer,now:number){
   }
 }
 
-export function grantVideo(p:Progress,o:Offer,now:number){
-  if(!available(p,o,now))return false;
+export function grantVideo(p:Progress,o:Offer,now:number,member=false){
+  if(!available(p,o,now,member))return false;
   const v:Videos=p.videos??{claims:[],updated:now,parts:0};
   p.videos=v;
   v.updated=now;
   const date=todayKey(new Date(now));
   v.claims=v.claims.filter(c=>c.at>now-dayMs*7);
-  v.claims.push({kind:o.kind,at:now,match:o.run?.started});
+  v.claims.push({kind:o.kind,at:now,...(member&&o.kind==="freeze"?{included:true}:{}),match:o.run?.started});
   switch(o.kind){
     case "life":{
       const run=o.run!;

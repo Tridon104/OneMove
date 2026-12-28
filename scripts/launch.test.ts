@@ -131,3 +131,28 @@ test("no ad request without explicit ad purposes and vendor consent",()=>{
   assert.ok(!permitsAd({...ready,eventStatus:"cmpuishown"}));
   assert.ok(!permitsAd({...ready,gdprApplies:undefined}));
 });
+
+test("Meta uses distinct repeat-completion events and a verified purchase only, with no search string",async t=>{
+  const {conversion}=await import("../src/server/conversions");
+  const before={...process.env};
+  t.after(()=>{process.env=before;});
+  const origin="https://chessfive.com";
+  const request=new Request(origin+"/api/cup/account",{headers:{origin,"user-agent":"Test","x-real-ip":"192.0.2.1"}});
+  Object.assign(process.env,{APP_ORIGIN:origin,META_IP_HEADER:"x-real-ip",META_DATASET_ID:"1234567",META_ACCESS_TOKEN:"a".repeat(36),NEXT_PUBLIC_META_CONVERSIONS:"true"});
+  delete process.env.META_ACCESS_TOKEN_FILE;
+  const sent:string[]=[];
+  t.mock.method(globalThis,"fetch",async(_:string,init:RequestInit)=>{sent.push(String(init.body));return new Response();});
+  const payment={eventId:"c".repeat(64),cents:299};
+  await conversion(request,"purchase",true,"/");
+  await conversion(request,"checkout",true,"/");
+  await conversion(request,"purchase",false,"/",payment);
+  await conversion(request,"purchase",true,"/?secret=1",payment);
+  assert.equal(sent.length,0);
+  for(const name of ["dailyCompletedD1","dailyCompletedD7"])await conversion(request,name,true,"/");
+  await conversion(request,"purchase",true,"/",payment);
+  const rows=sent.map(body=>JSON.parse(body).data[0]);
+  assert.deepEqual(rows.map(row=>row.event_name),["DailyCompletedD1","DailyCompletedD7","Purchase"]);
+  assert.deepEqual(rows[2].custom_data,{currency:"EUR",value:2.99});
+  assert.equal(rows[2].event_id,payment.eventId);
+  assert.equal(rows[2].event_source_url,origin+"/");
+});

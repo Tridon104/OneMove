@@ -67,3 +67,19 @@ test("one revive per Rush game, never in the Cup or Daily Five",()=>{
   assert.ok(!grantVideo(p,{kind:"life",run},now+2));
   assert.ok(!grantVideo(p,{kind:"life",run:{...p.resume!.run,lives:0}},now+3));
 });
+
+test("weekly Premium freeze is separate from the daily credit budget and survives sync",()=>{
+  const p=defaultProgress();
+  p.freezeAvailable=false;
+  p.videos={claims:[0,1,2].map(n=>({at:now+n,kind:"hint"})),parts:0,updated:now+2,royal:1,equipped:"royal"};
+  const freeze:Offer={kind:"freeze"};
+  assert.equal(available(p,freeze,now+3),false);
+  assert.equal(grantVideo(p,freeze,now+3,true),true);
+  const restored=mergeProgress(defaultProgress(),portable(p));
+  assert.equal(restored.videos?.royal,1);
+  assert.equal(todays(restored.videos,date).length,3);
+  assert.equal(restored.freezeAvailable,true);
+  restored.freezeAvailable=false;
+  assert.equal(available(restored,freeze,now+dayMs,true),false);
+  assert.equal(available(restored,freeze,now+7*dayMs+3,true),true);
+});

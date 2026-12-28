@@ -119,6 +119,12 @@ export const WELCOME_BOARDS:BoardTheme[]=[
   {id:"tidal",name:"Tidal Pool",light:"#fff0d4",dark:"#008497",rim:"#0b405c"},
   {id:"astral",name:"Starlight",light:"#ffdf93",dark:"#563797",rim:"#241452"}
 ];
+export const ROYAL_TITLE="Keeper of the Crown";
+export const ROYAL_BOARDS=[
+  {name:"Lapis",light:"#e5efff",dark:"#3155a1",rim:"#122655"},
+  {name:"Jade",light:"#fff3ba",dark:"#12735f",rim:"#0b433b"},
+  {name:"Velvet",light:"#ffe2dd",dark:"#923465",rim:"#461a40"}
+] as const;
 export const WELCOME_TITLES=["Dawn Rider","Treasure Keeper"] as const;
 export const THEMES: BoardTheme[] = [...chestBoards];
 

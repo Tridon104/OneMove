@@ -99,6 +99,7 @@ const italianNames: Record<string, string> = {
   "Counterattack Ace": "Asso del contrattacco",
   "Eagle Eye": "Occhio d’aquila",
   "Pico’s Sidekick": "Spalla di Pico",
+  "Keeper of the Crown":"Custode della corona", "Lapis":"Lapislazzuli", "Jade":"Giada", "Velvet":"Velluto",
   "Tidal Pool":"Marea", "Starlight":"Luce stellare", "Dawn Rider":"Cavaliere dell’alba", "Treasure Keeper":"Custode del tesoro",
   "Last Second Hero": "Eroe allo scadere",
   "Ivory Club": "Laguna", "Midnight Hall": "Mezzanotte", "Tournament Green": "Prato",

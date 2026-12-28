@@ -60,3 +60,10 @@
 .cf-guide .cf-choice button{font-size:14px;height:100%;padding:5px 3px}
 .cf-guide .cf-choice:not(:has(.cf-choose)) div{grid-column:1/-1}
 @media(max-width:370px){.cf-guide .cf-choice button{font-size:13px}}
+@media(max-height:700px) and (max-width:480px){
+  .cf-guide:has(.cf-choice) .instant{padding-block:8px;gap:7px}
+  .cf-guide:has(.cf-choice) .demo-footer{gap:6px}
+  .cf-guide:has(.cf-choice) .demo-actions .action{min-height:46px}
+  .cf-guide:has(.cf-choice) .demo-board{max-width:min(100%,max(232px,100svh - 386px))}
+  .cf-guide:has(.cf-choice) .demo-footer p{font-size:14px}
+}

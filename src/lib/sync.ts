@@ -21,8 +21,8 @@ const color=z.string().regex(/^#[0-9a-f]{6}$/i);
 const time=n.max(8640000000000000);
 const schema=z.object({
   videos:z.object({
-    updated:time,parts:n.max(2),studio:z.object({light:color,dark:color,rim:color}).optional(),equipped:z.enum(["trial","custom","studio"]).optional(),
-    claims:z.array(z.object({at:time,kind:z.enum(kinds),match:n.optional(),spent:z.boolean().optional()})).max(24),
+    updated:time,parts:n.max(2),studio:z.object({light:color,dark:color,rim:color}).optional(),royal:n.max(2).optional(),equipped:z.enum(["royal","trial","custom","studio"]).optional(),
+    claims:z.array(z.object({at:time,kind:z.enum(kinds),match:n.optional(),spent:z.boolean().optional(),included:z.boolean().optional()})).max(24),
     draft:z.object({light:color,dark:color,rim:color}).optional(),
     custom:z.object({light:color,dark:color,rim:color,until:time}).optional(),
     trial:z.object({id:theme,until:time}).optional()

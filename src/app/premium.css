@@ -168,3 +168,16 @@ nav .premium-tab[aria-current], .top nav .premium-tab[aria-current] {
 .studio-colors .cf-board-preview {width:min(58px,92%)}
 .perk-analysis {background:#e2f5ff;color:#1676a4}
 .ios-install summary {font-size:14px;font-weight:850;cursor:pointer;min-height:44px;padding:12px 0}
+
+.royal-boards {background:linear-gradient(115deg,#f8f6ff,#f0ecff);border:1px solid #e8defc;border-radius:20px;margin-top:12px;padding:12px;text-align:center;color:#362673}
+.royal-boards h2 {display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 10px;font:620 18px/1.1 var(--display)}
+.royal-boards > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.royal-boards :is(button,div) > span {display:flex;align-items:center;justify-content:center;aspect-ratio:2;border:3px solid;border-radius:10px;overflow:hidden}
+.royal-boards span > svg {width:25%;height:auto}
+.royal-boards strong {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;font-size:clamp(11px,3.25vw,14px);line-height:1.15;overflow-wrap:anywhere;min-height:26px;font-weight:900}
+.royal-boards button[aria-pressed=true] {border-radius:11px;background:#d4fcf0;box-shadow:0 0 0 2px #009c80;color:#006550}
+.royal-boards p {margin:5px 0 0;font-size:13px;line-height:1.32;color:#55457a;font-weight:760}
+.profile.rank-pass[data-royal=true] {border:3px solid #f5bf46;box-shadow:0 4px #bc7426,inset 0 0 0 2px #ffeab0;background:radial-gradient(ellipse at 92% 0,#884dd1 0,transparent 58%),linear-gradient(125deg,#241752,#463897)}
+.plan-jump {display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 16px;min-height:44px;background:#ffe69d;color:#482903;border-radius:22px;font-size:15px;font-weight:900;margin-top:12px}
+.plan-jump svg {transform:rotate(90deg)}
+.premium-fine a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:#443782}

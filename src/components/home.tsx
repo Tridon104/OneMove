@@ -21,7 +21,7 @@ import { Crest, RushArt, BookArt } from "./art/modes";
 import { dailyDifficulty, labels, localName, type Language } from "@/lib/language";
 import { journalFor, MISSIONS, type Mission } from "@/lib/missions";
 import { seasonDays, loadProgress, saveProgress, type Progress } from "@/lib/progress";
-import { LEVEL_BOARDS, RANKS, nextRank, rankForXp } from "@/lib/rewards";
+import { ROYAL_TITLE,LEVEL_BOARDS, RANKS, nextRank, rankForXp } from "@/lib/rewards";
 import { dailySteps } from "@/lib/session";
 
 export type Screen = "home" | "premium" | "cup" | "friends" | "awards" | "collection";
@@ -98,7 +98,7 @@ export function Profile({ progress, compact = false, premium = false }: { progre
 
   return (
     <>
-    <button className={"panel profile" + (compact ? " ascent" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
+    <button data-royal={premium&&!compact} className={"panel profile" + (compact ? " ascent" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
       {!compact && <div className="pass-top">{premium?<span className="premium-badge"><RoyalCrest/> Premium</span>:<span>CHESSFIVE ✦ {t("RANGO","RANK")}</span>}<b>{progress.username ?? t("Giocatore","Player")}</b></div>}
       {compact ? <div className="route">
         <Crest level={level}/>
@@ -110,7 +110,7 @@ export function Profile({ progress, compact = false, premium = false }: { progre
         <div>
           <small>{t("Livello", "Level")} {level}</small>
           <h2>{localName(rank.title, lang)}</h2>
-          <p>{localName(progress.activeTitle, lang)}</p>
+          <p>{localName(!premium&&progress.activeTitle===ROYAL_TITLE?"Quiet Eye":progress.activeTitle, lang)}</p>
           {progress.featured && <p className="pinned-name"><Medal id={progress.featured}/>{badgeInfo(progress.featured,lang).name}</p>}
         </div>
         <ChevronRight className="profile-link" />

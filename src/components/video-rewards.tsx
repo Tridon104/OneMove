@@ -6,7 +6,7 @@ import {consentScript} from "@/lib/advertising";
 import {rewardedEnabled,watch} from "@/lib/rewarded-ad";
 import {labels,localName} from "@/lib/language";
 import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
-import {LEVEL_BOARDS,THEMES,themeById} from "@/lib/rewards";
+import {ROYAL_BOARDS,LEVEL_BOARDS,THEMES,themeById} from "@/lib/rewards";
 import {available,grantVideo,todays,type Colors,type Offer} from "@/lib/video-rewards";
 import {todayKey} from "@/lib/schedule";
 
@@ -32,6 +32,7 @@ export function useTrial(){
   const state=useContext(Context);
   const v=state?.progress.videos;
   if(!state||!v?.equipped)return;
+  if(v.equipped==="royal")return state.pass&&v.royal!=null?ROYAL_BOARDS[v.royal]:undefined;
   if(v.equipped==="studio")return state.pass?v.studio:undefined;
   const board=v[v.equipped];
   if(board&&board.until>Math.max(state.now,v.updated))return "id" in board?themeById(board.id):board;
@@ -50,19 +51,19 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
   const t=labels(progress.language);
   const count=todays(progress.videos,todayKey()).length;
   const credits=pass&&offer.kind==="custom"?Math.min(3-count,3-(progress.videos?.parts??0)):1;
-  const ok=available(progress,offer,Math.max(now,progress.videos?.updated??0));
+  const ok=available(progress,offer,Math.max(now,progress.videos?.updated??0),pass);
   async function claim(){
     if(playing||!ok)return;
     lockVideo(true);setBusy(true);message("");
     const controller=new AbortController();
     ref.current=controller;
     async function attempt(){
-      if(controller.signal.aborted||!available(loadProgress(),offer,Date.now()))return false;
+      if(controller.signal.aborted||!available(loadProgress(),offer,Date.now(),pass))return false;
       if(!pass&&!await watch(controller.signal))return false;
       const p=loadProgress();
       const at=Date.now();
       for(let i=0;i<credits;i++){
-        if(!grantVideo(p,offer,at+i))return false;
+        if(!grantVideo(p,offer,at+i,pass))return false;
       }
       saveProgress(p);
       if(!controller.signal.aborted){
@@ -80,7 +81,7 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
   return <>
     {(ok||busy)&&<button disabled={busy} className="cf-bonus" onClick={claim}>
       {pass?<Gift/>:<CirclePlay/>}
-      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass?t("Usa bonus del piano","Use plan credits")+" × "+credits:t("Guarda 1 video","Watch 1 video")} · {count}/3 {t("oggi","today")}</small></span>
+      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass&&offer.kind==="freeze"?t("Incluso ogni 7 giorni","Included every 7 days"):pass?t("Usa bonus del piano","Use plan credits")+" × "+credits:t("Guarda 1 video","Watch 1 video")}{!(pass&&offer.kind==="freeze")&&" · "+count+"/3 "+t("oggi","today")}</small></span>
     </button>}
     {status&&<small role="status">{status}</small>}
   </>;

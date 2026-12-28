@@ -1,4 +1,5 @@
 "use client";
+import {RoyalBoards} from "./royal-boards";
 import {Insights} from "./daily-summary";
 import {measure} from "@/lib/metrics";
 import {useEffect,useState} from "react";
@@ -39,7 +40,7 @@ function BonusGuide({language,close}:{language:Progress["language"];close:()=>vo
     [Heart,1,t("Vita extra in Rush","Extra Rush life"),t("Quando finisci le vite, una volta per partita.","When you run out of lives, once per game.")],
     [Zap,1,t("XP doppi","Double XP"),t("Raddoppia gli XP del forziere del giorno.","Double the XP from your daily chest.")],
     [Gift,1,t("Secondo forziere","Second chest"),t("Altri 50 XP dopo il primo forziere, una volta al giorno.","Get 50 extra XP after your first chest, once a day.")],
-    [Snowflake,1,t("Salvaserie","Streak protection"),t("Ricaricalo se è vuoto, una volta ogni 7 giorni.","Refill it when empty, once every 7 days.")],
+    [Snowflake,0,t("Salvaserie","Streak protection"),t("Ricaricalo se è vuoto, una volta ogni 7 giorni.","Refill it when empty, once every 7 days.")],
     [Lightbulb,1,t("Indizio tattico","Tactical clue"),t("In allenamento, fino a due volte al giorno.","In training, up to twice a day.")],
     [PanelsTopLeft,1,t("Prova una scacchiera","Try a board"),t("Scegli un tema bloccato in Collezione per 24 ore.","Try a locked theme in Collection for 24 hours.")],
     [Palette,0,t("Scacchiera personalizzata","Custom board"),t("Scegli una palette o crea i tuoi colori. Puoi cambiarli senza limiti finché sei abbonato.","Choose a palette or make your own. Change it as often as you like while subscribed.")],
@@ -104,22 +105,28 @@ export function Premium({cloud,progress,date,account,collection}:Props){
       <RoyalCrest/>
       <h1 id="premium-title">ChessFive <span>Premium</span></h1>
       <p>{member?t("Il tuo abbonamento è attivo","Your membership is active"):t("Tutto il gioco, senza pubblicità.","All the fun, ad-free.")}</p>
+      {plan==="available"&&!unavailable&&!mismatch&&<button className="plan-jump" onClick={()=>{
+        const target=document.getElementById("monthly-plan");
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:"center"});
+      }}>{t("2,99 € al mese · Vedi piano","€2.99 per month · View plan")} <ChevronRight size={17}/></button>}
     </header>
     <div className="premium-body">
+      <RoyalBoards progress={progress} member={member&&!mismatch&&!offline}/>
       <ul className="premium-perks">
         <li><div className="perk-icon perk-ads"><MonitorOff strokeWidth={2.6} aria-hidden="true"/></div>
           <div><h2>{t("Zero banner","No banners")}</h2><p>{t("Gioca, impara e consulta le classifiche senza pubblicità.","Play, learn and check rankings without ads.")}</p></div></li>
         <li><div className="perk-icon perk-loot"><Chest/></div>
           <div><h2><button type="button" className="premium-details" aria-haspopup="dialog" aria-label={t("3 bonus al giorno. Scopri i 7 premi","3 daily bonuses. Explore all 7 rewards")} onClick={()=>setGuide(true)}>
             {t("3 bonus al giorno","3 daily bonuses")}<ChevronRight size={18} strokeWidth={3} aria-hidden="true"/>
-          </button></h2><p>{t("Raddoppia gli XP del forziere o recupera una vita in Rush. Senza video.","Double your chest XP or get an extra Rush life. No videos.")}</p></div></li>
+          </button></h2><p>{t("Raddoppia gli XP del forziere o recupera una vita in Rush. In più, una ricarica salvaserie ogni 7 giorni.","Double chest XP or regain a Rush life. Plus a free streak refill every 7 days.")}</p></div></li>
         <li><div className="perk-icon perk-board"><ChessPiece type="n" color="w"/></div>
-          <div><h2>{t("La tua scacchiera","Your own board")}</h2><p>{t("Tre palette esclusive e colori personalizzabili senza limiti o costi in bonus finché sei abbonato.","Three exclusive palettes and unlimited custom colours at no credit cost while subscribed.")}</p></div></li>
+          <div><h2>{t("La tua scacchiera","Your own board")}</h2><p>{t("Crea e salva i tuoi colori senza spendere bonus. Puoi usarli finché sei abbonato.","Create and save custom colours at no credit cost. Play with them throughout your membership.")}</p></div></li>
         {!member&&<li><div className="perk-icon perk-analysis"><ChartNoAxesCombined/></div>
           <div><h2>{t("Scopri dove migliorare","Know what to practise")}</h2><p>{t("Confronta precisione per difficoltà e tempo medio delle sfide degli ultimi 30 giorni.","Explore first-try rates by difficulty and average time for your last 30 days.")}</p></div></li>}
       </ul>
       {member&&!mismatch&&<Insights date={date} progress={progress}/>}
-      <div className="premium-offer">
+      <div className="premium-offer" id="monthly-plan" tabIndex={-1}>
         {member&&!mismatch&&!offline&&<div className="premium-balance">
           <strong>{t("Bonus rimasti oggi","Bonuses left today")} · {remaining}/3</strong>
           <button type="button" onClick={collection}>{t("Collezione","Collection")} <ArrowRight size={17}/></button>
@@ -131,8 +138,9 @@ export function Premium({cloud,progress,date,account,collection}:Props){
         </button>
         {error&&<p className="account-error" role="alert">{t("Stripe non si è aperto. Riprova tra poco.","Couldn’t open Stripe. Try again shortly.")}</p>}
         {!unavailable&&!mismatch&&<>
-          {(plan==="available"||plan==="active")&&<p className="premium-fine">{plan==="active"&&t("2,99 € al mese. ","€2.99 per month. ")}{t("Rinnovo automatico. Disdici quando vuoi.","Auto-renews. Cancel anytime.")}</p>}
+          {(plan==="available"||plan==="active")&&<p className="premium-fine">{plan==="active"&&t("2,99 € al mese. ","€2.99 per month. ")}{t("Rinnovo automatico. Disdici da Account prima della prossima scadenza.","Auto-renews. Cancel in Account before your next billing date.")}</p>}
           <p className="premium-fine"><ShieldCheck size={16} aria-hidden="true"/>{t("Pagamento con Stripe · Venduto da PreventiGO","Payment via Stripe · Sold by PreventiGO")}</p>
+          <p className="premium-fine"><a href="/?view=terms" target="_blank" rel="noreferrer">{t("Condizioni e recesso","Terms and withdrawal")}</a> · <a href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</a></p>
         </>}
       </div>
     </div>
