@@ -2,7 +2,7 @@
 
 import {Rewards,Bonus} from "./video-rewards";
 import {DailySummary} from "./daily-summary";
-import {NextDaily,useInstallPrompt} from "./next-daily";
+import {useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
@@ -10,12 +10,12 @@ import {Consent} from "./consent";
 import {Sponsor,SponsorContext} from "./sponsor";
 import {saveDisplayChoice} from "./adsterra";
 import {adsterraEnabled} from "@/lib/advertising";
-import { MessageCircle, BookOpen, Share2, Timer, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, Share2, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,AccountLink,SavePrompt,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
 import { clock } from "@/lib/cup";
-import { challengeText, duelMargin, readInvite, type Invite } from "@/lib/challenge";
+import { duelMargin, readInvite, type Invite } from "@/lib/challenge";
 import { ShareChallenge } from "./share-challenge";
 import { PicoCup } from "./pico-cup";
 import { Friends } from "./friends";
@@ -27,8 +27,7 @@ import { PlayScreen } from "./play";
 import { Modal } from "./modal";
 import { Chest } from "./art/chest";
 import { Treasure, claimChest } from "./treasure";
-import { Confetti } from "./art/medal";
-import { Pico } from "./art/pico";
+import { RoundSummary } from "./round-summary";
 import { Icon } from "./art/icon";
 import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
@@ -471,6 +470,9 @@ export function OneMoveApp() {
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
   const premiumLink=<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
+  const needsLesson=result?.mode==="daily"&&result.marks.includes("study");
+  const chestReady=result?.mode==="daily"&&record?.completed&&!record.chestOpened&&!needsLesson;
+  const primaryShare=dailyScore&&!needsLesson&&!chestReady;
   const backPanel=panel==="share"||panel==="account"&&!!accountReturn;
   const titles = {
     basics:t("Come si muovono i pezzi","How the pieces move"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
@@ -483,7 +485,7 @@ export function OneMoveApp() {
     training: t("Allenamento","Training"),
     chest: t("Forziere del giorno", "Daily chest"),
     share: t("Condividi risultato","Share result"),
-    result: result?.marks.includes("study") ? t("Le tue mosse","Your moves") : result?.mode === "rush" ? t("Fine Rush", "Rush complete") : t("Ce l’hai fatta!", "You did it!"),
+    result: needsLesson ? t("Le tue mosse","Your moves") : result?.mode==="rush" ? t("Fine Rush","Rush complete") : result?.mode==="daily" ? t("Sfida del giorno","Daily Five") : t("Risultati","Results"),
   };
   const surface=panel==="archive"||panel==="chapters"?panel:
     panel==="result"?(archiveGame?null:result?.mode==="rush"?"rush":result?.mode==="daily"?"daily":null):
@@ -579,21 +581,7 @@ export function OneMoveApp() {
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}
       {panel === "result" && result && <>
-        <div className="summary">
-          <div className="finish-bird">
-            <Pico mood={countWins(result) ? "cheer" : "think"} />
-            {countWins(result) >= 5 && <Confetti/>}
-          </div>
-          <div className="result-stats">
-            <div className="result-solved"><strong>{countWins(result)}<small>/{result.marks.length}</small></strong> {t("Risolti","Solved")}</div>
-            <div className="result-breakdown">
-              <span><Icon name="gem"/>+{result.xp} XP</span>
-              {!!result.ms&&<span><Timer size={16}/>{clock(result.ms)}</span>}
-            </div>
-            <div className="result-first">{result.mode==="rush"?t("Punti","Score"):t("Al primo colpo","First try")} · {result.mode==="rush"?result.score:result.marks.filter(m=>m==="first").length}</div>
-          </div>
-        </div>
-        {newResult&&saveOffer}
+        <RoundSummary run={result} language={language}/>
         {dailyScore ? <>
           {opponent && <div className="challenge-ribbon">
             <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>
@@ -601,23 +589,18 @@ export function OneMoveApp() {
             <span>{duelMargin(dailyScore.round,opponent.round) === 0 ? t("Pareggio!", "It’s a tie!") :
               duelMargin(dailyScore.round,opponent.round) > 0 ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins")}</span></div>
           </div>}
-          {result.mode==="daily"&&result.marks.includes("study")&&<button className="action" onClick={()=>setPanel("lessons")}>
+          {needsLesson&&<button className="action" onClick={()=>setPanel("lessons")}>
             <BookOpen size={20}/>{t("Completa la sfida","Finish the challenge")}</button>}
-          {result.mode==="daily"&&record?.completed&&!record.chestOpened&&<button className="action open-chest" onClick={chest}>
+          {chestReady&&<button className="action open-chest" onClick={chest}>
             <Chest/>{t("Apri il forziere","Open chest")}<ChevronRight size={20}/></button>}
+          {primaryShare&&<button className="action result-share" onClick={()=>setPanel("share")}>
+            <Share2 size={20}/>{t("Condividi risultato","Share result")}</button>}
           <div className="result-actions">
-            {result.mode==="daily"&&!result.marks.includes("study")&&result.marks.some(mark=>mark!=="first")&&
+            {result.mode==="daily"&&!needsLesson&&result.marks.some(mark=>mark!=="first")&&
               <button onClick={()=>setPanel("lessons")} aria-label={t("Ripassa le mosse","Review moves")}><BookOpen/>{t("Ripassa","Review")}</button>}
-            <button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>
+            {!primaryShare&&<button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>}
             <button onClick={toCup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>
           </div>
-          {result.mode==="daily"&&record?.completed&&result.date===date&&<>
-            <a className="invite-now" target="_blank" rel="noreferrer" onClick={()=>measure("whatsapp")}
-              href={"https://wa.me/?text="+encodeURIComponent(challengeText(dailyScore,language,location.origin+"/",progress.streak))}>
-              <MessageCircle size={20}/>{t("Sfida un amico su WhatsApp","Challenge a friend on WhatsApp")}
-            </a>
-            <NextDaily progress={progress} twice={twice} bonus={record.weeklyBonus} date={date} language={language} streak={progress.streak} install={install}/>
-          </>}
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>
           {result.mode==="rush"&&<Bonus offer={{kind:"life",run:result}} label={t("Continua con una vita extra","Continue with one extra life")} resume={p=>{
@@ -629,6 +612,7 @@ export function OneMoveApp() {
           {archiveGame||result.mode==="training"&&result.puzzles.length===1&&!review ? null : review ? <button className="action cup-link" onClick={toCup}><Icon name="trophy"/>{t("Torna alla Coppa", "Back to the Cup")}</button> :
           <button className="action" onClick={result.mode === "rush" ? rush : () => setPanel("training")}>{t("Gioca ancora", "Play again")}</button>}
         </>}
+        {newResult&&saveOffer}
         {result.mode==="daily"&&record?.completed&&result.date===date&&<Sponsor slot="daily"/>}
         {result.mode==="rush"&&<Sponsor slot="rush"/>}
         {archiveGame&&<button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button>}

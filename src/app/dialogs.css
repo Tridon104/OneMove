@@ -70,22 +70,38 @@
 /* Round recap, rewards and their secondary actions */
 .modal:has(.summary,.treasure-stage,.share-sheet) {gap:14px;padding-bottom:18px}
 .summary {
-  display:flex;gap:14px;align-items:center;justify-content:center;overflow:hidden;
-  padding:18px 10px;border-radius:22px;background:linear-gradient(115deg,#cff6e9,#e7faff);
+  overflow:hidden; border-radius:22px; background:linear-gradient(120deg,#c8f6e8,#e0f9fc);
+  border:1px solid #c5efe6; text-align:center;
 }
-.summary .finish-bird {width:29%;max-width:96px;flex-shrink:0}
-.result-stats {display:grid;gap:5px}
-.result-solved {display:flex;align-items:baseline;gap:8px;color:#056859;font:600 19px/1.1 var(--display)}
-.result-solved strong {font-size:38px;line-height:1}
-.result-solved small {font-size:24px}
-.result-breakdown {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.result-breakdown span,.loot-head strong {display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;border-radius:10px;font-size:15px;font-weight:900;background:#ffffffdc;font-variant-numeric:tabular-nums}
-.result-breakdown span:first-child,.loot-head strong {color:#116699}
-.result-breakdown .art-icon {width:18px}
-.result-first {font-size:15px;color:#2e5166;font-weight:850}
+.result-solved {
+  display:flex; align-items:center; justify-content:center; gap:20px; padding:13px;
+  color:#006555; position:relative; isolation:isolate;
+}
+.result-solved::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:repeating-conic-gradient(#ffffff54 0 25%,transparent 25% 50%) center/48px 48px;
+  mask-image:linear-gradient(105deg,black,transparent 42%,transparent 66%,black);
+}
+.summary .finish-bird {width:29%;max-width:92px;flex-shrink:0}
+.result-solved strong {font:650 50px/1 var(--display);display:block;letter-spacing:-.03em}
+.result-solved small {font-size:.77em}
+.result-solved span {display:block;font:580 18px/1.2 var(--display);margin-top:3px}
+.result-breakdown {
+  display:flex; align-items:stretch; background:#f6fffc; padding:12px 2px;
+  border-top:1px solid #cbeee7; color:#213c53;
+}
+.result-breakdown > div {flex:1;min-width:0;display:grid;align-content:space-between;gap:4px}
+.result-breakdown > div:nth-child(2) {flex:1.26}
+.result-breakdown > div+div {border-left:1px solid #d5e9e9}
+.result-breakdown dt {display:flex;justify-content:center;align-items:center;gap:4px;font-size:13px;font-weight:850;line-height:1.16;color:#425b72}
+.result-breakdown dt svg {width:17px;height:17px;flex:none}
+.result-breakdown dd {font:610 20px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.result-breakdown > div:first-child dd {color:#116699}
+.loot-head strong {display:flex;align-items:center;justify-content:center;border-radius:10px;font-weight:900;background:#ffffffdc;color:#116699}
 .open-chest .chest {width:32px}
 .result-actions {display:flex;gap:8px;align-items:stretch}
 .result-actions button {flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;line-height:1.15;min-height:70px;font-size:15px;font-weight:900;padding:8px 3px;border-radius:16px;background:#edf5fc;color:#255589}
+.result-actions button:only-child {flex-direction:row;gap:8px;min-height:46px}
 .result-actions button svg {width:23px;height:23px;stroke-width:2.5}
 .result-actions .result-share {color:#006d59;background:#e2f8f0}
 .result-actions .result-cup {color:#5141ae;background:#f0edff}
@@ -110,11 +126,14 @@
 .account-id strong {font-size:15px;text-wrap:balance}
 @media(max-width:365px),(max-height:650px) {
   .modal:has(.summary,.treasure-stage,.share-sheet) {gap:10px;padding-bottom:14px}
-  .summary {gap:8px;padding:12px 8px}
+  .result-solved {gap:14px;padding:9px}
   .summary .finish-bird {width:26%}
-  .result-solved strong {font-size:32px}
-  .result-breakdown {gap:4px}
-  .result-breakdown span {font-size:13px;padding:4px 5px}
+  .result-solved strong {font-size:41px}
+  .result-solved span {font-size:16px}
+  .result-breakdown {padding:9px 1px}
+  .result-breakdown dt {font-size:12px;gap:2px}
+  .result-breakdown dt svg {width:14px;height:14px}
+  .result-breakdown dd {font-size:17px}
   .result-actions button {min-height:62px;font-size:14px}
   .result-actions {gap:5px}
   .treasure-stage.revealed {min-height:112px;gap:12px;padding:12px}
@@ -129,7 +148,7 @@
 .meta-consent input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:#007860; }
 .next-daily {padding:12px 14px;display:grid;gap:8px;background:linear-gradient(125deg,#fff1d2,#fff9ec);color:#773b13;border:1px solid #ffdfaa;border-radius:18px;text-align:left}
 .daily .next-daily {margin:0 4% 14px}
-.next-daily > div,.next-daily span,.invite-now,.home-install {display:flex;align-items:center;gap:5px}
+.next-daily > div,.next-daily span,.home-install {display:flex;align-items:center;gap:5px}
 .next-daily .art-icon {width:23px}
 .next-daily b {font:620 18px var(--display)}
 .next-daily span {margin-left:auto;font-size:13px;font-weight:800}
@@ -137,13 +156,12 @@
 .next-daily small {font-size:13px;font-weight:800;line-height:1.28}
 .streak-path i {background:#ecdcc3;flex:1;height:7px;border-radius:8px}
 .streak-path .lit {background:linear-gradient(90deg,#ff842b,#ffbc28)}
-.invite-now,.home-install {border-radius:14px;justify-content:center;text-decoration:none;min-height:44px;font-size:15px;line-height:1.15;font-weight:900;color:#00634c;background:#dcf7ed;padding:8px}
+.home-install {border-radius:14px;justify-content:center;text-decoration:none;min-height:44px;font-size:15px;line-height:1.15;font-weight:900;color:#00634c;background:#dcf7ed;padding:8px}
 .home-install {background:#ffffffcf;color:#773b13}
 @media(max-width:370px){
   .next-daily {padding:10px;gap:6px}
   .next-daily b {font-size:16px}
   .next-daily small,.next-daily span {font-size:12px}
-  .invite-now {font-size:14px}
 }
 
 .welcome-week {padding:0 10px;background:#fffdf9;border:1px solid #f4d8a4;border-radius:15px;color:#413563;font-size:14px;line-height:1.2}

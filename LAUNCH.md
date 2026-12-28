@@ -127,7 +127,7 @@ L’integrazione è spenta per impostazione predefinita. Impostare le variabili 
 - In «Inserisci o correggi i ricavi Adsterra» inserire per giorno UTC e formato le impressioni e i ricavi convertiti in EUR. Un nuovo salvataggio sostituisce la stessa riga. I dati del circuito prevalgono sui conteggi degli spazi, che servono soltanto a stimare la ripartizione tra campagne.
 - I filtri Ricavi riguardano il giorno dell’operazione, quelli di Acquisizione il primo consenso. La spesa per il calcolo del ROAS è temporanea. Le metriche del browser non determinano né pagamenti né diritti Premium.
 
-### Verifica della versione 1.3.47
+### Verifica della versione 1.3.48
 
 - La pagina italiana di ingresso è `/gioca`, quella inglese è `/play`. Verificare anche il browser interno di Instagram, Safari iOS e Chrome Android. Provare una prima partita senza consenso, una con sole statistiche e una con rifiuto. Il consenso agli annunci è indipendente. Non generare clic di prova su annunci reali.
 - La dashboard usa il giorno UTC dell'adesione come D0. Il gruppo di riferimento per i completamenti ripetuti parte dalla 1.3.45 con `dailyCohort`. Contare solo i gruppi per cui l'intero giorno in esame è terminato. `playedD1` è una mossa legale in qualsiasi modalità. `dailyCompletedD1`, `dailyCompletedD7` e `dailyCompletedD30` richiedono la conclusione della sfida giornaliera. La spesa filtrata va riferita agli stessi giorni e campagne. Il costo osservato riguarda il campione consenziente.
