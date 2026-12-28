@@ -97,7 +97,6 @@
 .result-breakdown dt svg {width:17px;height:17px;flex:none}
 .result-breakdown dd {font:610 20px/1.1 var(--display);font-variant-numeric:tabular-nums}
 .result-breakdown > div:first-child dd {color:#116699}
-.loot-head strong {display:flex;align-items:center;justify-content:center;border-radius:10px;font-weight:900;background:#ffffffdc;color:#116699}
 .open-chest .chest {width:32px}
 .result-actions {display:flex;gap:8px;align-items:stretch}
 .result-actions button {flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;line-height:1.15;min-height:70px;font-size:15px;font-weight:900;padding:8px 3px;border-radius:16px;background:#edf5fc;color:#255589}
@@ -111,14 +110,43 @@
 .share-sheet .save-match,.share-sheet .action {justify-content:flex-start;display:flex;gap:12px;border:0;margin:0;padding:12px 16px;box-shadow:none;background:#eef5fb;color:var(--ink);font-size:16px;min-height:52px;border-radius:16px}
 .share-sheet .action:first-child {color:white;background:#007f65}
 .share-sheet a.save-match {color:#096853;background:#e3f8f0}
-.treasure-stage.revealed {display:flex;align-items:center;justify-content:center;gap:16px;padding:20px 14px;min-height:135px}
-.treasure-stage.revealed .treasure {width:32%;max-width:112px;padding:14px 0 0;margin:0}
-.treasure-stage.revealed .rays {left:-53%;top:50%;translate:0 -50%}
-.loot-head {display:grid;gap:9px;justify-items:start;max-width:58%}
-.loot-head h3 {font:620 23px/1.1 var(--display);color:#754214}
-.loot-head strong {padding:5px 9px;gap:6px;font-size:18px}
-.loot-head .art-icon {width:22px}
-.modal .rewards h3 {font-size:18px;margin:0}
+.treasure-stage.revealed {
+  display:flex;align-items:center;justify-content:center;gap:18px;
+  padding:15px 12px;min-height:120px;background:linear-gradient(112deg,#ffe6a1,#fff6dd 68%);
+}
+.treasure-stage.revealed .treasure {width:31%;max-width:102px;padding:13px 0 0;margin:0}
+.treasure-stage.revealed .rays {left:-52%;top:50%;translate:0 -50%}
+.loot-head {display:grid;gap:3px;max-width:61%;color:#744312}
+.loot-head h3 {display:flex;align-items:center;gap:6px;font:640 32px/1.12 var(--display);letter-spacing:-.02em;color:#124c78}
+.loot-head h3 .art-icon {width:29px;flex:none}
+.loot-head span {font-size:14px;font-weight:840;line-height:1.2}
+.loot-list {display:grid;gap:8px}
+.loot-list:empty {display:none}
+.loot-item,.loot-extra {display:flex;align-items:center;gap:14px;padding:13px;border-radius:17px;animation:rise .28s ease-out both}
+.loot-item {background:#f2f7fc;border:1px solid #dfeaf3}
+.loot-item .swatch {width:27%;max-width:86px;flex:none;border-radius:10px;box-shadow:0 3px #cedee9}
+.loot-item .art-crown {width:55px;flex:none}
+.loot-item strong {display:block;font:610 22px/1.12 var(--display);margin-block:3px}
+.loot-item small,.loot-extra small {display:block;font-size:13px;color:#425d76;font-weight:880;line-height:1.2}
+.loot-item span {font-size:14px;color:#48647c;font-weight:770;line-height:1.25}
+.loot-item[data-active=true] {background:#e2fbf1;border-color:#95e3cb}
+.loot-item .loot-confirm {display:flex;align-items:center;gap:4px;color:#006850;font-weight:900}
+.loot-extra {gap:10px;padding:8px 13px;background:#f4f0ff;color:#4a3294;font:600 16px/1.2 var(--display)}
+.loot-extra small {font-family:var(--font-sans);margin-bottom:2px;color:#594b8d}
+.loot-extra .medal,.loot-extra > .art-icon {width:37px;flex:none}
+.loot-choice {display:grid;gap:4px}
+.loot-choice .action {padding-inline:9px}
+.loot-later,.chest-bonuses summary {color:#465f78;font-size:16px;font-weight:900;min-height:44px}
+.loot-later {border-radius:14px}
+.loot-later:hover {background:#f2f7fc}
+.chest-bonuses {border-top:1px solid #e1eaf2}
+.chest-bonuses:not(:has(.cf-bonus,[role=status])) {display:none}
+.chest-bonuses summary {display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none;color:#523d9d}
+.chest-bonuses summary::-webkit-details-marker {display:none}
+.chest-bonuses summary svg:last-child {margin-left:auto}
+.chest-bonuses[open] summary svg:last-child {transform:rotate(180deg)}
+.chest-bonuses .cf-bonus {margin:0 0 8px;font-size:16px}
+.chest-bonuses small[role=status] {display:block;margin-bottom:8px;color:#066956;font-weight:800}
 .modal .prize {font-size:17px;padding:10px 12px;gap:10px;line-height:1.25}
 .modal .prize .swatch {width:62px}
 .modal .prize > svg:last-child {width:20px;flex:none}
@@ -136,8 +164,16 @@
   .result-breakdown dd {font-size:17px}
   .result-actions button {min-height:62px;font-size:14px}
   .result-actions {gap:5px}
-  .treasure-stage.revealed {min-height:112px;gap:12px;padding:12px}
-  .loot-head h3 {font-size:20px}
+  .treasure-stage.revealed {min-height:94px;gap:12px;padding:8px}
+  .loot-head h3 {font-size:25px}
+  .loot-head h3 .art-icon {width:23px}
+  .loot-item {padding:10px;gap:10px}
+  .loot-item strong {font-size:19px}
+  .loot-head span,.loot-item span {font-size:13px}
+  .loot-extra {font-size:15px;padding:6px 10px}
+  .loot-extra .medal,.loot-extra > .art-icon {width:30px}
+  .loot-choice .action {font-size:16px;min-height:46px}
+  .loot-list {gap:6px}
   .modal .prize {font-size:15px}
   .modal .prize .swatch {width:50px}
   .modal .summary ~ .action {min-height:46px;padding:8px 10px;font-size:17px}

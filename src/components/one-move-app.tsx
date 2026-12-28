@@ -221,6 +221,7 @@ export function OneMoveApp() {
   const [newResult,setNewResult]=useState(false);
   const [result, setResult] = useState<Run | null>(null);
   const [opened,setOpened]=useState<ReturnType<typeof claimChest>>();
+  const [fromResults,setFromResults]=useState(false);
   const [note, setNote] = useState("");
   const [invite, setInvite] = useState<Invite | null>(incoming);
   const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
@@ -380,6 +381,7 @@ export function OneMoveApp() {
   const day = panel === "result" && result ? result.date : date;
   const record = progress.daily[day];
   function chest() {
+    setFromResults(panel==="result");
     setOpened(claimChest(day,language));
     setPanel("chest");
   }
@@ -618,7 +620,8 @@ export function OneMoveApp() {
         {archiveGame&&<button className="action" onClick={()=>{setArchiveGame(false);setPanel("archive");}}>{t("Torna all’archivio","Back to archive")}</button>}
       </>}
       {panel === "chest" && <Treasure progress={progress} date={opened?.date || date} initial={opened}
-        cup={toCup} play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")} profile={()=>navigate("awards")} close={() => navigate("home")} />}
+        play={() => start("daily",dailyPuzzles(date))} collection={() => navigate("collection")}
+        close={()=>fromResults&&result?setPanel("result"):navigate("home")} />}
       {note && <p role="status" className="copy-note">{note}</p>}
     </Modal>}
     {note && !panel && <div role="status" className="notice">{note}</div>}
