@@ -1,16 +1,17 @@
 import {Report,useStatus} from "./report";
 import { RATED_CUP_START } from "@/lib/schedule";
-import { useState } from "react";
 import { Globe2, RefreshCw, Users } from "lucide-react";
 import { Icon } from "./art/icon";
 import { CUP_TOTAL, clock, type CupTable, type CupEntry } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
 
-export function Leaderboard({ table, language, refresh, pending, updatedAt }: {
+export type CupPeriod = "today" | "week" | "season" | "friends";
+
+export function Leaderboard({ table, language, refresh, pending, updatedAt, selectedPeriod, setPeriod }: {
+  selectedPeriod: CupPeriod; setPeriod: (period: CupPeriod) => void;
   table: CupTable | null | undefined; language: Language; refresh: () => void; pending: boolean; updatedAt?:number;
 }) {
   const t = labels(language);
-  const [selectedPeriod, setPeriod] = useState<"today" | "week" | "season" | "friends">("today");
   const period = selectedPeriod==="friends"&&!table?.friends?"today":selectedPeriod;
   const board = table?.[period];
   const rows = board?.rows;

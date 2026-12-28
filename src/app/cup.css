@@ -110,7 +110,14 @@
 .cup-outcome {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;color:#4f419b;font-size:15px;font-weight:800}
 .cup-outcome strong {font:620 20px/1.1 var(--display)}
 .cup-recap > .action {padding-inline:8px}
-.modal:has(.cup-strip) {gap:9px}
+.modal:has(.cup-strip) {gap:8px}
+.cup-puzzle-info span {display:flex; align-items:center; gap:4px}
+.cup-puzzle-info svg {width:15px;height:15px;stroke-width:3}
+dl.cup-miss > div {display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 6px}
+dl.cup-miss dd {font-weight:900}
+@media(max-height:700px) {
+  .modal:has(.cup-strip) {gap:5px; padding-block:10px}
+}
 .modal .cup-strip span {font-weight:620; color:#922942; background:#ffe3e8; box-shadow:none}
 .modal .cup-strip span[data-hit=true] {color:#006650; background:#d8f8ee}
 .modal .cup-strip [aria-current] span {outline:2px solid #5a4ec3; outline-offset:1px}

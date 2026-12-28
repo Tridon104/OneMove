@@ -5,7 +5,7 @@ import { explainMiss } from "@/lib/coach";
 import { CUP_POINTS, clock, compareScores, cupPoints, type CupRound } from "@/lib/cup";
 import { labels, type Language } from "@/lib/language";
 import type { Progress, recordCup } from "@/lib/progress";
-import { isWinningMove } from "@/lib/rules";
+import { isWinningMove, type Miss } from "@/lib/rules";
 import { CUP_SIZE, RATED_CUP_START, cupPuzzles } from "@/lib/schedule";
 import { CupArt } from "./art/cup";
 import { Icon } from "./art/icon";
@@ -46,10 +46,27 @@ function PuzzleStrip({ finish, language, select, current }: {
       const label = `Puzzle ${i+1}, ${status}`;
       const mark = <span data-hit={hit}>{current === undefined ? hit ? <Check/> : <X/> : i+1}</span>;
       return rated ? <button key={i} onClick={() => select(i)} aria-current={current === i ? "step" : undefined}
-        aria-label={label + t(". Vedi soluzione",". View solution")} title={label}>{mark}</button> :
+        aria-haspopup={current === undefined ? "dialog" : undefined} aria-label={label + t(". Vedi soluzione",". View solution")} title={label}>{mark}</button> :
         <div key={i} role="img" aria-label={label}>{mark}</div>;
     })}
   </div>;
+}
+
+function MissNote({ move, detail, language }: {
+  move: string; detail: Miss; language: Language;
+}) {
+  const t = labels(language);
+  const played = move.slice(0, 2) + " → " + move.slice(2);
+  if (detail.kind !== "counter") {
+    return <p className="cup-miss"><strong>{played}</strong> {explainMiss(detail, language)}</p>;
+  }
+  const reply = detail.from + (detail.captured ? " × " : " → ") + detail.to +
+    (detail.promotion ? "=" + detail.promotion.toUpperCase() : "");
+  return <dl className="cup-miss">
+    <div><dt>{t("La tua mossa","Your move")}</dt><dd>{played}</dd></div>
+    <div><dt>{detail.check ? t("Può dare scacco","Can check") :
+      detail.captured ? t("Può catturare","Can capture") : t("Risposta possibile","Possible reply")}</dt><dd>{reply}</dd></div>
+  </dl>;
 }
 
 function CupReplay({ finish, progress, index, select, close }: {
@@ -60,19 +77,20 @@ function CupReplay({ finish, progress, index, select, close }: {
   const puzzle = cupPuzzles(finish.start.date)[index];
   const move = finish.moves[index];
   const hit = finish.round.marks[index];
-  const attempt = !hit && move !== "-" ? { from: move.slice(0,2), to: move.slice(2), promotion: "q" as const } : null;
-  const verdict = attempt && isWinningMove(puzzle, attempt);
-  return <Modal title={t("Soluzioni", "Solutions")} onClose={close} closeLabel={t("Chiudi", "Close")}>
+  const verdict = !hit && move !== "-" ? isWinningMove(puzzle, {
+    from: move.slice(0,2), to: move.slice(2), promotion: "q",
+  }) : null;
+  const target = finish.start.target;
+  return <Modal title={t("Soluzione ", "Solution ") + (index + 1)} onClose={close} closeLabel={t("Chiudi", "Close")}>
     <PuzzleStrip finish={finish} language={lang} current={index} select={select}/>
     <div className="cup-puzzle-info" aria-live="polite">
-      <strong>Puzzle {index+1} · {puzzle.rating}</strong>
-      <span>{hit ? "+" + CUP_POINTS[index] + t(" pt"," pts") : attempt ?
-        t("Hai giocato ", "You played ") + attempt.from + " → " + attempt.to : t("Saltato","Skipped")}</span>
+      <strong>Rating {puzzle.rating}</strong>
+      {target && <span>{finish.start.friend ? t("Amico","Friend") : t("Record","Best")} {target.marks[index] ?
+        <Check aria-label={t("Risolto","Solved")}/> : <X aria-label={t("Errore","Missed")}/>}</span>}
+      <span>{move === "-" && t("Saltato · ","Skipped · ")}{hit ? CUP_POINTS[index] : 0}/{CUP_POINTS[index]} {t("pt","pts")}</span>
     </div>
     <SolutionLine key={index} puzzle={puzzle} progress={progress} replay/>
-    {verdict?.reason === "miss" && <p className="cup-miss">
-      <strong>{attempt?.from} → {attempt?.to}</strong> {explainMiss(verdict.detail, lang)}
-    </p>}
+    {verdict?.reason === "miss" && <MissNote move={move} detail={verdict.detail} language={lang}/>}
     <PuzzleReport key={puzzle.id} language={lang} context={["cup",finish.start.date,index+1,puzzle.id].join(" ")}/>
   </Modal>;
 }
@@ -85,6 +103,7 @@ export function CupResult({ saveOffer, finish, progress, review, close, rankings
   const rated = date >= RATED_CUP_START;
   const diff = target ? compareScores(round, target, date) : 0;
   const missed = CUP_SIZE - round.hits;
+  const retry = t(`Riprova ${missed} puzzle`, `Retry ${missed} ${missed === 1 ? "puzzle" : "puzzles"}`);
   const [dialog, setDialog] = useState<number | "share" | null>(null);
   const day = new Date(date+"T00:00:00Z").toLocaleDateString(lang === "it" ? "it-IT" : "en-US",
     {month:"short",day:"numeric",timeZone:"UTC"});
@@ -103,7 +122,7 @@ export function CupResult({ saveOffer, finish, progress, review, close, rankings
           <strong>{round.hits}<small>/{CUP_SIZE}</small></strong>
           <span>{t("Risolti","Solved")}</span>
         </div>
-        {posted && rank && <button className="my-place" onClick={rankings} aria-controls="cup-rankings">
+        {posted && rank && <button className="my-place" aria-label={t("Classifica di oggi","Rank today") + " #" + rank} onClick={rankings} aria-controls="cup-rankings">
           <Globe2 size={17}/>{t("Classifica","Rank")} #{rank}<ChevronDown size={16}/>
         </button>}
       </div>
@@ -126,8 +145,8 @@ export function CupResult({ saveOffer, finish, progress, review, close, rankings
       {posted && !round.hits && <p>{t("Risolvi almeno un puzzle per entrare in classifica.", "Solve one puzzle to enter the rankings.")}</p>}
       {error && <p role="alert">{error}</p>}
       {missed ? <button className="action cup-review" onClick={review}
-        aria-label={t(`Riprova in allenamento, ${missed} puzzle`,`Retry in practice, ${missed} ${missed===1?"puzzle":"puzzles"}`)}>
-        <RotateCcw size={20}/>{t(`Riprova ${missed} puzzle`,`Retry ${missed} ${missed===1?"puzzle":"puzzles"}`)}
+        aria-label={retry + t(" in allenamento"," in practice")}>
+        <RotateCcw size={20}/>{retry}
       </button> : share}
       <div className="result-actions">
         {rated && <button className="cup-solutions" onClick={() => setDialog(missed ? round.marks.indexOf(false) : 0)}>

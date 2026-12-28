@@ -7,7 +7,7 @@ import { Modal } from "./modal";
 import { validUsername } from "@/lib/cup";
 import { CupArt } from "./art/cup";
 import { CupGame, type CupStart } from "./cup-game";
-import { Leaderboard } from "./cup-standings";
+import { Leaderboard, type CupPeriod } from "./cup-standings";
 import { ShareChallenge } from "./share-challenge";
 import { dayLabel } from "./home";
 import { labels } from "@/lib/language";
@@ -49,7 +49,7 @@ async function startRanked(date:string,name:string) {
   return {date,ticket,started:performance.now()};
 }
 
-function showRankings() {
+function scrollToRankings() {
   const panel = document.getElementById("cup-rankings");
   const still = document.documentElement.dataset.still === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   panel?.focus({ preventScroll: true });
@@ -69,6 +69,7 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
   const [finish, setFinish] = useState<Finish | null>(null);
   const [table, setTable] = useState<CupTable | undefined | null>();
   const [refresh, setRefresh] = useState(0);
+  const [period, setPeriod] = useState<CupPeriod>("today");
   const [pending,setPending] = useState(true);
   const [updatedAt,setUpdatedAt] = useState<number>();
   const [starting, setStarting] = useState(false);
@@ -148,6 +149,11 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
     setFinish({ start: game, round, moves, posted, rewards });
     setGame(null);onPlaying(false);
     window.scrollTo(0, 0);
+  }
+
+  function showRankings() {
+    setPeriod("today");
+    scrollToRankings();
   }
 
   function lobby() {
@@ -233,7 +239,8 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
       </div>
       <div className="cup-ranking-column">
         {table&&<Sponsor slot="cup" paused={naming||starting}/>}
-        <Leaderboard table={table} language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
+        <Leaderboard table={table} selectedPeriod={period} setPeriod={setPeriod}
+          language={progress.language} refresh={() => setRefresh(n => n + 1)} pending={pending || table === undefined} updatedAt={updatedAt}/>
       </div>
     </main>{footer}{bottomNav}
   </>;
