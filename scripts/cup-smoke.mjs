@@ -49,7 +49,7 @@ try {
     await page.locator(".cup-result").waitFor();
     assert.equal(starts,1);
     await check("result");
-    await page.locator(".cup-recap > .plain-btn").click();
+    await page.locator(".cup-recap .result-cup").click();
     await page.locator(".cup-return time").waitFor();
     await check("played");
     await page.locator(".cup-controls .ranked").click();

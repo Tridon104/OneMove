@@ -9,7 +9,7 @@ import { solutionFrames } from "@/lib/solution-line";
 import { ChessBoard } from "./chess-board";
 
 // Local replay only. Stepping through the continuation never submits another move.
-export function SolutionLine({ puzzle, progress }: { puzzle: Puzzle; progress: Progress }) {
+export function SolutionLine({ puzzle, progress, replay = false }: { puzzle: Puzzle; progress: Progress; replay?: boolean }) {
   const [index, setIndex] = useState(1);
   const lang = progress.language;
   const t = labels(lang);
@@ -20,7 +20,7 @@ export function SolutionLine({ puzzle, progress }: { puzzle: Puzzle; progress: P
   const moveLabel = piece.charAt(0).toUpperCase() + piece.slice(1);
   const side = sideToMove(puzzle);
   const title = !move ? t("Prima della mossa","Before the move") :
-    index===frames.length ? t("Risultato","Outcome") : index===1 ? t("La tua mossa","Your move") :
+    index===frames.length ? t("Risultato","Outcome") : index===1 ? replay ? t("Soluzione","Solution") : t("La tua mossa","Your move") :
     move.color===side ? t("Continuazione","Follow-up") : t("Risposta","Reply");
   return <>
     <ChessBoard language={lang} fen={frame?.fen ?? puzzle.fen} orientation={side}

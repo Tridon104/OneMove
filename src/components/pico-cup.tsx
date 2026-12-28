@@ -1,25 +1,19 @@
-import {PuzzleReport} from "./report";
+import { CupResult, type Finish } from "./cup-result";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, ChevronDown, BookOpen, Share2, Globe2, Target, Timer, Trophy } from "lucide-react";
+import { ArrowUpRight, ChevronDown, BookOpen, Share2, Globe2, Target, Timer, Trophy } from "lucide-react";
 import {ResetClock} from "./next-daily";
 import {Sponsor} from "./sponsor";
 import { Modal } from "./modal";
-import { SolutionLine } from "./solution-line";
-import { idea } from "@/lib/tactics";
-import { explainMiss } from "@/lib/coach";
-import { isWinningMove } from "@/lib/rules";
 import { validUsername } from "@/lib/cup";
 import { CupArt } from "./art/cup";
-import { Medal, Confetti } from "./art/medal";
-import { CupGame, Pace, type CupStart } from "./cup-game";
+import { CupGame, type CupStart } from "./cup-game";
 import { Leaderboard } from "./cup-standings";
 import { ShareChallenge } from "./share-challenge";
 import { dayLabel } from "./home";
-import { badgeInfo } from "@/lib/achievements";
 import { labels } from "@/lib/language";
 import { loadProgress, recordCup, saveProgress, type Progress } from "@/lib/progress";
 import { todayKey, cupPuzzles, RATED_CUP_START } from "@/lib/schedule";
-import { CUP_ADVANCE_MS, CUP_POINTS, CUP_TOTAL, cupPoints, clock, compareScores, type CupRound, type CupScore, type CupTable, type CupTicket } from "@/lib/cup";
+import { CUP_ADVANCE_MS, CUP_POINTS, CUP_TOTAL, cupPoints, clock, type CupRound, type CupScore, type CupTable, type CupTicket } from "@/lib/cup";
 import type { Invite } from "@/lib/challenge";
 import type { Puzzle } from "@/lib/puzzles";
 import { measure, firstStart } from "@/lib/metrics";
@@ -37,14 +31,6 @@ type Props = {
   interrupted:boolean;
   practice: (puzzles: Puzzle[]) => void;
   clear: () => void;
-};
-
-type Finish = {
-  start: CupStart;
-  round: CupRound;
-  moves: string[];
-  posted: boolean;
-  rewards?: ReturnType<typeof recordCup>;
 };
 
 async function cupApi<T>(body?: object, signal?: AbortSignal): Promise<T> {
@@ -76,84 +62,6 @@ function CupShare({invite,progress}:{invite:Invite;progress:Progress}){
     <summary><Share2 size={18}/>{t("Sfida un amico","Challenge a friend")}<ChevronDown size={18}/></summary>
     <ShareChallenge language={progress.language} invite={invite}/>
   </details>;
-}
-
-function CupResult({ saveOffer, finish, progress, review, close, error, rank }: {
-  saveOffer: ReactNode; finish: Finish; progress: Progress; review: () => void;
-  close: () => void; error: string; rank?: number;
-}) {
-  const { round, start, posted, rewards } = finish;
-  const t = labels(progress.language);
-  const target = start.target;
-  const diff = target ? compareScores(round, target, start.date) : 0;
-  const rated = start.date >= RATED_CUP_START;
-  const [replay, setReplay] = useState<number>();
-  const course = cupPuzzles(start.date);
-  const puzzle = replay === undefined ? undefined : course[replay];
-  const title = start.friend ? diff === 0 ? t("Pareggio!", "It’s a tie!") :
-    diff > 0 ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins") :
-    round.hits === 8 ? t("Otto su otto!", "Perfect eight!") :
-    rewards?.improved && target ? t("Nuovo record!", "New best!") : t("Coppa completata", "Round complete");
-
-  return <section className="panel cup-result">
-    <div className="cup-ticket">
-      <div className="cup-kicker"><Trophy size={17}/>{t("Coppa Pico","Pico Cup")} · {dayLabel(start.date, progress.language)}</div>
-      <h1>{title}</h1>
-      <div className="cup-score">
-        <strong>{round.hits}<small>/8</small></strong><span><Timer size={19}/>{clock(round.ms)}</span>
-      </div>
-      <CupArt/>
-      {round.hits >= 4 && (!target || diff > 0) && <Confetti/>}
-      <Pace label={t("Tu","You")} marks={round.marks}/>
-      {target && <Pace label={start.friend ? t("Amico","Friend") : t("Record","Best")} marks={target.marks} />}
-      {target && <p>{t("Tempo da battere", "Target time")} · {clock(target.ms)}</p>}
-    </div>
-    <div className="cup-recap">
-      <div className="cup-gains" role="status">
-        {rated && <span>{cupPoints(round.marks)} / {CUP_TOTAL} {t("punti", "points")}</span>}
-        {rewards && rewards.xp > 0 && <span>+{rewards.xp} XP</span>}
-        {posted && rank && <button className="my-place" onClick={showRankings}>
-          <Globe2 size={16}/> {t("Oggi", "Today")} #{rank}<ChevronDown size={16}/>
-        </button>}
-        {rewards?.improved && round.hits > 0 && <span><Check size={16}/>{t("Record del giorno","Personal best")}</span>}
-      </div>
-      {saveOffer}
-      {rewards?.badges.map(id => <div key={id} className="cup-badge"><Medal id={id}/>{badgeInfo(id,progress.language).name}</div>)}
-      {rewards?.bonus && <p>{t("Tripla corona! I tuoi XP includono 120 punti extra.", "Triple Crown! Your XP includes a 120 point bonus.")}</p>}
-      {start.ticket && !posted && <p>{t("Invio non riuscito. Il risultato resta su questo dispositivo.", "Couldn’t post. Your score is saved on this device.")}</p>}
-      {posted && round.hits === 0 && <p>{t("Serve almeno un punto per entrare in classifica.", "Score at least one point to enter the rankings.")}</p>}
-      {error && <p role="alert">{error}</p>}
-      {finish.moves.some((move, i) => move !== "-" && !round.marks[i]) && <details className="cup-errors">
-        <summary>{t("Perché ho sbagliato?", "Why did I miss?")}</summary>
-        {course.map((puzzle, i) => {
-          const move = finish.moves[i];
-          if (round.marks[i] || move === "-") return null;
-          const from = move.slice(0, 2), to = move.slice(2);
-          const verdict = isWinningMove(puzzle, { from, to, promotion: "q" });
-          return verdict.reason === "miss" && <p key={puzzle.id}>
-            <b>#{i + 1} · {from} → {to}</b> {explainMiss(verdict.detail, progress.language)}
-          </p>;
-        })}
-      </details>}
-      {round.hits < 8 && <button className="action cup-review" onClick={review}>
-        <Target size={19}/>{t("Riprova in allenamento", "Retry in practice")} · {8 - round.hits}
-      </button>}
-      {rated && <details className="cup-lines">
-        <summary>{t("Esplora le soluzioni", "Explore solutions")}</summary>
-        {course.map((p, i) => <button key={p.id} onClick={() => setReplay(i)}>
-          <b>#{i + 1} · {p.rating}</b><span>{round.marks[i] ? "+" + CUP_POINTS[i] : "0"} {t("pt","pts")}</span>
-        </button>)}
-      </details>}
-      {puzzle?.tactic && replay !== undefined && <Modal title={t("Soluzione", "Solution") + " · " + (replay + 1)}
-        onClose={() => setReplay(undefined)} closeLabel={t("Chiudi", "Close")}>
-        <SolutionLine puzzle={puzzle} progress={progress}/>
-        <PuzzleReport language={progress.language} context={["cup",start.date,replay+1,puzzle.id].join(" ")}/>
-        <p>{idea(puzzle.tactic.motif, progress.language)}</p>
-      </Modal>}
-      <CupShare progress={progress} invite={{kind:"cup", date:start.date, round}}/>
-      <button className="plain-btn" onClick={close}>{t("Torna alla Coppa", "Back to the Cup")}</button>
-    </div>
-  </section>;
 }
 
 export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNav, footer, onPlaying, interrupted, practice, clear }: Props) {
@@ -269,7 +177,7 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
     <main className="wrap content cup-page">
       <div className="cup-left">
         {finish ? <CupResult saveOffer={saveOffer} finish={finish} progress={progress}
-          close={lobby} error={error} rank={finish.start.date === table?.date ? mine?.rank : undefined}
+          close={lobby} rankings={showRankings} error={error} rank={finish.start.date === table?.date ? mine?.rank : undefined}
           review={() => practice(cupPuzzles(finish.start.date).filter((_,i) => !finish.round.marks[i]))}/> :
           <section className="panel cup-lobby">
             <div className="cup-ticket">
