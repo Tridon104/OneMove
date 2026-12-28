@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import type {Client} from "@libsql/client";
 import {privateKey} from "./private-key";
 import {stripe,premiumPrice,checkSessionItems} from "./stripe";
@@ -82,4 +83,20 @@ export async function paymentLink(db:Client,player:string,email:string,manage:bo
     success_url:back,cancel_url:back,"payment_method_types[0]":"card"
   },"chessfive-subscribe-"+customer+"-"+price+"-"+Math.floor(Date.now()/1800000));
   return session.url;
+}
+
+// A browser return and a subscription status alone never prove a charge.
+export async function recentPurchase(db:Client,player:string){
+  const customer=await customerFor(db,player);
+  if(!customer)return;
+  const cutoff=Math.floor(Date.now()/1000)-86400;
+  const result=await stripe("checkout/sessions?status=complete&limit=1&customer="+encodeURIComponent(customer)+"&created[gte]="+cutoff);
+  const session=result.data?.[0];
+  if(!session||session.livemode!==true||session.customer!==customer||session.status!=="complete"||
+    session.mode!=="subscription"||session.payment_status!=="paid"||session.amount_total!==299||session.currency!=="eur"||
+    !Number.isInteger(session.created)||session.created<cutoff||!/^cs_live_[a-zA-Z0-9]+$/.test(session.id))return;
+  const price=await premiumPrice();
+  if(!price)return;
+  await checkSessionItems(session.id,price);
+  return {eventId:createHash("sha256").update("chessfive:"+session.id).digest("hex"),cents:session.amount_total};
 }

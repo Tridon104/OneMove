@@ -1,7 +1,7 @@
 import {slots} from "./economics";
 export const events=new Set(["premiumView","checkout",...slots.map(s=>"ad_"+s),"joined","active","started","fast","firstSolve","daily","training","rush","cup",
   "dailyDone","share","collection","install","installPrompt","duel","d1","d7","d30","retry-mate","retry-fork","retry-hanging","retry-tactic",
-  "landing","demoMove","demoWin","demoHint","demoContinue","demoSkip","firstMove","solved","mistake","hint","account","reminder","whatsapp","group_create","group_join","archive_share","completedFirst","completedD1","completedD7","completedD30","playedD1","playedD7","playedD30","firstDailyFinish","firstShare","cupDone","returnLink","returnMove","returnFinish"]);
+  "landing","demoMove","demoWin","demoHint","demoContinue","demoSkip","firstMove","solved","mistake","hint","account","reminder","whatsapp","group_create","group_join","archive_share","completedFirst","dailyCohort","dailyCompletedD1","dailyCompletedD7","dailyCompletedD30","completedD1","completedD7","completedD30","playedD1","playedD7","playedD30","firstDailyFinish","firstShare","cupDone","returnLink","returnMove","returnFinish"]);
 
 export function campaign(params:URLSearchParams){
   // Only pre-approved campaign labels. Never forward arbitrary URLs, click IDs or search terms.

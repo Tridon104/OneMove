@@ -28,8 +28,8 @@ export function Consent({language,settings=false,privacy=false,landing=false}:{l
   const t=labels(language);
   const [draft,edit]=useState<{stats:boolean;ads:boolean;meta:boolean}|null>(null);
   const [failed,fail]=useState(false);
-  const disclosure=t("Per misurare le campagne, Meta riceve IP, browser, percorso della pagina, ora ed evento di gioco o registrazione.",
-    "To measure campaigns, Meta receives your IP, browser, page path, time and game or registration event.");
+  const disclosure=t("Per misurare le campagne, Meta riceve IP, browser, percorso della pagina, ora ed evento di gioco, registrazione o acquisto con importo e riferimento pseudonimo.",
+    "To measure campaigns, Meta receives your IP, browser, page path, time and game, sign-up or purchase event with amount and pseudonymous reference.");
   const title=t("Statistiche facoltative","Optional analytics");
   const adTitle=t("Banner pubblicitari","Ad banners");
   const error=failed&&<small role="alert">{t("Impossibile salvare la scelta.","Could not save your choice.")}</small>;
@@ -57,11 +57,13 @@ export function Consent({language,settings=false,privacy=false,landing=false}:{l
   }
   const heading=t("Le tue scelte sulla privacy","Your privacy choices");
   return <section className="cf-choice" aria-label={heading}>
+    {landing&&!draft?<p>{t("Consenti statistiche su partite e acquisti?","Optional play and purchase analytics.")}{adsterraEnabled&&t(" Banner Adsterra con cookie, dati locali e IP."," Adsterra banners use cookies, local data and IP.")}{metaEnabled&&t(" Meta usa IP ed eventi di gioco e acquisto."," Meta measures play and purchases using your IP.")} {t("Puoi giocare anche se rifiuti.","Play even if you decline.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>:<>
     <strong>{heading}</strong>
     <p>{t("Con il tuo consenso misuriamo partite, ritorni e banner visibili e colleghiamo gli acquisti alla campagna.","With your permission we measure plays, visits and visible banners and link purchases to campaigns.")}
       {adsterraEnabled&&t(" Per mostrare e misurare i banner fuori dalle partite, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure banners outside gameplay, the Adsterra script can access local browser data and use cookies and your IP address.")}
       {metaEnabled&&" "+disclosure}</p>
     <p>{t("Puoi giocare anche se rifiuti e cambiare scelta in Privacy e dati.","You can play if you decline and change your choices in Privacy & data.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>
+    </>}
     {draft&&<fieldset>
       <label className="meta-consent"><input type="checkbox" checked={draft.stats} onChange={e=>edit({...draft,stats:e.target.checked,meta:e.target.checked&&draft.meta})}/>{title}</label>
       {adsterraEnabled&&<label className="meta-consent"><input type="checkbox" checked={draft.ads} onChange={e=>edit({...draft,ads:e.target.checked})}/>{adTitle} · Adsterra</label>}

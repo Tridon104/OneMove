@@ -47,3 +47,16 @@
 .acq-filter :is(input,select) {width:100%;min-width:0;padding:9px;border-radius:12px;border:2px solid #dfeaf1}
 .acq-cards article {background:#eef8fc;border-radius:16px;padding:14px}
 .acq-cards strong {font:600 19px var(--display);letter-spacing:normal}
+
+/* Keep consent in the reading order, independent of the playable board. */
+.cf-guide section.cf-choice {
+  display:grid;grid-template-columns:2fr 1fr;gap:6px;align-items:center;
+  padding:10px 12px;margin-bottom:12px;border-radius:18px;
+}
+.cf-guide .cf-choice > :is(strong,p,fieldset,small){grid-column:1/-1}
+.cf-guide .cf-choice p {font-size:14px;line-height:1.32}
+.cf-guide .cf-choice a:not(.action,.guide-brand){display:inline;min-height:0}
+.cf-guide .cf-choice div {gap:6px}
+.cf-guide .cf-choice button{font-size:14px;height:100%;padding:5px 3px}
+.cf-guide .cf-choice:not(:has(.cf-choose)) div{grid-column:1/-1}
+@media(max-width:370px){.cf-guide .cf-choice button{font-size:13px}}

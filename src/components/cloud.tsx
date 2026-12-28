@@ -6,7 +6,7 @@ import {Bell,Check,ChevronRight,CircleUserRound,CloudOff,LogOut,Mail,MailCheck,S
 import {AccountEmblem} from "./art/account-emblem";
 import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
-import {measure,checkoutSource} from "@/lib/metrics";
+import {choice,measure,checkoutSource} from "@/lib/metrics";
 
 type Identity={plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
@@ -26,7 +26,13 @@ export async function openBilling(action:"checkout"|"portal",id:string){
   const payload=await call({action,id,...(action==="checkout"?{source:checkoutSource()}:{})});
   const url=new URL(payload.url);
   if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(url.origin))throw Error();
-  if(url.origin==="https://checkout.stripe.com")measure("checkout",false,true);
+  if(url.origin==="https://checkout.stripe.com"){
+    measure("checkout",false,true);
+    const permission=choice();
+    if(process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&permission?.enabled&&permission.meta){
+      try{sessionStorage.setItem("cf_checkout",JSON.stringify({id,at:permission.at}));}catch{/* Optional attribution. */}
+    }
+  }
   location.assign(url.href);
 }
 
@@ -52,6 +58,15 @@ export function useCloud(){
           setMismatch(!!owner&&owner!==data.id);
           if(owner&&owner!==data.id)return;
           localStorage.setItem(ownerKey,data.id);
+          if(process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&data.plan==="active"){
+            try{
+              const marker=JSON.parse(sessionStorage.getItem("cf_checkout")||"null");
+              sessionStorage.removeItem("cf_checkout");
+              const permission=choice();
+              if(marker?.id===data.id&&permission?.enabled&&permission.meta&&marker.at===permission.at)
+                void call({action:"confirmPurchase",id:data.id,meta:true}).catch(()=>{});
+            }catch{/* Tracking cannot block account sync. */}
+          }
           const local=loadProgress();
           const remote=data.progress?portable(data.progress):undefined;
           const previous=localStorage.getItem("cf_revision");

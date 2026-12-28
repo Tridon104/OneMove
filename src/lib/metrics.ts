@@ -3,7 +3,7 @@ import {campaign} from "./campaign";
 const todayKey=()=>new Date().toISOString().slice(0,10);
 const key="one-move-metrics";
 export const consentKey="cf-choice-v1";
-type Local={first:string;sent:string[];day:string;daily:string[];source:string;completedFirst?:boolean};
+type Local={first:string;sent:string[];day:string;daily:string[];source:string;completedFirst?:boolean;dailyCohort?:boolean};
 
 export function choice(){
   try{return JSON.parse(localStorage.getItem(consentKey)||"null") as {enabled:boolean;at:string;meta?:boolean}|null;}
@@ -48,12 +48,19 @@ export function measure(event:string, once=false,repeat=false) {
       seen.push(event);
     }
     const firstFinish=event==="dailyDone"&&date===state.first;
-    if(firstFinish)state.completedFirst=true;
+    if(firstFinish){state.completedFirst=true;state.dailyCohort=true;}
     localStorage.setItem(key,JSON.stringify(state));
     const meta=process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&choice()?.meta===true;
     void fetch("/api/metrics",{method:"POST",body:JSON.stringify({event,source:state.source,cohort:state.first,...(meta?{meta,page:location.pathname}:{})}),credentials:"omit",referrerPolicy:"no-referrer",
       headers:{"Content-Type":"application/json"},keepalive:true}).catch(()=>undefined);
-    if(firstFinish)measure("completedFirst",true);
+    if(firstFinish){
+      measure("completedFirst",true);
+      measure("dailyCohort",true);
+    }
+    if(event==="dailyDone"&&state.dailyCohort){
+      const day=(Date.parse(date)-Date.parse(state.first))/86400000;
+      if([1,7,30].includes(day))measure("dailyCompletedD"+day,true);
+    }
     if(event==="dailyDone"){measure("firstDailyFinish",true);reminderVisit("returnFinish");}
     if(event==="share"||event==="whatsapp")measure("firstShare",true);
     if((event==="solved"||event==="mistake")&&state.completedFirst){

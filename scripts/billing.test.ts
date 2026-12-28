@@ -150,3 +150,24 @@ test("A public link alone or a malformed override never enables checkout",async 
   await assert.rejects(start,/Billing unavailable/);
   assert.equal(state.lookups,0);
 });
+
+test("purchase conversion requires a recent paid live Checkout for this account, never the redirect alone",async t=>{
+  const {recentPurchase}=await import("../src/server/billing");
+  const {db,start,state}=await setup(t);
+  await start();
+  const session={id:"cs_live_valid",mode:"subscription",customer:"cus_1",status:"complete",payment_status:"paid",created:Math.floor(Date.now()/1000),amount_total:299,currency:"eur",livemode:true};
+  t.mock.method(globalThis,"fetch",async(raw:string)=>{
+    const path=new URL(raw).pathname;
+    return Response.json(path.endsWith("/line_items")?state.old:{data:[session]});
+  });
+  const a=await recentPurchase(db,"u");
+  assert.equal(a?.cents,299);
+  assert.match(a!.eventId,/^[a-f0-9]{64}$/);
+  assert.deepEqual(await recentPurchase(db,"u"),a);
+  for(const change of [{customer:"cus_wrong"},{payment_status:"unpaid"},{livemode:false},{amount_total:999},{created:1}]){
+    const original={...session};
+    Object.assign(session,change);
+    assert.equal(await recentPurchase(db,"u"),undefined);
+    Object.assign(session,original);
+  }
+});

@@ -15,6 +15,7 @@ type Data={
 const columns={
   joined:"Adesioni",landing:"Landing",demoMove:"Mossa demo",demoWin:"Matto demo",demoContinue:"Dalla demo",demoSkip:"Salta demo",
   firstMove:"Prima mossa",completedFirst:"Sfida D0",firstDailyFinish:"Prima sfida",account:"Nuovi account",
+  dailyCohort:"Sfida D0 misurabile",dailyCompletedD1:"Sfida D1",dailyCompletedD7:"Sfida D7",dailyCompletedD30:"Sfida D30",
   completedD1:"Apre D1",playedD1:"Gioca D1",completedD7:"Apre D7",playedD7:"Gioca D7",completedD30:"Apre D30",playedD30:"Gioca D30",
   firstShare:"Condivide",group_create:"Gruppi",group_join:"Inviti accettati",reminder:"Promemoria"
 };
@@ -69,12 +70,14 @@ export function Dashboard(){
         </article>)}</div>
         <p>Prima mossa e prima sfida escludono la demo. Le condivisioni includono le aperture di WhatsApp. Inserisci la spesa effettiva del periodo per stimare i costi.</p>
         <h2>Chi torna a giocare</h2>
-        <p>Tra chi ha completato la sfida il giorno di adesione (D0), quanti riaprono il sito e quanti fanno una mossa legale in partita? Si contano solo giorni UTC conclusi.</p>
+        <p>Tra chi ha completato la sfida il giorno di adesione (D0), quanti riaprono il sito e quanti fanno una mossa legale in qualsiasi modalità? La sfida completata misura soltanto la Daily Five, per i nuovi gruppi monitorati dalla versione 1.3.45. Si contano solo giorni UTC conclusi.</p>
         <div className="acq-cards">{returns.map(r=><article key={r.day}>
           <b>D{r.day} · {r.eligible} osservabili</b>
           <span>Riaprono {r.opens} · {rate(r.opens,r.eligible)}</span>
           <strong>Giocano {r.plays} · {rate(r.plays,r.eligible)}</strong>
           <small>{r.pending?r.pending+" in attesa, costo non definitivo":"Costo per rientro in gioco "+price(r.plays)}</small>
+          <b>Sfida completata · {r.finishes}/{r.dailyEligible} · {r.dailyEligible?rate(r.finishes,r.dailyEligible):"—"}</b>
+          {!r.pending&&r.dailyEligible>0&&r.eligible===r.dailyEligible&&<small>Costo per nuova sfida completata {price(r.finishes)}</small>}
         </article>)}</div>
         <h3>Rientri dal promemoria del giorno dopo</h3>
         <p>Visite dal link {totals.returnLink??0} · Con una mossa {totals.returnMove??0} · Sfide completate {totals.returnFinish??0}</p>

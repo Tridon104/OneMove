@@ -1,5 +1,6 @@
 import {validBucket} from "@/lib/campaign";
-import {offer,canErase,paymentLink,planState} from "@/server/billing";
+import {conversion} from "@/server/conversions";
+import {recentPurchase,offer,canErase,paymentLink,planState} from "@/server/billing";
 import {reserveMail} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
 import {NextRequest, NextResponse} from "next/server";
@@ -83,6 +84,13 @@ export async function POST(req:NextRequest){
     }
     if(!user||body.id!==user.player)return fail(401);
     const player=String(user.player);
+    if(action==="confirmPurchase"){
+      if(body.meta!==true||req.headers.get("origin")!==process.env.APP_ORIGIN||process.env.NEXT_PUBLIC_META_CONVERSIONS!=="true")return fail(403);
+      if(!await limit(db,"confirm:"+player,3,300))return fail(429);
+      const purchase=await recentPurchase(db,player);
+      if(purchase)await conversion(req,"purchase",true,"/",purchase);
+      return answer({ok:true});
+    }
     if(action==="checkout"||action==="portal"){
       if(req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
       if(!await limit(db,"billing:"+player,8,60))return fail(429);

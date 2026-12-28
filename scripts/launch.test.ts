@@ -59,11 +59,20 @@ test("return metrics distinguish a reopening from a real move and exclude immatu
   measure("mistake");measure("solved");
   assert.equal(sent.filter(e=>e==="playedD1").length,1);
   assert.equal(sent.filter(e=>e==="firstDailyFinish").length,1);
-  consent(false);t.mock.timers.tick(6*86400000);measure("solved");
+  assert.ok(!sent.includes("dailyCompletedD1"));
+  measure("dailyDone");measure("dailyDone");
+  assert.equal(sent.filter(e=>e==="dailyCompletedD1").length,1);
+  t.mock.timers.tick(6*86400000);measure("dailyDone");
+  assert.equal(sent.filter(e=>e==="dailyCompletedD7").length,1);
+  consent(false);measure("solved");
   assert.ok(!sent.includes("playedD7"));
   const data=sent.map(event=>({source:"meta/paid/launch/a",event,n:1,cohort:"2026-12-01"}));
   assert.equal(acquisition(data,"2026-12-02").returns[0].eligible,0);
   assert.equal(acquisition(data,"2026-12-03").returns[0].plays,1);
+  data.push({event:"completedFirst",source:"legacy",n:7,cohort:"2026-12-01"});
+  assert.equal(acquisition(data,"2026-12-03").returns[0].dailyEligible,1);
+  assert.equal(acquisition(data,"2026-12-08").returns[1].finishes,0);
+  assert.equal(acquisition(data,"2026-12-09").returns[1].finishes,1);
 });
 
 test("optional Meta delivery is off by default and strips URLs and account data",async t=>{

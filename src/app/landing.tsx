@@ -21,8 +21,8 @@ export function Landing({language}:{language:Language}) {
   const t=labels(language);
   return <main className="cf-guide" lang={language}>
     <header><Brand/><LandingLanguage language={language}/></header>
-    <FirstMove language={language}/>
     <Consent language={language} landing/>
+    <FirstMove language={language}/>
     <section>
       <h2>{t("Come si gioca","How to play")}</h2>
       <ol>
