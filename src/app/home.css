@@ -308,10 +308,10 @@
 .streak-calendar strong { grid-column:1/-1; margin-bottom:5px; }
 .streak-calendar span { white-space:nowrap; }
 .streak-calendar [aria-current=date] { box-shadow:inset 0 0 0 2px #007b64; }
-.stat-tip,.settings-storage { display:grid; gap:5px; background:#edf6ff; padding:13px; border-radius:15px; color:#345773; font-size:15px; }
+.stat-tip { display:grid; gap:5px; background:#edf6ff; padding:13px; border-radius:15px; color:#345773; font-size:15px; }
 .stat-tip strong { display:flex; gap:6px; align-items:center; }
 .glossary { display:grid; grid-template-columns:max-content 1fr; gap:10px; align-items:baseline; font-size:15px; }
-.glossary dt,.settings-storage h3 { font-weight:950; }
+.glossary dt { font-weight:950; }
 .glossary dd { color:var(--secondary-ink); }
 .settings-list { display:grid; gap:6px; }
 .settings-list .setting { text-align:left; border-bottom:1px solid #e6edf3; padding-block:6px; min-height:50px; }

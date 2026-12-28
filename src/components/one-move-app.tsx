@@ -114,8 +114,6 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
   const [reset,setReset] = useState<"local"|"all"|null>(null);
   const [busy,setBusy] = useState(false);
   const [status,setStatus] = useState("");
-  const nextReset = new Date(Date.parse(todayKey())+86400000);
-  const resetTime = nextReset.toLocaleTimeString(progress.language,{hour:"2-digit",minute:"2-digit"});
   async function erase() {
     if (!reset || busy) return;
     setBusy(true);setStatus("");
@@ -153,11 +151,6 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
     <Consent language={progress.language} settings/>
     <button className="plain-btn" onClick={info}>{t("Privacy e dati","Privacy & data")}</button>
     <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Come si muovono i pezzi","How the pieces move")}<ChevronRight size={18}/></button>
-    <div className="settings-storage">
-      <h3>{t("Salvataggio locale","Local storage")}</h3>
-      <p>{t("I progressi degli ospiti restano su questo dispositivo.","Guest progress stays on this device.")}</p>
-      <p>{t("Nuove sfide e missioni alle ","New puzzles and quests at ")}<b>{resetTime}</b> {t("(ora locale).","(local time).")}</p>
-    </div>
     <PublicScores key={cloud.user?.id} progress={progress}/>
     {!cloud.user?.id&&<>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
