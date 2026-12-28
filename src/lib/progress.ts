@@ -7,7 +7,7 @@ import type { Journal } from "./missions";
 import type { Run } from "./session";
 import type { Invite } from "./challenge";
 import { noteAttempt, type Skills } from "./training";
-import { LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
+import { WELCOME_BOARDS, WELCOME_TITLES, LEVEL_BOARDS, RANKS, BADGES, THEMES, TITLES, rankForXp, type ThemeId } from "@/lib/rewards";
 import { todayKey, yesterdayKey, RATED_CUP_START, cupPuzzles } from "@/lib/schedule";
 
 export type DailyMark = "first" | "retry" | "miss" | "study";
@@ -19,6 +19,8 @@ export type DailyRecord = {
   chestOpened: boolean;
   chestXP?: number;
   weeklyBonus?: boolean;
+  welcome?: boolean;
+  usedReserve?: boolean;
   assisted?: boolean;
   xp?: number; started?: number; ms?: number;
 };
@@ -205,6 +207,27 @@ export function applySolve(
   return { unlocked, rankedUp: after.id !== before.id, rank: after };
 }
 
+// Count distinct new Daily Fives, even when two devices played offline.
+// Missing a day pauses the welcome journey without restarting it.
+export function welcomeDays(progress:Pick<Progress,"daily">){
+  return Object.keys(progress.daily).filter(key=>progress.daily[key].completed&&progress.daily[key].welcome).sort().slice(0,7);
+}
+export function welcomeXP(days:number){
+  return (days>=4?100:0)+(days>=6?50:0);
+}
+export function reserveReady(progress:Pick<Progress,"daily">){
+  return welcomeDays(progress).length>=5&&!Object.values(progress.daily).some(d=>d.usedReserve);
+}
+export function welcomeItems(progress:Progress){
+  const n=welcomeDays(progress).length;
+  WELCOME_BOARDS.forEach(({id},i)=>{
+    if(n>=[2,7][i]&&!progress.unlockedThemes.includes(id))progress.unlockedThemes.push(id);
+  });
+  WELCOME_TITLES.forEach((name,i)=>{
+    if(n>=[3,6][i]&&!progress.unlockedTitles.includes(name))progress.unlockedTitles.push(name);
+  });
+}
+
 export function completeDaily(
   progress: Progress,
   dateKey: string,
@@ -233,13 +256,20 @@ export function completeDaily(
       progress.streak += 1;
     } else if (
       progress.lastDailyDate &&
-      progress.freezeAvailable &&
+      (progress.freezeAvailable||reserveReady(progress)) &&
       progress.lastDailyDate === yesterdayKey(new Date(yesterday + "T00:00:00Z"))
     ) {
-      progress.freezeAvailable = false;
+      if(progress.freezeAvailable)progress.freezeAvailable = false;
+      else progress.daily[dateKey].usedReserve=true;
       progress.streak += 1;
     } else {
       progress.streak = 1;
+    }
+    const earned=welcomeDays(progress).length;
+    if(earned<7){
+      progress.daily[dateKey].welcome=true;
+      progress.xp+=welcomeXP(earned+1)-welcomeXP(earned);
+      welcomeItems(progress);
     }
     progress.lastDailyDate = dateKey;
     progress.bestStreak = Math.max(progress.bestStreak, progress.streak);

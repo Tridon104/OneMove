@@ -1,8 +1,8 @@
 import {weeklyXP} from "./daily-summary";
 import {kinds,mergeVideos} from "./video-rewards";
 import { z } from "zod";
-import { defaultProgress, type Progress } from "./progress";
-import { LEVEL_BOARDS, THEMES } from "./rewards";
+import { welcomeItems,welcomeDays,welcomeXP,defaultProgress, type Progress } from "./progress";
+import { WELCOME_BOARDS,LEVEL_BOARDS, THEMES } from "./rewards";
 
 const n=z.int().nonnegative();
 const id=z.string().max(100);
@@ -10,9 +10,9 @@ const date=z.iso.date();
 const course=z.union([z.literal(2),z.literal(3)]).optional();
 const round=z.object({hits:n,ms:n,points:n.optional(),marks:z.array(z.boolean()).max(8)});
 const review=z.object({due:n, interval:n});
-const theme=z.enum([...THEMES,...LEVEL_BOARDS].map(t=>t.id));
+const theme=z.enum([...THEMES,...LEVEL_BOARDS,...WELCOME_BOARDS].map(t=>t.id));
 const day=z.object({
-  weeklyBonus:z.boolean().optional(),course, marks:z.array(z.enum(["first","retry","miss","study"])).max(5),completed:z.boolean(),chestOpened:z.boolean(),chestXP:z.union([z.literal(50),z.literal(80)]).optional(),
+  welcome:z.boolean().optional(),usedReserve:z.boolean().optional(),weeklyBonus:z.boolean().optional(),course, marks:z.array(z.enum(["first","retry","miss","study"])).max(5),completed:z.boolean(),chestOpened:z.boolean(),chestXP:z.union([z.literal(50),z.literal(80)]).optional(),
   assisted:z.boolean().optional(),xp:n.optional(),started:n.optional(),ms:n.optional()
 }).refine(row=>!row.completed||row.marks.length===5);
 
@@ -52,7 +52,7 @@ export function readBackup(raw:string){
 
 type Save=ReturnType<typeof portable>;
 const union=<T,>(a:T[]=[],b:T[]=[])=>Array.from(new Set([...a,...b]));
-function dailyXP(s:Pick<Progress,"daily">){return Object.values(s.daily).reduce((sum,d)=>sum+(d.xp??0)+(d.weeklyBonus?weeklyXP:0),0);}
+function dailyXP(s:Pick<Progress,"daily">){return welcomeXP(welcomeDays(s).length)+Object.values(s.daily).reduce((sum,d)=>sum+(d.xp??0)+(d.weeklyBonus?weeklyXP:0),0);}
 
 // Concurrent edits reconcile by day. Older clients lack a full XP ledger,
 // so preserve the larger non-daily balance instead of counting it twice.
@@ -73,7 +73,7 @@ export function mergeProgress(local:Progress, other:Save):Progress {
     const a=own.daily[key];
     if(!a)continue;
     const strength=(v:typeof d)=>Number(v.completed)*100+v.marks.length*10+v.marks.filter(m=>m==="first"||m==="retry").length;
-    merged.daily[key]={...(strength(d)>strength(a)?d:a),weeklyBonus:a.weeklyBonus||d.weeklyBonus,chestOpened:a.chestOpened||d.chestOpened,chestXP:a.chestXP??d.chestXP,xp:Math.max(a.xp??0,d.xp??0)};
+    merged.daily[key]={...(strength(d)>strength(a)?d:a),welcome:a.welcome||d.welcome,usedReserve:a.usedReserve||d.usedReserve,weeklyBonus:a.weeklyBonus||d.weeklyBonus,chestOpened:a.chestOpened||d.chestOpened,chestXP:a.chestXP??d.chestXP,xp:Math.max(a.xp??0,d.xp??0)};
   }
   for(const [key,d] of Object.entries(other.skills))if(d.attempts>(own.skills[key]?.attempts??0))merged.skills[key]=d;
   for(const [key,d] of Object.entries(other.lessonReviews??{}))if(d.due>(own.lessonReviews?.[key]?.due??0))merged.lessonReviews![key]=d;
@@ -84,6 +84,7 @@ export function mergeProgress(local:Progress, other:Save):Progress {
   const a=own.journal,b=other.journal;
   if(b&&(!a||b.date>a.date))merged.journal=b;
   else if(a&&b&&a.date===b.date)merged.journal={...a,claimed:union(a.claimed,b.claimed),clean:Math.max(a.clean,b.clean),solved:Math.max(a.solved,b.solved),mates:Math.max(a.mates,b.mates)};
+  welcomeItems(merged);
   merged.xp=Math.max(own.xp-dailyXP(own),other.xp-dailyXP(other),0)+dailyXP(merged);
   if(merged.resume?.run.mode==="daily"&&merged.daily[merged.resume.run.date]?.marks.length>merged.resume.run.index)delete merged.resume;
   return merged;

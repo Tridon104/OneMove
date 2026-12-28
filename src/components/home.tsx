@@ -1,6 +1,7 @@
 import {WeekLink} from "./daily-summary";
 import {RoyalCrest} from "./art/royal-crest";
 import {Sponsor} from "./sponsor";
+import {WelcomeWeek} from "./welcome-week";
 import {NextDaily} from "./next-daily";
 import { Brand } from "@/components/brand";
 import {Notice} from "./report";
@@ -218,7 +219,8 @@ export function Home({ week,premiumLink,reminder,install, progress, date, daily,
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>
           </div>
-          {done&&<NextDaily twice={Object.values(progress.daily).filter(d=>d?.completed).length>=2} bonus={today.weeklyBonus} reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
+          {!done&&<div style={{margin:"0 4% 14px"}}><WelcomeWeek progress={progress} date={date}/></div>}
+          {done&&<NextDaily progress={progress} twice={Object.values(progress.daily).filter(d=>d?.completed).length>=2} bonus={today.weeklyBonus} reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
         </section>
         {done&&<Sponsor slot="home"/>}
         <Consent language={progress.language}/>

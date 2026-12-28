@@ -64,12 +64,12 @@ test("chests require five wins, open once, and only award earned badges", () => 
     const rewards = openDailyChest(p, key);
     assert.ok(rewards.length >= 2);
     assert.equal(rewards.filter(r=>r.kind==="title"||r.kind==="theme").length,1);
-    assert.equal(new Set(p.unlockedThemes).size+new Set(p.unlockedTitles).size,day+2);
+    assert.equal(new Set(p.unlockedThemes).size+new Set(p.unlockedTitles).size,day+2+[2,3,6,7].filter(step=>day>=step).length);
     assert.deepEqual(openDailyChest(p, key), []);
     assert.ok(!p.badges.includes("rush-20"));
   }
-  assert.equal(p.unlockedThemes.length, THEMES.length);
-  assert.equal(p.unlockedTitles.length, TITLES.length);
+  assert.equal(p.unlockedThemes.length, THEMES.length+2);
+  assert.equal(p.unlockedTitles.length, TITLES.length+2);
   assert.ok(p.badges.includes("collector"));
   assert.ok(p.badges.includes("chest-5"));
   const extra="2028-01-01";
@@ -80,7 +80,7 @@ test("chests require five wins, open once, and only award earned badges", () => 
   const restored=mergeProgress(defaultProgress(),portable(p));
   assert.equal(restored.activeTheme,p.activeTheme);
   assert.equal(restored.activeTitle,p.activeTitle);
-  assert.equal(restored.unlockedTitles.length,TITLES.length);
+  assert.equal(restored.unlockedTitles.length,TITLES.length+2);
 });
 
 test("board palettes and bilingual names stay distinct",()=>{

@@ -32,7 +32,7 @@ import { Pico } from "./art/pico";
 import { Icon } from "./art/icon";
 import { labels, localName, type Language } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
-import { defaultProgress, getProgressSnapshot, getServerProgressSnapshot, loadProgress,
+import { reserveReady,defaultProgress, getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, seasonDays, subscribeProgress, type Progress } from "@/lib/progress";
 import { smartCourse, accuracy, ratedPractice } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
@@ -547,7 +547,7 @@ export function OneMoveApp() {
         </div>
         <DailySummary date={date} progress={progress}/>
         <div className="stat-tip">
-          <strong><ShieldCheck size={19}/>{progress.freezeAvailable?t("Salvaserie disponibile","Streak freeze ready"):t("Salvaserie in ricarica","Streak freeze recharging")}</strong>
+          <strong><ShieldCheck size={19}/>{reserveReady(progress)?t("Salvaserie di riserva disponibile","Spare streak freeze ready"):progress.freezeAvailable?t("Salvaserie disponibile","Streak freeze ready"):t("Salvaserie in ricarica","Streak freeze recharging")}</strong>
           {t("Protegge la serie se salti un giorno. Ogni 7 giorni di serie si ricarica e ricevi 100 XP.","Covers one missed day. Every 7 streak days it refills and you earn 100 XP.")}
         </div>
         <Bonus offer={{kind:"freeze"}} label={t("Ricarica il salvaserie","Refill streak protection")}/>
@@ -616,7 +616,7 @@ export function OneMoveApp() {
               href={"https://wa.me/?text="+encodeURIComponent(challengeText(dailyScore,language,location.origin+"/",progress.streak))}>
               <MessageCircle size={20}/>{t("Sfida un amico su WhatsApp","Challenge a friend on WhatsApp")}
             </a>
-            <NextDaily twice={twice} bonus={record.weeklyBonus} date={date} language={language} streak={progress.streak} install={install}/>
+            <NextDaily progress={progress} twice={twice} bonus={record.weeklyBonus} date={date} language={language} streak={progress.streak} install={install}/>
           </>}
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>

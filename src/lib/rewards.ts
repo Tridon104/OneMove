@@ -59,7 +59,7 @@ export const BADGES: Badge[] = [
   { id: "chest-5", name: "Lucky Lid", detail: "Open 5 daily chests." },
 ];
 
-export type ThemeId = "royal" | "rose" | "pine" | "iris" | "honey" | "polar" | (typeof chestBoards)[number]["id"];
+export type ThemeId = "tidal" | "astral" | "royal" | "rose" | "pine" | "iris" | "honey" | "polar" | (typeof chestBoards)[number]["id"];
 
 export type BoardTheme = {
   id: ThemeId;
@@ -114,6 +114,12 @@ const chestBoards = [
   { id: "watermelon", name: "Watermelon", light: "#ffd5dc", dark: "#357c5e", rim: "#16503e" },
 ] as const;
 
+// These never appear in the random chest pool.
+export const WELCOME_BOARDS:BoardTheme[]=[
+  {id:"tidal",name:"Tidal Pool",light:"#fff0d4",dark:"#008497",rim:"#0b405c"},
+  {id:"astral",name:"Starlight",light:"#ffdf93",dark:"#563797",rim:"#241452"}
+];
+export const WELCOME_TITLES=["Dawn Rider","Treasure Keeper"] as const;
 export const THEMES: BoardTheme[] = [...chestBoards];
 
 export const TITLES = [
@@ -172,7 +178,7 @@ export function nextRank(xp: number) {
 }
 
 export function themeById(id: string) {
-  return [...THEMES,...LEVEL_BOARDS].find((theme) => theme.id === id) ?? THEMES[0];
+  return [...THEMES,...LEVEL_BOARDS,...WELCOME_BOARDS].find((theme) => theme.id === id) ?? THEMES[0];
 }
 
 // These are earned by level, independently of the chest pool.
