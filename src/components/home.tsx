@@ -1,3 +1,4 @@
+import {mobilePort} from "@/lib/mobile-ads";
 import {isPlayApp} from "@/lib/play-app";
 import {WeekLink} from "./daily-summary";
 import {RoyalCrest} from "./art/royal-crest";
@@ -223,7 +224,7 @@ export function Home({ week,premiumLink,reminder,install, progress, date, daily,
           {!done&&<div style={{margin:"0 4% 14px"}}><WelcomeWeek progress={progress} date={date}/></div>}
           {done&&<NextDaily progress={progress} twice={Object.values(progress.daily).filter(d=>d?.completed).length>=2} bonus={today.weeklyBonus} reminder={reminder} key={date} date={date} language={progress.language} streak={progress.streak} install={install}/>}
         </section>
-        {done&&<Sponsor slot="home"/>}
+        {(done||mobilePort())&&<Sponsor slot="home"/>}
         <Consent language={progress.language}/>
         <h2 className="section-label">{t("Altri modi di giocare","More ways to play")}</h2>
         <button className="cup-entry" onClick={cup}>

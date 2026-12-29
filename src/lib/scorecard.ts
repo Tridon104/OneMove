@@ -1,3 +1,4 @@
+import {saveMobile} from "@/lib/mobile-ads";
 import { RATED_CUP_START } from "./schedule";
 import type { Invite } from "./challenge";
 import { clock, cupPoints } from "./cup";
@@ -99,8 +100,10 @@ export async function saveScorecard(source: HTMLElement, invite: Invite, languag
   text(t("Inquadra il QR e gioca", "Scan to play the same"), 106, 1152, 39, "#516881", 548, true);
   text(t("le stesse posizioni.", "chess puzzles."), 106, 1205, 39, "#516881", 548, true);
   c.drawImage(code, 682, 962);
-  const url = URL.createObjectURL(await new Promise<Blob>((resolve,reject) =>
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png")));
+  const file = await new Promise<Blob>((resolve,reject) =>
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png"));
+  if(saveMobile(file))return;
+  const url=URL.createObjectURL(file);
   const link = document.createElement("a");
   link.download = "ChessFive-" + kind + "-" + date + ".png";
   link.href = url;

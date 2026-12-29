@@ -1,3 +1,4 @@
+import {mobilePort} from "@/lib/mobile-ads";
 import { useEffect, useState } from "react";
 import { Check, Copy, LoaderCircle, LogIn, LogOut, Plus, Share2, Trophy, UserPlus, Users } from "lucide-react";
 import { measure } from "@/lib/metrics";
@@ -87,7 +88,8 @@ export function FriendGroup({progress,cup}:{progress:Progress;cup:()=>void}) {
   async function invite(){
     const url=location.origin+"/?view=friends#group="+current;
     try{
-      if(navigator.share)await navigator.share({title:"ChessFive",url});
+      if(mobilePort())mobilePort()?.postMessage("share:"+url);
+      else if(navigator.share)await navigator.share({title:"ChessFive",url});
       else{await navigator.clipboard.writeText(url);setCopy("link");}
     }catch(e){if((e as Error).name!=="AbortError")setCopy("manual");}
   }

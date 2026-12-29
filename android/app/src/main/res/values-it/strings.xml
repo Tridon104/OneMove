@@ -2,4 +2,6 @@
     <string name="daily">Sfida del giorno</string>
     <string name="cup">Coppa Pico</string>
     <string name="learn">Impara</string>
+    <string name="save_error">Salvataggio non riuscito</string>
+    <string name="retry">Riprova a collegarti</string>
 </resources>

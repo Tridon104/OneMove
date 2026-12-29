@@ -1,5 +1,6 @@
 "use client";
 
+import {mobilePort} from "@/lib/mobile-ads";
 import {isPlayApp,rememberPlayApp} from "@/lib/play-app";
 import {Rewards,Bonus} from "./video-rewards";
 import {DailySummary} from "./daily-summary";
@@ -151,6 +152,9 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
       </button>;
     })}
     <Consent language={progress.language} settings/>
+    {mobilePort()&&<button className="setting" onClick={()=>mobilePort()?.postMessage("privacy")}>
+      <ShieldCheck size={21}/>{t("Privacy annunci AdMob","AdMob privacy")}<ChevronRight/>
+    </button>}
     <button className="plain-btn" onClick={info}>{t("Privacy e dati","Privacy & data")}</button>
     <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Come si muovono i pezzi","How the pieces move")}<ChevronRight size={18}/></button>
     <PublicScores key={cloud.user?.id} progress={progress}/>
@@ -194,7 +198,7 @@ export function OneMoveApp() {
   const installOffer=useInstallPrompt();
   const cloud=useCloud();
   const adFree=!cloud.mismatch&&(cloud.user?.plan==="active"||cloud.user?.plan==="ending");
-  const freePlan=!isPlayApp()&&!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
+  const freePlan=(!isPlayApp()||!!mobilePort())&&!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
   const canAdvertise=freePlan&&!cloud.offline&&!cloud.mismatch;
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
@@ -488,7 +492,7 @@ export function OneMoveApp() {
   const surface=panel==="archive"||panel==="chapters"?panel:
     panel==="result"?(archiveGame?null:result?.mode==="rush"?"rush":result?.mode==="daily"?"daily":null):
     screen==="home"||screen==="cup"?screen:null;
-  const sponsor=surface&&freePlan&&!cloud.mismatch&&!invite&&!location.hash?
+  const sponsor=surface&&freePlan&&!cupPlaying&&!cloud.mismatch&&!invite&&!location.hash?
     {surface,language,paused:cloud.offline||!!panel&&(surface==="home"||surface==="cup")} as const:null;
   return <SponsorContext.Provider value={sponsor}><Rewards progress={progress} pass={adFree} ads={canAdvertise&&screen!=="cup"&&!invite&&!location.hash}>
     {screen === "cup" ? <PicoCup saveOffer={saveOffer} key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}

@@ -1,4 +1,5 @@
 "use client";
+import {mobilePort} from "@/lib/mobile-ads";
 import {Sponsor} from "./sponsor";
 import {Fragment,useEffect, useMemo, useRef, useState} from "react";
 import {ArrowLeft, CalendarDays, Check, ChevronRight, Clock3, Play, Search} from "lucide-react";
@@ -80,7 +81,8 @@ export function Archive({progress,date,day,select,play}:Props) {
   async function send(index:number){
     const url=location.origin+"/?view=archive&day="+day+"&course="+archiveCourse(progress,day)+"&position="+(index+1);
     try{
-      if(navigator.share)await navigator.share({title:"ChessFive",text:t("Trovi la mossa migliore?","Find the best move!"),url});
+      if(mobilePort())mobilePort()?.postMessage("share:"+url);
+      else if(navigator.share)await navigator.share({title:"ChessFive",text:t("Trovi la mossa migliore?","Find the best move!"),url});
       else {await navigator.clipboard.writeText(url);setShared(t("Link copiato","Link copied"));}
       measure("archive_share");
     }catch(error){if((error as Error).name!=="AbortError")setShared(url);}

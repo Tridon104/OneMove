@@ -1,16 +1,22 @@
-# ChessFive Android
+# ChessFive Android 1.1
 
-This Trusted Web Activity runs the production game at https://chessfive.com/?app=android using a compatible browser. The game and API remain on Hostinger. The tab marker hides web billing, advertising and install prompts. Existing membership is checked through the normal account API. This marker grants no paid entitlements. Avoid passing it in public share links.
+The Android app loads https://chessfive.com/?app=android in a WebView. A restricted AndroidX message listener accepts only the main frame of https://chessfive.com. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
 
-## Build and sign
+Version 1.0 used a Trusted Web Activity. Sign in with email before switching to 1.1 because the system browser and WebView use separate guest storage. Accounts sync through the existing API.
 
-Use JDK 17 or 21, the Android SDK for API 36 and Build Tools 35.0.0. Set ANDROID_HOME and run the following in this directory.
+## Test build
+
+Use JDK 17 or 21, API 36, Build Tools 35.0.0 and set ANDROID_HOME. From this directory run
 
 ```sh
 ./gradlew assembleRelease bundleRelease lintRelease
 ```
 
-Sign the bundle with the existing upload key. Keep the keystore and passphrase outside the checkout. The commands prompt for the password. Set UPLOAD_KEY to the absolute path of the private PKCS12 keystore.
+All default builds use Google's official Android demo app, adaptive banner and rewarded units. They do not generate revenue. Local test consent is stored separately from production. To change it use Settings → AdMob privacy. A device with an outdated WebView may not expose the Android message listener. Update Android System WebView before investigating missing ads.
+
+## Signing
+
+Keep the PKCS12 upload key and its passphrase outside the checkout. Point UPLOAD_KEY at the absolute keystore path. These commands prompt for its password.
 
 ```sh
 jarsigner -keystore "$UPLOAD_KEY" -signedjar ChessFive.aab app/build/outputs/bundle/release/app-release.aab upload
@@ -21,10 +27,22 @@ tools="$ANDROID_HOME/build-tools/35.0.0"
 "$tools/apksigner" verify --verbose --print-certs ChessFive.apk
 ```
 
-## Internal testing
+## Verification
 
-- Increment versionCode before every new Play upload. The package name is com.chessfive.app.
-- Use Play App Signing. Add the SHA-256 from the **app signing certificate** in Play Console to the existing fingerprints in `public/.well-known/assetlinks.json`. Keep the upload certificate for direct APK testing. Verify the public response is HTTP 200, application/json, with no redirects.
-- The direct APK and Play builds can have different certificates. Sync progress and uninstall the direct build before testing the Play build if signatures differ. A browser toolbar indicates failed domain verification or an incompatible browser.
-- Test first launch, launcher shortcuts, back, rotation, account sync and offline restart on a physical Android device. Check all account, privacy and deletion paths. Review the store listing and data safety disclosures against actual production behavior before distribution.
-- Web tests from the repository root, against a local production server, use `node scripts/play-app-smoke.mjs` and `node --import tsx scripts/recap-smoke.mjs`.
+Run the web checks from the repository root against a local production build with Playwright installed. The AdMob test simulates the message channel and blocks external ad requests.
+
+```sh
+node scripts/admob-smoke.mjs
+node scripts/play-app-smoke.mjs
+node scripts/rewards-smoke.mjs
+node scripts/ads-smoke.mjs --adsterra
+```
+
+On an Android device test consent and revocation, offline startup, sign-in, data export and import, sharing, rotation, back and shortcuts. Check banner removal when a puzzle or Cup round opens, early close and no-fill, one reward per completed ad, the daily cap and ad-free Premium. Check both the test label and the delayed reward after dismissing the full-screen ad. Rewards are granted on the client and are cosmetic or for non-competitive play. No server-side ad verification is configured.
+
+## Before live distribution
+
+- Register com.chessfive.app in AdMob, link the published store entry when possible and verify app-ads.txt using the exact seller line supplied by AdMob. Configure the Google UMP message for this app. Test in each target region. Only enable live IDs after account, inventory and privacy review.
+- Set admobApp, admobBanner and admobRewarded in local Gradle properties. Build with -PchessfiveLiveAds=true to explicitly opt in to a production build. Missing or mixed IDs fail configuration. The native consent choice and Google UMP gate SDK initialization.
+- Increment versionCode before every new Play upload. Verify Play App Signing. If installing from Play over an APK signed using a different key, sync first and uninstall the direct build if necessary.
+- Update the store's ads, advertising ID, privacy, data safety, age and account deletion declarations, covering Google Mobile Ads and all game data. Recheck store screenshots against the installed version.

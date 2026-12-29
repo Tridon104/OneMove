@@ -1,4 +1,5 @@
 "use client";
+import {saveMobile} from "@/lib/mobile-ads";
 import {isPlayApp} from "@/lib/play-app";
 import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
@@ -299,6 +300,7 @@ export function Transfer({language}:{language:Language}){
   async function backup(){
     const server=await call({action:"export"}).catch(()=>null);
     const file=new Blob([JSON.stringify({format:"ChessFive-progress-v1",exportedAt:new Date().toISOString(),progress:loadProgress(),server},null,2)],{type:"application/json"});
+    if(saveMobile(file))return;
     const url=URL.createObjectURL(file);
     const link=document.createElement("a");
     link.href=url;link.download="chessfive-progress.json";link.click();

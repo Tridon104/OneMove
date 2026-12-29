@@ -1,4 +1,5 @@
 "use client";
+import {mobilePort,watchMobile} from "@/lib/mobile-ads";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import Script from "next/script";
 import {CirclePlay,Gift,Palette} from "lucide-react";
@@ -21,9 +22,10 @@ export function Rewards({progress,ads,pass,children}:{progress:Progress;ads:bool
     const interval=setInterval(refresh,60000);
     return ()=>{clearInterval(interval);window.removeEventListener("focus",refresh);timeouts.forEach(timer=>clearTimeout(timer));};
   },[v?.custom?.until,v?.trial?.until]);
-  const enabled=pass||ads&&rewardedEnabled;
+  const mobile=!!mobilePort();
+  const enabled=pass||ads&&(mobile||rewardedEnabled);
   return <Context.Provider value={{progress,now,enabled,pass}}>
-    {enabled&&!pass&&consentScript&&<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>}
+    {enabled&&!pass&&!mobile&&consentScript&&<Script src={consentScript} referrerPolicy="origin" strategy="afterInteractive"/>}
     {children}
   </Context.Provider>;
 }
@@ -59,7 +61,10 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
     ref.current=controller;
     async function attempt(){
       if(controller.signal.aborted||!available(loadProgress(),offer,Date.now(),pass))return false;
-      if(!pass&&!await watch(controller.signal))return false;
+      if(!pass){
+        const earned=await (mobilePort()?watchMobile:watch)(controller.signal);
+        if(!earned||controller.signal.aborted)return false;
+      }
       const p=loadProgress();
       const at=Date.now();
       for(let i=0;i<credits;i++){
@@ -74,14 +79,14 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
     }
     try{
       const success=navigator.locks?await navigator.locks.request("cf-rewards",{ifAvailable:true},lock=>lock?attempt():false):await attempt();
-      if(!success)message(t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
+      if(!success)message(mobilePort()?t("Annuncio non disponibile o chiuso prima del premio. Controlla Privacy annunci AdMob nelle impostazioni.","Ad unavailable or closed early. Check AdMob privacy in Settings."):t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
     }catch{message(t("Servizio non disponibile.","Service unavailable."));}
     finally{lockVideo(false);setBusy(false);}
   }
   return <>
     {(ok||busy)&&<button disabled={busy} className="cf-bonus" onClick={claim}>
       {pass?<Gift/>:<CirclePlay/>}
-      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass&&offer.kind==="freeze"?t("Incluso ogni 7 giorni","Included every 7 days"):pass?t("Usa bonus del piano","Use plan credits")+" × "+credits:t("Guarda 1 video","Watch 1 video")}{!(pass&&offer.kind==="freeze")&&" · "+count+"/3 "+t("oggi","today")}</small></span>
+      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass&&offer.kind==="freeze"?t("Incluso ogni 7 giorni","Included every 7 days"):pass?t("Usa bonus del piano","Use plan credits")+" × "+credits:mobilePort()?t("Guarda 1 annuncio","Watch 1 ad"):t("Guarda 1 video","Watch 1 video")}{!(pass&&offer.kind==="freeze")&&" · "+count+"/3 "+t("oggi","today")}</small></span>
     </button>}
     {status&&<small role="status">{status}</small>}
   </>;
@@ -149,7 +154,7 @@ export function BoardLab(){
           onClick={saveDesign}>{t("Salva e usa · Premium","Save and use · Premium")}</button>:!enabled?
         <p>{t("Con Premium puoi salvare e usare i tuoi colori senza spendere bonus.","Save and play with your own colours at no credit cost with Premium.")}</p>:
         <>
-          <p>{t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
+          <p>{mobilePort()?t("Completa 3 annunci per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 ads for 24 hours of access. Continue tomorrow if you like."):t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
           <Bonus offer={{kind:"custom",colors}} label={t("Colori personalizzati","Custom colours")+" · "+(v?.parts??0)+"/3"}/>
         </>}
     </>}

@@ -1,3 +1,4 @@
+import {mobilePort} from "@/lib/mobile-ads";
 import {AdChoices} from "./sponsor";
 import {placement,adsterraEnabled} from "@/lib/advertising";
 import {labels,type Language} from "@/lib/language";
@@ -51,6 +52,11 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
       <Consent language={language} settings privacy/>
       {!adsterraEnabled&&!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
     </details>
+    {mobilePort()&&<>
+      <p>{t("Nell’app Android, Google AdMob può trattare indirizzo IP, identificatori del dispositivo, interazioni e dati diagnostici per fornire e misurare gli annunci. Puoi disattivarli senza interrompere il gioco. I premi richiedono la conferma di AdMob.",
+        "In the Android app, Google AdMob may process your IP address, device identifiers, interactions and diagnostics to deliver and measure ads. You can turn them off and keep playing. Rewards require confirmation from AdMob.")} <a href="https://policies.google.com/privacy">Google Privacy</a></p>
+      <button className="action light" onClick={()=>mobilePort()?.postMessage("privacy")}>{t("Privacy annunci AdMob","AdMob privacy")}</button>
+    </>}
     <AdChoices language={language}/>
     <details><summary>{t("Fornitori e trasferimenti","Providers and transfers")}</summary>
       <p>{t("Per eseguire il contratto trattiamo i dati necessari all’account e ai pagamenti. Statistiche, promemoria e pubblicità si basano su scelte separate. Per i dati che i fornitori trattano fuori dallo Spazio economico europeo puoi consultare le loro informative o contattarci per le garanzie applicabili e una copia.","Account and payment processing are necessary to fulfil the contract. Analytics, reminders and ads depend on separate choices. For data processed outside the European Economic Area, consult provider policies or contact us about applicable safeguards and how to obtain a copy.")}</p>

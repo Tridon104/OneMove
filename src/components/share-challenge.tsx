@@ -1,3 +1,4 @@
+import {mobilePort} from "@/lib/mobile-ads";
 import { loadProgress } from "@/lib/progress";
 import { useRef, useState } from "react";
 import { Check, Copy, Download, MessageCircle, Share2 } from "lucide-react";
@@ -29,6 +30,7 @@ export function ShareChallenge({ invite, language, friends, sheet }: { sheet?:bo
     setManual("");
     setCopied(null);
     const text = copy ? base + inviteCode(invite) : challengeText(invite, language, base,loadProgress().streak);
+    if(!copy&&mobilePort()){mobilePort()?.postMessage("share:"+text);measure("share");return;}
     if (!copy && navigator.share) {
       try {
         await navigator.share({ title: "ChessFive", text });

@@ -1,4 +1,5 @@
 "use client";
+import {mobilePort} from "@/lib/mobile-ads";
 import {isPlayApp} from "@/lib/play-app";
 import {createContext,useContext,useEffect,useRef,useState} from "react";
 import Script from "next/script";
@@ -21,12 +22,22 @@ function GoogleConsent(){
 // underlying banner. Utility dialogs only pause it, preserving the creative.
 export const SponsorContext=createContext<{language:Language;paused:boolean;surface:Slot|"chapters"}|null>(null);
 
+function AndroidBanner({slot}:{slot:Slot}){
+  useEffect(()=>{
+    const port=mobilePort();
+    port?.postMessage("banner:"+slot);
+    return ()=>port?.postMessage("banner:");
+  },[slot]);
+  return null;
+}
+
 export function Sponsor({slot,paused=false}:{slot:Slot;paused?:boolean}){
   const state=useContext(SponsorContext);
   const surface=slot==="lesson"||slot==="learn"?"chapters":slot;
   if(!state||state.surface!==surface)return null;
   const {language}=state;
   const hidden=paused||state.paused;
+  if(isPlayApp())return hidden?null:<AndroidBanner slot={slot}/>;
   return <>
     {adsterraEnabled&&<Adsterra language={language} paused={hidden} slot={slot}/>}
     {slot==="home"&&!hidden&&<><GoogleConsent/>{placement&&<HomeAd language={language}/>}</>}
