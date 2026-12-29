@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.chessfive.app",
+      "sha256_cert_fingerprints": [
+        "A9:94:65:5E:B6:8B:7F:BF:33:3B:BD:4C:2E:FA:33:EF:88:8E:95:12:38:08:6E:03:95:20:37:5D:F0:35:A3:22"
+      ]
+    }
+  }
+]

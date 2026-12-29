@@ -1,4 +1,5 @@
 "use client";
+import {isPlayApp} from "@/lib/play-app";
 import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
 import {labels,type Language} from "@/lib/language";
@@ -23,6 +24,7 @@ const call=async(body?:object)=>{
 
 // Both the account and Premium screens use the same authenticated server flow.
 export async function openBilling(action:"checkout"|"portal",id:string){
+  if(isPlayApp())throw new Error("Web billing unavailable in Android");
   const payload=await call({action,id,...(action==="checkout"?{source:checkoutSource()}:{})});
   const url=new URL(payload.url);
   if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(url.origin))throw Error();
@@ -230,7 +232,7 @@ export function Account({progress,cloud,close,premium=false}:{progress:Progress;
       <small>{offline?<CloudOff size={17}/>:<CircleUserRound size={17}/>}{offline?t("Sincronizzazione in pausa","Sync paused"):t("Account collegato","Signed in")}</small>
     </div></div>
     {verified&&<p className="account-notice" role="status">{t("Accesso riuscito. I tuoi progressi ti seguono anche su altri dispositivi.","Signed in. Your progress follows you across devices.")}</p>}
-    {user.plan&&user.plan!=="off"&&<section className="cf-pass">
+    {!isPlayApp()&&user.plan&&user.plan!=="off"&&<section className="cf-pass">
       <strong>ChessFive Premium</strong>
       <p>{user.plan==="active"?t("Attivo · 2,99 € al mese","Active · €2.99 per month"):
         user.plan==="ending"?t("Rinnovo disattivato. Accesso fino alla scadenza.","Renewal cancelled. Access until the end of your term."):

@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name" translatable="false">ChessFive</string>
+    <string name="daily">Daily Five</string>
+    <string name="cup">Pico Cup</string>
+    <string name="learn">Learn</string>
+    <color name="mint">#ECFFF9</color>
+    <color name="cloud">#F6FAFF</color>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://chessfive.com\"}}]</string>
+</resources>

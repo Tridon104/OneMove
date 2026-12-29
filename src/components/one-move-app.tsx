@@ -1,5 +1,6 @@
 "use client";
 
+import {isPlayApp,rememberPlayApp} from "@/lib/play-app";
 import {Rewards,Bonus} from "./video-rewards";
 import {DailySummary} from "./daily-summary";
 import {useInstallPrompt} from "./next-daily";
@@ -51,7 +52,8 @@ function readView() {
   const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   const view = typeof window!=="undefined"&&/^#(login|unsubscribe)=[a-f0-9]{64}$/.test(location.hash)
     ? "account" : params.get("view");
-  const section = params.get("section") ?? view;
+  const requested = params.get("section") ?? view;
+  const section = requested==="premium"&&isPlayApp()?"profile":requested;
   const screen: Screen = section === "premium" || section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
   const day = params.get("day") ?? "";
@@ -177,6 +179,7 @@ function dailyInvite(run: Run, date: string): Invite {
 
 export function OneMoveApp() {
   useEffect(() => {
+    rememberPlayApp();
     void prepareOffline().catch(() => undefined);
     visit();
     reminderVisit("returnLink");
@@ -191,7 +194,7 @@ export function OneMoveApp() {
   const installOffer=useInstallPrompt();
   const cloud=useCloud();
   const adFree=!cloud.mismatch&&(cloud.user?.plan==="active"||cloud.user?.plan==="ending");
-  const freePlan=!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
+  const freePlan=!isPlayApp()&&!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
   const canAdvertise=freePlan&&!cloud.offline&&!cloud.mismatch;
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
@@ -464,7 +467,7 @@ export function OneMoveApp() {
   const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
-  const premiumLink=<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
+  const premiumLink=!isPlayApp()&&<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
   const needsLesson=result?.mode==="daily"&&result.marks.includes("study");
   const chestReady=result?.mode==="daily"&&record?.completed&&!record.chestOpened&&!needsLesson;
   const primaryShare=dailyScore&&!needsLesson&&!chestReady;

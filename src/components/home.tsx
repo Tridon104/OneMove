@@ -1,3 +1,4 @@
+import {isPlayApp} from "@/lib/play-app";
 import {WeekLink} from "./daily-summary";
 import {RoyalCrest} from "./art/royal-crest";
 import {Sponsor} from "./sponsor";
@@ -49,7 +50,7 @@ function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;s
   ] as const;
 
   return <nav className={mobile?"bottom-navigation":"desktop-navigation"} aria-label={t("Menu principale", "Main menu")}>
-          {links.map(([id, icon, title]) =>
+          {links.filter(([id])=>id!=="premium"||!isPlayApp()).map(([id, icon, title]) =>
             <button key={id} className={id==="premium"?"premium-tab":undefined} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
               {icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
             </button>)}

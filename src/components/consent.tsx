@@ -1,10 +1,11 @@
 "use client";
+import {isPlayApp} from "@/lib/play-app";
 import Link from "next/link";
 import {ChartNoAxesColumn,RectangleHorizontal} from "lucide-react";
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {labels,type Language} from "@/lib/language";
 import {choice,consent,measure,visit} from "@/lib/metrics";
-import {adsterraEnabled} from "@/lib/advertising";
+import {adsterraEnabled as webDisplay} from "@/lib/advertising";
 import {saveDisplayChoice,useDisplayChoice} from "./adsterra";
 
 function subscribe(update:()=>void){
@@ -25,6 +26,7 @@ export function Consent({language,settings=false,privacy=false,landing=false}:{l
   const enabled=useSyncExternalStore(subscribe,snapshot,server);
   const meta=useSyncExternalStore(subscribe,metaChoice,server);
   const display=useDisplayChoice();
+  const adsterraEnabled=webDisplay&&!isPlayApp();
   const t=labels(language);
   const [draft,edit]=useState<{stats:boolean;ads:boolean;meta:boolean}|null>(null);
   const [failed,fail]=useState(false);
@@ -59,7 +61,7 @@ export function Consent({language,settings=false,privacy=false,landing=false}:{l
   return <section className="cf-choice" aria-label={heading}>
     {landing&&!draft?<p>{t("Consenti statistiche su partite e acquisti?","Optional play and purchase analytics.")}{adsterraEnabled&&t(" Banner Adsterra con cookie, dati locali e IP."," Adsterra banners use cookies, local data and IP.")}{metaEnabled&&t(" Meta usa IP ed eventi di gioco e acquisto."," Meta measures play and purchases using your IP.")} {t("Puoi giocare anche se rifiuti.","Play even if you decline.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>:<>
     <strong>{heading}</strong>
-    <p>{t("Con il tuo consenso misuriamo partite, ritorni e banner visibili e colleghiamo gli acquisti alla campagna.","With your permission we measure plays, visits and visible banners and link purchases to campaigns.")}
+    <p>{isPlayApp()?t("Con il tuo consenso contiamo le partite e quante volte torni a giocare.","With your permission we count games and return visits."):t("Con il tuo consenso misuriamo partite, ritorni e banner visibili e colleghiamo gli acquisti alla campagna.","With your permission we measure plays, visits and visible banners and link purchases to campaigns.")}
       {adsterraEnabled&&t(" Per mostrare e misurare i banner fuori dalle partite, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP."," To show and measure banners outside gameplay, the Adsterra script can access local browser data and use cookies and your IP address.")}
       {metaEnabled&&" "+disclosure}</p>
     <p>{t("Puoi giocare anche se rifiuti e cambiare scelta in Privacy e dati.","You can play if you decline and change your choices in Privacy & data.")} <Link prefetch={false} href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</Link></p>

@@ -1,3 +1,4 @@
+import {isPlayApp} from "@/lib/play-app";
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {WelcomeWeek} from "./welcome-week";
 import {welcomeDays,type Progress} from "@/lib/progress";
@@ -73,7 +74,7 @@ function isHidden(){
 function InstallInvite({language,install}:{language:Language;install?:null|(()=>void)}){
   const t=labels(language);
   const hidden=useSyncExternalStore(subscribeInstall,isHidden,()=>true);
-  if(hidden)return null;
+  if(hidden||isPlayApp())return null;
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   if(!ios&&!install&&!/Android/.test(navigator.userAgent))return null;
   function dismiss(){

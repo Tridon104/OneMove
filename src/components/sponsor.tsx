@@ -1,4 +1,5 @@
 "use client";
+import {isPlayApp} from "@/lib/play-app";
 import {createContext,useContext,useEffect,useRef,useState} from "react";
 import Script from "next/script";
 import {Adsterra,type Slot} from "./adsterra";
@@ -109,7 +110,7 @@ function HomeAd({language}:{language:Language}){
 export function AdChoices({language}:{language:Language}){
   const [unavailable,show]=useState(false);
   const t=labels(language);
-  if(!consentScript)return null;
+  if(!consentScript||isPlayApp())return null;
   return <>
     <GoogleConsent/>
     <p>{t("Google gestisce le preferenze per gli annunci. Puoi rifiutare o cambiare la tua scelta senza perdere l’accesso al gioco.",
