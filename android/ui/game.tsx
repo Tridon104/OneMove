@@ -1,5 +1,6 @@
+import {BonusFace} from "./bonus";
 import {ColourEditor} from "./paint";
-import {AppColourEditor,type ColourEditorProps} from "@/components/video-rewards";
+import {AppColourEditor,type ColourEditorProps,AppBonusFace,type BonusFaceProps} from "@/components/video-rewards";
 import {isLocalPlay} from "@/lib/play-app";
 import {AgeScreen} from "./age";
 import {installFeedback} from "./feedback";
@@ -21,6 +22,7 @@ import "./game.css";
 import "./screens.css";
 import "./finish.css";
 import "./paint.css";
+import "./bonus.css";
 import {Illustration,SwatchSymbols} from "./scenes";
 import {GameArt,type AppScene} from "@/components/app-art";
 import {InlineBanner} from "./inline";
@@ -42,13 +44,16 @@ if(location.origin==="https://age.chessfive.invalid"){
   document.documentElement.dataset.muted=String(settings.muted);
   installFeedback();
   const renderEditor=(props:ColourEditorProps)=><ColourEditor {...props}/>;
+  const renderFace=(props:BonusFaceProps)=><BonusFace {...props}/>;
   const renderArt=(scene:AppScene)=><Illustration {...scene}/>;
   const renderBanner=(slot:string,paused:boolean)=><InlineBanner key={slot} slot={slot} paused={paused}/>;
   root.render(
     <GameArt.Provider value={renderArt}>
       <SwatchSymbols/>
       <AppBanner.Provider value={renderBanner}>
-        <AppColourEditor.Provider value={renderEditor}><OneMoveApp appHome={GameHome}/></AppColourEditor.Provider>
+        <AppColourEditor.Provider value={renderEditor}>
+          <AppBonusFace.Provider value={renderFace}><OneMoveApp appHome={GameHome}/></AppBonusFace.Provider>
+        </AppColourEditor.Provider>
       </AppBanner.Provider>
     </GameArt.Provider>
   );

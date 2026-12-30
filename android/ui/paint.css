@@ -10,7 +10,7 @@
 .paint-sample{width:min(44%,155px);display:grid;grid-template-columns:repeat(6,1fr);border-radius:11px;overflow:hidden;border:5px solid;box-shadow:0 4px #15375236}
 .paint-stage .paint-sample{width:min(59%,222px)}
 .paint-sample i{aspect-ratio:1;display:grid;place-items:center;min-width:0}
-.paint-sample svg{width:95%;height:95%}
+.paint-sample svg{width:95%;height:95%;min-width:95%}
 .paint-fields,.paint-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .paint-fields button{flex-direction:column;min-height:62px;background:white;border:2px solid #e0ebf4;padding:6px 4px;gap:4px}
 .paint-fields button[aria-pressed=true]{color:#006d59;border-color:#00ac8a;background:#e3fcf4;box-shadow:0 2px #00a17e}

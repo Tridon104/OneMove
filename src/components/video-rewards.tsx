@@ -2,13 +2,14 @@
 import {mobilePort,watchMobile} from "@/lib/mobile-ads";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import Script from "next/script";
-import {CirclePlay,Gift,Palette} from "lucide-react";
+import {CirclePlay,Gift,Palette,CheckCircle2,Info} from "lucide-react";
 import {consentScript} from "@/lib/advertising";
 import {rewardedEnabled,watch} from "@/lib/rewarded-ad";
 import {labels,localName,type Language} from "@/lib/language";
 import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
 import {ROYAL_BOARDS,LEVEL_BOARDS,THEMES,themeById} from "@/lib/rewards";
 import {available,grantVideo,todays,type Colors,type Offer} from "@/lib/video-rewards";
+import {playSound} from "@/lib/sound";
 import {todayKey} from "@/lib/schedule";
 
 const Context=createContext<{progress:Progress;now:number;enabled:boolean;pass:boolean}|null>(null);
@@ -40,10 +41,30 @@ export function useTrial(){
   if(board&&board.until>Math.max(state.now,v.updated))return "id" in board?themeById(board.id):board;
 }
 
+export type BonusFaceProps={
+  kind:Offer["kind"];label:string;language:Language;busy:boolean;pass:boolean;credits:number;parts:number;
+};
+export const AppBonusFace=createContext<((props:BonusFaceProps)=>ReactNode)|null>(null);
+
+export function BonusCount({compact=false}:{compact?:boolean}){
+  const ctx=useContext(Context);
+  const renderFace=useContext(AppBonusFace);
+  if(!renderFace||!ctx?.enabled)return null;
+  const t=labels(ctx.progress.language);
+  const remaining=Math.max(0,3-todays(ctx.progress.videos,todayKey()).length);
+  if(compact)return <span className="prize-left">{remaining}/3 {t("rimasti","left")}</span>;
+  return <div className="bonus-count">
+    {remaining?t("Bonus rimasti oggi","Bonuses left today")+" · "+remaining+"/3":t("Nuovi bonus domani","More bonuses tomorrow")}
+    <b aria-hidden="true">{[0,1,2].map(n=><i key={n} data-left={n<remaining}/>)}</b>
+  </div>;
+}
+
 let playing=false;
 function lockVideo(value:boolean){playing=value;}
 export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:Progress)=>void}){
   const ctx=useContext(Context);
+  const renderFace=useContext(AppBonusFace);
+  const [received,setReceived]=useState(false);
   const [busy,setBusy]=useState(false);
   const [status,message]=useState("");
   const ref=useRef<AbortController|null>(null);
@@ -56,7 +77,7 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
   const ok=available(progress,offer,Math.max(now,progress.videos?.updated??0),pass);
   async function claim(){
     if(playing||!ok)return;
-    lockVideo(true);setBusy(true);message("");
+    lockVideo(true);setBusy(true);message("");setReceived(false);
     const controller=new AbortController();
     ref.current=controller;
     async function attempt(){
@@ -72,6 +93,8 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
       }
       saveProgress(p);
       if(!controller.signal.aborted){
+        setReceived(true);
+        if(renderFace)playSound("good",p.muted);
         message(offer.kind==="custom"&&p.videos?.parts?t("Progresso salvato","Progress saved"):t("Premio ottenuto","Reward received"));
         resume?.(p);
       }
@@ -79,10 +102,18 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
     }
     try{
       const success=navigator.locks?await navigator.locks.request("cf-rewards",{ifAvailable:true},lock=>lock?attempt():false):await attempt();
-      if(!success)message(mobilePort()?t("Annuncio non disponibile o chiuso prima del premio. Controlla Privacy annunci AdMob nelle impostazioni.","Ad unavailable or closed early. Check AdMob privacy in Settings."):t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
+      if(!success)message(renderFace?t("Annuncio non disponibile o interrotto. Nessun bonus usato. Puoi riprovare o controllare la privacy AdMob.","Ad unavailable or closed early. No credit used. Retry or check AdMob privacy."):mobilePort()?t("Annuncio non disponibile o chiuso prima del premio. Controlla Privacy annunci AdMob nelle impostazioni.","Ad unavailable or closed early. Check AdMob privacy in Settings."):t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
     }catch{message(t("Servizio non disponibile.","Service unavailable."));}
     finally{lockVideo(false);setBusy(false);}
   }
+  if(renderFace)return <>
+    {(ok||busy)&&<button type="button" className="cf-bonus" data-prize={offer.kind} disabled={busy} aria-busy={busy} onClick={claim}>
+      {renderFace({kind:offer.kind,label,language:progress.language,busy,pass,credits,parts:progress.videos?.parts??0})}
+    </button>}
+    {status&&<small role="status" className="prize-status" data-earned={received}>
+      {received?<CheckCircle2 size={19}/>:<Info size={19}/>}{received&&offer.kind!=="custom"?label+" · ":""}{status}
+    </small>}
+  </>;
   return <>
     {(ok||busy)&&<button disabled={busy} className="cf-bonus" onClick={claim}>
       {pass?<Gift/>:<CirclePlay/>}
@@ -129,7 +160,7 @@ export function BoardLab(){
   const remaining=3-todays(v,todayKey()).length;
   return <details className="cf-lab">
     <summary><Palette size={20}/>{t("Crea la tua scacchiera","Design your board")}</summary>
-    {enabled&&<p>{remaining?t(`Premi rimasti oggi · ${remaining}/3`,`Rewards left today · ${remaining}/3`):t("Limite raggiunto. Torna domani!","Daily limit reached. Come back tomorrow!")}</p>}
+    {renderEditor?<BonusCount/>:enabled&&<p>{remaining?t(`Premi rimasti oggi · ${remaining}/3`,`Rewards left today · ${remaining}/3`):t("Limite raggiunto. Torna domani!","Daily limit reached. Come back tomorrow!")}</p>}
     {(["custom","trial"] as const).map(key=>{
       const item=v?.[key];
       if(!item||item.until<=now)return null;
@@ -155,13 +186,13 @@ export function BoardLab(){
       {colors.light===colors.dark?<p>{t("Scegli due colori diversi.","Choose two different colours.")}</p>:pass?
         <button className="action" disabled={v?.equipped==="studio"&&v.studio?.light===colors.light&&v.studio.dark===colors.dark&&v.studio.rim===colors.rim}
           onClick={saveDesign}>{t("Salva e usa · Premium","Save and use · Premium")}</button>:!enabled?
-        <p>{t("Con Premium puoi salvare e usare i tuoi colori senza spendere bonus.","Save and play with your own colours at no credit cost with Premium.")}</p>:
-        <>
-          <p>{mobilePort()?t("Completa 3 annunci per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 ads for 24 hours of access. Continue tomorrow if you like."):t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
+        <p>{renderEditor?t("Anteprima dei colori sul dispositivo.","Preview colours on this device."):t("Con Premium puoi salvare e usare i tuoi colori senza spendere bonus.","Save and play with your own colours at no credit cost with Premium.")}</p>:
+        renderEditor&&remaining===0?null:<>
+          <p>{renderEditor?t("Completa 3 annunci per sbloccare i colori. Puoi continuare domani.","Complete 3 ads to unlock your colours. You can continue tomorrow."):mobilePort()?t("Completa 3 annunci per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 ads for 24 hours of access. Continue tomorrow if you like."):t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
           <Bonus offer={{kind:"custom",colors}} label={t("Colori personalizzati","Custom colours")+" · "+(v?.parts??0)+"/3"}/>
         </>}
     </>}
-    {enabled&&trial&&(!v?.trial||v.trial.until<=now)&&<>
+    {enabled&&(!renderEditor||remaining>0)&&trial&&(!v?.trial||v.trial.until<=now)&&<>
       <div className="cf-paints"><Preview colors={trial}/>
         <select aria-label={t("Scacchiera da provare","Board to try")} value={trial.id} onChange={e=>select(e.target.value)}>
           {locked.map(x=><option key={x.id} value={x.id}>{localName(x.name,lang)}</option>)}

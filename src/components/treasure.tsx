@@ -1,4 +1,4 @@
-import {Bonus,useTrial} from "./video-rewards";
+import {Bonus,BonusCount,useTrial} from "./video-rewards";
 import {todayKey} from "@/lib/schedule";
 import { useState } from "react";
 import { Check, ChevronDown, Gift, Play, Sparkles } from "lucide-react";
@@ -112,7 +112,7 @@ export function Treasure({ progress, date, play, collection, close, initial }: P
       <button className="action" onClick={play}><Play/>{t("Vai alla sfida","Play Daily Five")}</button>
     </>}
     {record?.chestOpened&&date===todayKey()&&<details className="chest-bonuses">
-      <summary><Gift size={18}/>{t("Bonus extra","Extra bonuses")}<ChevronDown size={18}/></summary>
+      <summary><Gift size={18}/>{t("Bonus extra","Extra bonuses")}<BonusCount compact/><ChevronDown size={18}/></summary>
       <Bonus offer={{kind:"double"}} label={t("Raddoppia gli XP","Double chest XP")+" · +"+record.chestXP+" XP"}/>
       <Bonus offer={{kind:"extra"}} label={t("Secondo forziere","Second chest")+" · +50 XP"}/>
     </details>}
