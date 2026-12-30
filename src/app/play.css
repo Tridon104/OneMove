@@ -1,4 +1,5 @@
 .game-bar { display: flex; gap: 10px; align-items: center; grid-area: bar; }
+.game-progress .track span { width:100%;transition:transform .26s cubic-bezier(.2,.7,.25,1) }
 .game-progress { flex: 1; margin-inline: 8px; }
 .game-progress > div:first-child { display: flex; justify-content: space-between; font-weight: 900; align-items: baseline; margin-bottom: 8px; }
 .game-progress b { font: 600 21px/1.04 var(--display); }

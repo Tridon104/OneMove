@@ -65,18 +65,24 @@ document.addEventListener("pointerdown",e=>{
   const sheet=heading?.closest<HTMLElement>(".modal");
   if(!heading||!sheet||sheet.querySelector(".study,.archive-tile,.archive-detail,.academy"))return;
   heading.setPointerCapture(e.pointerId);
-  let dy=0;
+  const threshold=Math.min(96,sheet.offsetHeight*.24);
+  let dy=0,frame=0;
   const move=(event:PointerEvent)=>{
     if(e.pointerId!==event.pointerId)return;
     dy=Math.max(0,event.clientY-e.clientY);
-    sheet.style.translate="0 "+dy+"px";
+    if(!frame)frame=requestAnimationFrame(()=>{
+      frame=0;
+      sheet.style.translate="0 "+dy+"px";
+    });
   };
   const end=(event:PointerEvent)=>{
     if(e.pointerId!==event.pointerId)return;
     heading.removeEventListener("pointermove",move);
     heading.removeEventListener("pointerup",end);
     heading.removeEventListener("lostpointercapture",end);
-    if(event.type==="pointerup"&&dy>Math.min(96,sheet.offsetHeight*.24)){
+    cancelAnimationFrame(frame);
+    if(event.type==="pointerup"&&dy>threshold){
+      sheet.style.translate="0 "+dy+"px";
       heading.querySelector<HTMLButtonElement>(".modal-x")?.click();
     }else{
       sheet.style.translate="";

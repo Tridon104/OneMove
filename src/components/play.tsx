@@ -154,9 +154,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     const message = verdict.ok ? coach.why : explainMiss(verdict.detail, lang);
     if (practice) {
       if (verdict.ok) {
-        const after = loadPuzzle(puzzle);
-        after.move(move);
-        setFeedback({ kind: "correct", message, move, fen: after.fen() });
+        setFeedback({ kind: "correct", message, move, fen: verdict.fen });
       } else setFeedback({ kind: "retry", message, attempt:move });
       playSound(verdict.ok ? "good" : "bad", progress.muted);
       return;
@@ -193,13 +191,11 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       if(port)port.postMessage("tap");
       else navigator.vibrate?.(12);
     }
-    const position = loadPuzzle(puzzle);
-    position.move(move);
     const awards = draft.badges.slice(previousBadges);
     const rank = rankForXp(draft.xp);
     const level = rank !== previousRank ? localName(rank.title, lang) : undefined;
     setFeedback({
-      kind: "correct", move, fen: position.fen(), gain: next.xp - run.xp, bonus:next.xp-run.xp-baseXp(puzzle), awards, level,
+      kind: "correct", move, fen: verdict.fen, gain: next.xp - run.xp, bonus:next.xp-run.xp-baseXp(puzzle), awards, level,
       message,
     });
     playSound(rank !== previousRank ? "rank" : next.combo >= 3 ? "combo" : "good", progress.muted);
@@ -237,7 +233,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           <button className="icon-btn" aria-label={t("Esci", "Exit")} onClick={() => setDialog("leave")}><X /></button>
           <div className="game-progress">
             <div><b>{title}</b><span>{index + 1} / {puzzles.length}</span></div>
-            <div className="track"><span style={{ width: `${100 * run.marks.length / puzzles.length}%` }} /></div>
+            <div className="track"><span style={{ transform: `translateX(${100 * run.marks.length / puzzles.length - 100}%)` }} /></div>
           </div>
           {rush && <RushLives count={run.lives} language={lang}/>}
           <button className="icon-btn" onClick={() => { saveProgress({ ...loadProgress(), muted: !progress.muted }); playSound("select", !progress.muted); }}

@@ -87,11 +87,9 @@ export function CupGame({ start, progress, leave, finish }: {
     if(last)measure("cupDone");
     const next = [...moves, { move: move ? move.from + move.to : "-", hit }];
     const response: Feedback = { hit, attempt:hit ? undefined : move };
-    if (hit && move) {
+    if (verdict?.ok && move) {
       if (progress.haptics) navigator.vibrate?.(12);
-      const after = loadPuzzle(puzzle);
-      after.move(move);
-      response.fen = after.fen();
+      response.fen = verdict.fen;
       response.move = move;
     }
     if (last) {
@@ -124,7 +122,7 @@ export function CupGame({ start, progress, leave, finish }: {
         <button className="icon-btn" disabled={!!feedback} onClick={() => setConfirm(true)} aria-label={t("Esci", "Exit")}><X/></button>
         <div className="game-progress">
           <div><b>{t("Coppa Pico", "Pico Cup")}</b><span>{index + 1} / {CUP_SIZE}</span></div>
-          <div className="track"><span style={{ width: 100 * moves.length / CUP_SIZE + "%" }}/></div>
+          <div className="track"><span style={{ transform: "translateX("+(100 * moves.length / CUP_SIZE - 100)+"%)" }}/></div>
         </div>
         <Stopwatch start={start.started} frozen={feedback?.time}/>
         <button className="icon-btn" onClick={() => saveProgress({ ...loadProgress(), muted: !progress.muted })}

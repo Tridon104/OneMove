@@ -1,3 +1,4 @@
+import {memo} from "react";
 import type { Color, PieceSymbol } from "chess.js";
 
 // One continuous silhouette per man, including the foot. The outer ivory
@@ -20,7 +21,7 @@ const details: Record<PieceSymbol, string> = {
   k: "M28 21Q32 23 32 33Q32 23 36 21M19 41Q32 36 45 41M18 47H46",
 };
 
-export function ChessPiece({ type, color }: { type: PieceSymbol; color: Color }) {
+export const ChessPiece=memo(function ChessPiece({ type, color }: { type: PieceSymbol; color: Color }) {
   const dark = color === "b";
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
@@ -33,4 +34,4 @@ export function ChessPiece({ type, color }: { type: PieceSymbol; color: Color })
       </g>
     </svg>
   );
-}
+});

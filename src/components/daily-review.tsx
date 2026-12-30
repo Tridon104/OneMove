@@ -1,7 +1,7 @@
 import { hasContinuation } from "@/lib/solution-line";
 import { SolutionLine } from "./solution-line";
 import { BookOpen, Check, ChevronRight, Lightbulb } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Square } from "chess.js";
 import type { Puzzle } from "@/lib/puzzles";
 import { ChessBoard } from "./chess-board";
@@ -50,8 +50,8 @@ function Exercise({ puzzle, progress, complete, next }: {
   const [solved, setSolved] = useState<{ fen: string; move: MoveAttempt }>();
   const lang = progress.language;
   const t = labels(lang);
-  const chess = loadPuzzle(puzzle);
-  const coach = coaching(puzzle, chess, lang);
+  const chess = useMemo(()=>loadPuzzle(puzzle),[puzzle]);
+  const coach = useMemo(()=>coaching(puzzle, chess, lang),[puzzle,chess,lang]);
   const orientation = chess.turn();
 
   function move(to: string | null, from = selected) {
@@ -68,8 +68,7 @@ function Exercise({ puzzle, progress, complete, next }: {
     if (verdict.reason === "illegal") return setError(t("Scegli una casella evidenziata.", "Choose a marked square."));
     select(null);
     if (!verdict.ok) return setError(explainMiss(verdict.detail, lang));
-    chess.move(attempt);
-    setSolved({ fen: chess.fen(), move: attempt });
+    setSolved({ fen: verdict.fen, move: attempt });
     complete();
   }
 

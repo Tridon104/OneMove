@@ -40,7 +40,7 @@ function attackedValuables(chess: Chess, fromSquare: string, mover: "w" | "b") {
 }
 
 type Verdict =
-  | { ok: true; san: string; reason?: never }
+  | { ok: true; san: string; fen:string; reason?: never }
   | { ok: false; reason: "illegal" }
   | { ok: false; reason: "miss"; san: string; detail: Miss };
 
@@ -48,16 +48,18 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
   const chess = loadPuzzle(puzzle);
   const mover = chess.turn();
   const enemy = mover === "w" ? "b" : "w";
-  const legal = chess
-    .moves({ square: attempt.from as Square, verbose: true })
-    .find((move) => move.to === attempt.to);
   const target = chess.get(attempt.to as Square);
-  if (!legal || target?.type === "k") {
-    return { ok: false as const, reason: "illegal" as const };
+  if (target?.type === "k") return {ok:false,reason:"illegal"};
+  const defenders = target && puzzle.theme === "hanging" ? chess.attackers(attempt.to as Square, enemy) : [];
+  // Validate and play once. A verbose move list also computes SAN and FEN
+  // for every other destination, and the UI would then replay the move.
+  let legal;
+  try {
+    legal = chess.move({...attempt,promotion:attempt.promotion ?? "q"});
+  } catch {
+    return {ok:false,reason:"illegal"};
   }
-
-  const defenders = target ? chess.attackers(attempt.to as Square, enemy) : [];
-  const win = { ok: true as const, san: legal.san };
+  const win = { ok: true as const, san: legal.san, fen:legal.after };
   function miss(detail: Miss) {
     return { ok: false as const, reason: "miss" as const, san: win.san, detail };
   }
@@ -65,7 +67,6 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
   if (puzzle.tactic) {
     const move = attempt.from + attempt.to;
     if (move === puzzle.solution) return win;
-    chess.move(legal);
     if (chess.isCheckmate()) return win;
     // The sample defence is for feedback only. Scoring uses the validated main line.
     const response = puzzle.tactic.replies.split(" ").find(pair => pair.startsWith(move))?.slice(4);
@@ -83,7 +84,6 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
     return win;
   }
 
-  chess.move({ ...attempt, promotion: attempt.promotion ?? "q" });
   if (puzzle.theme === "mate") {
     if (!chess.inCheck()) return miss({ kind: "noCheck" });
     const reply = chess.moves({ verbose: true })[0];

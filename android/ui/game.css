@@ -2,7 +2,7 @@
 body{padding:0!important;min-height:100dvh;-webkit-tap-highlight-color:transparent}
 button,summary,.top,.valley,.game-bar,.modal-heading{user-select:none;-webkit-user-select:none}
 button{transition:scale .12s var(--ease)}
-button:active:enabled:not(.play-board *){scale:.975}
+button:active:enabled:not([data-square]){scale:.975}
 body .top{background:transparent;border:0;position:relative;z-index:2}
 body:has(.game-home){background:linear-gradient(var(--sky) 0 145px,var(--paper) 145px)}
 .top nav.desktop-navigation,.wallet .language-flag,.wallet button>span:last-child{display:none}
@@ -67,7 +67,6 @@ body .shade{background:#102e50a1}
 body .play-session{background:linear-gradient(#d9f4ff,transparent 34%),var(--paper)}
 .play-session .game-bar .icon-btn{background:#ffffffac;border-radius:16px}
 .play-session .game-progress .track{background:#fff}
-.play-session .play-board>:first-child{animation:rise .28s var(--ease)}
 .modal .prize{animation:bounce-in .44s var(--ease)}
 .play-session .move-actions .action{border-radius:18px}
 @keyframes rise{from{transform:translateY(12px) scale(.98);opacity:.5}}
@@ -86,10 +85,12 @@ body .modal .missions{padding:4px 0;box-shadow:none;border:0}
 .modal .quest-info strong{font-size:14px}
 .modal .month-goal{padding:9px}
 .game-home>.cf-account{width:92%;margin:12px auto;font-size:13px}
-.play-session .response.correct .coach-bird,.play-session .move-gain,.loot-list .loot-item{animation:bounce-in .46s var(--ease)}
+.play-session .response.correct .coach-bird,.play-session .move-gain,.loot-list .loot-item{animation:reward-in .2s ease-out}
 .play-session .response.correct .move-gain{position:relative}
 .play-session .response.correct .move-gain:after{content:"✦";position:absolute;color:#e59b1b;left:45%;top:0;pointer-events:none;animation:little-star .75s ease-out both}
 @keyframes little-star{from{transform:translateY(0);opacity:1}to{transform:translateY(-42px) rotate(60deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.play-session .response.correct .move-gain:after{display:none}}
 html[data-still=true] .play-session .response.correct .move-gain:after{display:none}
 body .cf-choice p .privacy-inline{display:inline;padding:0;min-height:0;border:0;border-radius:0;color:#00634e;background:none;text-decoration:underline;font:inherit}
+
+@keyframes reward-in{from{transform:translate3d(0,4px,0) scale(.96);opacity:.75}}

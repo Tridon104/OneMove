@@ -129,7 +129,7 @@ body .profile-tabs,body .standings .options{touch-action:manipulation}
 body .cabinet :is(.badge-item,.board-option,.title-option){content-visibility:auto;contain-intrinsic-block-size:auto 100px}
 body .cabinet .board-option{contain-intrinsic-block-size:auto 122px}
 body .cabinet .title-option{contain-intrinsic-block-size:auto 44px}
-body .cup-ticket .cup-art,body .summit-art,body .duel-art{animation:enter-screen .15s ease-out}
+body .cup-ticket .cup-art,body .summit-art,body .duel-art{animation:none}
 body .game-links .games button:active,body .game-links .tournament:active,body .game-links .quest-link:active{translate:0 2px}
 @keyframes enter-screen{from{transform:translate3d(0,5px,0);opacity:.86}}
 body .bottom-navigation{isolation:isolate}
@@ -144,7 +144,7 @@ body .bottom-navigation button[aria-current]{background:transparent}
 body .bottom-navigation button{transition:scale .18s var(--ease),color .2s}
 body .modal[data-leaving]{pointer-events:none}
 body .modal:not(:has(.study)){animation:arrive-sheet .17s cubic-bezier(.2,.7,.25,1)}
-@keyframes arrive-sheet{from{transform:translate3d(0,24px,0);opacity:.6}}
+@keyframes arrive-sheet{from{transform:translate3d(0,14px,0);opacity:.8}}
 body .shade{animation:fade .12s ease-out}
 body .play-session{
   background:radial-gradient(ellipse 66px 18px at 90% 122px,#ffffff70 98%,transparent),
@@ -152,21 +152,16 @@ body .play-session{
     linear-gradient(var(--sky),#e2f6ff 20%,var(--paper) 51%)
 }
 body .play-session .game-bar .icon-btn{border-radius:50%;background:#fffd;box-shadow:0 3px #224c7912}
-body .play-session .response{border:0;border-radius:22px;transition:background-color .19s,color .17s,box-shadow .19s}
+body .play-session .response{border:0;border-radius:22px;transition:background-color .15s,color .15s}
 body .play-session .response.correct{background:linear-gradient(120deg,#cdf9ea,#e2faf4)}
 body .play-session .run-stats{background:#fffc;border-radius:99px;padding:5px 8px}
-body .play-session .play-board>:first-child{animation:board-in .14s var(--ease)}
-@keyframes board-in{from{opacity:.72;transform:translateY(7px)}}
-body [data-man][data-travel=move]{animation-duration:calc(var(--duration) + 22ms);animation-timing-function:cubic-bezier(.19,.67,.26,1)}
-body [data-man][data-travel=drop]{animation-duration:92ms}
-body .play-session .track>*,body .missions .track>*{transition:width .34s var(--ease)}
+body .missions .track>*{transition:width .34s var(--ease)}
 body .academy .pathways>button,body .archive-row,body .collection-groups button{transition:scale .18s var(--ease),background-color .23s}
 @media(max-width:350px){body .play-session .run-stats{padding:4px;gap:3px;font-size:12px}}
 
 /* Keep the playable area clear. The colours at the top echo the mode tile. */
 body .play-session.rush-arena{background:linear-gradient(#ffebba,#fff6de 18%,var(--paper) 48%)}
 body .play-session.cup-arena{background:linear-gradient(#dfdbff,#eeedff 18%,var(--paper) 48%)}
-body .rush-arena .lives svg{transition:color .26s var(--ease)}
 body .cup-clock{font-variant-numeric:tabular-nums}
 body .modal:has(.study){
   background:linear-gradient(#e7deff,#eef0ff 22%,var(--paper) 48%);
