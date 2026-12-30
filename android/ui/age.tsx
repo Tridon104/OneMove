@@ -4,7 +4,7 @@ import {Brand} from "@/components/brand";
 import {Check, ShieldCheck} from "lucide-react";
 
 export function AgeScreen(){
-  const [it,setIt]=useState(navigator.language.toLowerCase().startsWith("it"));
+  const [it,setIt]=useState(new URLSearchParams(location.search).get("ui")==="it");
   const [band,choose]=useState("");
   const blocked=new URLSearchParams(location.search).get("mode")==="blocked";
   const t=(a:string,b:string)=>it?a:b;
@@ -21,7 +21,7 @@ export function AgeScreen(){
             {[["blocked",t("Meno di 13","Under 13")],["teen","13–17"],["adult","18+"]].map(([value,label])=>
               <button key={value} aria-pressed={band===value} onClick={()=>choose(value)}>{label}{band===value&&<Check size={20}/>}</button>)}
           </div>
-          <button className="action" disabled={!band} onClick={()=>location.replace("/choose/"+band)}>{t("Continua","Continue")}</button>
+          <button className="action" disabled={!band} onClick={()=>location.replace("/choose/"+band+"?ui="+(it?"it":"en"))}>{t("Continua","Continue")}</button>
           <small><ShieldCheck size={20}/>{t("La scelta rimane sul dispositivo per un anno. Non chiediamo la tua data di nascita.","Your choice stays on this device for one year. We don't ask for your birthday.")}</small>
         </>}
       </section>

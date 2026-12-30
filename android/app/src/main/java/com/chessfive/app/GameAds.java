@@ -16,7 +16,6 @@ import com.google.android.gms.ads.*;
 import com.google.android.gms.ads.rewarded.*;
 import com.google.android.ump.*;
 import java.util.Arrays;
-import java.util.Locale;
 
 final class GameAds {
     private final Activity host;
@@ -24,7 +23,6 @@ final class GameAds {
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final SharedPreferences preferences;
     private final ConsentInformation consent;
-    private final boolean italian;
     private boolean ready, initializing, asking, closed, foreground;
     private String placement = "";
     private AdView banner;
@@ -40,7 +38,6 @@ final class GameAds {
         game=web;
         host = activity;
         slot = container;
-        italian = "it".equals(Locale.getDefault().getLanguage());
         preferences = host.getSharedPreferences(BuildConfig.TEST_ADS ? "demo" : "production", 0);
         consent = UserMessagingPlatform.getConsentInformation(host);
         game.setOnScrollChangeListener((view,x,y,oldX,oldY)->align());
@@ -54,7 +51,7 @@ final class GameAds {
         slot.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->align());
     }
 
-    private String tr(String it,String en) { return italian ? it : en; }
+    private String tr(String it,String en) { return "it".equals(host.getSharedPreferences("ui",0).getString("language","en")) ? it : en; }
     private boolean permitted() {
         return !closed && preferences.getBoolean("allowed",false)
             && (BuildConfig.TEST_ADS || consent.canRequestAds());

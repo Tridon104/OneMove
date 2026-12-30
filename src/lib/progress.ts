@@ -145,8 +145,12 @@ export function getServerProgressSnapshot() {
   return "__server__";
 }
 
+// The installed app supplies a default. Explicit player choices still win.
+let appLanguage: Language | undefined;
+export function setAppLanguageFallback(value: Language) { appLanguage=value; }
+
 export function parseProgress(raw: string): Progress {
-  const browserLanguage: Language = typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("it") ? "it" : "en";
+  const browserLanguage: Language = appLanguage ?? (typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("it") ? "it" : "en");
   if (!raw) return {...defaultProgress(),language:browserLanguage};
   try {
     const saved = JSON.parse(raw);

@@ -2,7 +2,7 @@ import {BonusFace} from "./bonus";
 import {ColourEditor} from "./paint";
 import {AppColourEditor,type ColourEditorProps,AppBonusFace,type BonusFaceProps} from "@/components/video-rewards";
 import {isLocalPlay} from "@/lib/play-app";
-import {AgeScreen} from "./age";
+
 import {installFeedback} from "./feedback";
 import {createRoot} from "react-dom/client";
 import "@fontsource-variable/fredoka";
@@ -29,35 +29,32 @@ import {InlineBanner} from "./inline";
 import {AppBanner} from "@/components/sponsor";
 import {OneMoveApp} from "@/components/one-move-app";
 import {GameHome} from "./home";
-import {loadProgress} from "@/lib/progress";
+import {loadProgress,setAppLanguageFallback} from "@/lib/progress";
 
 // Share the public game link and the account origin. All assets use absolute paths.
 history.replaceState(null,"","/"+location.search+location.hash);
 const root=createRoot(document.getElementById("game")!);
-if(location.origin==="https://age.chessfive.invalid"){
-  root.render(<AgeScreen/>);
-}else{
-  if(isLocalPlay()) document.documentElement.dataset.localPlay="true";
-  const settings=loadProgress();
-  document.documentElement.dataset.still=String(settings.reducedMotion);
-  document.documentElement.lang=settings.language;
-  document.documentElement.dataset.muted=String(settings.muted);
-  installFeedback();
-  const renderEditor=(props:ColourEditorProps)=><ColourEditor {...props}/>;
-  const renderFace=(props:BonusFaceProps)=><BonusFace {...props}/>;
-  const renderArt=(scene:AppScene)=><Illustration {...scene}/>;
-  const renderBanner=(slot:string,paused:boolean)=><InlineBanner key={slot} slot={slot} paused={paused}/>;
-  root.render(
-    <GameArt.Provider value={renderArt}>
-      <SwatchSymbols/>
-      <AppBanner.Provider value={renderBanner}>
-        <AppColourEditor.Provider value={renderEditor}>
-          <AppBonusFace.Provider value={renderFace}><OneMoveApp appHome={GameHome}/></AppBonusFace.Provider>
-        </AppColourEditor.Provider>
-      </AppBanner.Provider>
-    </GameArt.Provider>
-  );
-}
+setAppLanguageFallback(new URLSearchParams(location.search).get("ui")==="it"?"it":"en");
+if(isLocalPlay()) document.documentElement.dataset.localPlay="true";
+const settings=loadProgress();
+document.documentElement.dataset.still=String(settings.reducedMotion);
+document.documentElement.lang=settings.language;
+document.documentElement.dataset.muted=String(settings.muted);
+installFeedback();
+const renderEditor=(props:ColourEditorProps)=><ColourEditor {...props}/>;
+const renderFace=(props:BonusFaceProps)=><BonusFace {...props}/>;
+const renderArt=(scene:AppScene)=><Illustration {...scene}/>;
+const renderBanner=(slot:string,paused:boolean)=><InlineBanner key={slot} slot={slot} paused={paused}/>;
+root.render(
+  <GameArt.Provider value={renderArt}>
+    <SwatchSymbols/>
+    <AppBanner.Provider value={renderBanner}>
+      <AppColourEditor.Provider value={renderEditor}>
+        <AppBonusFace.Provider value={renderFace}><OneMoveApp appHome={GameHome}/></AppBonusFace.Provider>
+      </AppColourEditor.Provider>
+    </AppBanner.Provider>
+  </GameArt.Provider>
+);
 
 // A gesture starts only on a sheet's handle. Chess moves, lists and form
 // controls retain their own scrolling and pointer capture.

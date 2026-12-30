@@ -289,8 +289,9 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   useEffect(() => {
     document.documentElement.dataset.scarf = progress.scarf ?? "red";
     document.documentElement.lang = language;
+    if(appHome)mobilePort()?.postMessage("language:"+language);
     document.documentElement.dataset.still = String(progress.reducedMotion);
-  }, [language, progress.reducedMotion, progress.scarf]);
+  }, [appHome, language, progress.reducedMotion, progress.scarf]);
   useEffect(() => {
     if (!note) return;
     const timeout = window.setTimeout(() => setNote(""), 2800);

@@ -29,7 +29,7 @@ public final class Launcher extends ComponentActivity {
     private String mode;
     private WebView web;
     private GameAds ads;
-    private boolean gameVisible;
+    private boolean gameVisible, resumed;
     private String deferredBanner="";
     private GameAudio sounds;
     private String start;
@@ -57,7 +57,9 @@ public final class Launcher extends ComponentActivity {
     }
 
     private String launchUrl() {
-        Uri.Builder game = Uri.parse(origin+"/_game/index.html?app=android").buildUpon();
+        String page=GATE.equals(origin)?"gate":"index";
+        Uri.Builder game = Uri.parse(origin+"/_game/"+page+".html?app=android").buildUpon()
+            .appendQueryParameter("ui",getSharedPreferences("ui",0).getString("language","en"));
         if(GATE.equals(origin))return game.appendQueryParameter("mode",mode).build().toString();
         String action = getIntent().getAction();
         if ("com.chessfive.daily.DAILY".equals(action)) game.appendQueryParameter("start", "daily");
@@ -84,12 +86,8 @@ public final class Launcher extends ComponentActivity {
             view.setPadding(edges.left,edges.top,edges.right,edges.bottom);
             return insets;
         });
-        web=new WebView(this);
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setVerticalScrollBarEnabled(false);
-        web.setBackgroundColor(0xffc3f1ff);
+        sounds=new GameAudio(this);
         FrameLayout stage=new FrameLayout(this);
-        stage.addView(web,-1,-1);
         FrameLayout slot=new FrameLayout(this);
         slot.setVisibility(View.INVISIBLE);
         stage.addView(slot,new FrameLayout.LayoutParams(-1,-2));
@@ -103,8 +101,24 @@ public final class Launcher extends ComponentActivity {
         stage.addView(splash,-1,-1);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
-        if(SITE.equals(origin))ads=new GameAds(this,slot,web);
-        sounds=new GameAudio(this);
+        splash.begin();
+        // Submit the native frame before Chromium starts on the UI thread.
+        root.postOnAnimation(()->root.post(()->{
+            if(!isDestroyed() && !isFinishing())mountGame(stage,slot,splash,age);
+        }));
+    }
+
+    private void mountGame(FrameLayout stage,FrameLayout slot,LaunchScreen splash,android.content.SharedPreferences age){
+        web=new WebView(this);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setSoundEffectsEnabled(false);
+        web.setBackgroundColor(0xffc3f1ff);
+        stage.addView(web,0,new FrameLayout.LayoutParams(-1,-1));
+        if(SITE.equals(origin)){
+            ads=new GameAds(this,slot,web);
+            if(resumed)ads.resume();
+        }
         WebSettings settings=web.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -123,7 +137,6 @@ public final class Launcher extends ComponentActivity {
                 return true;
             }
         });
-        splash.begin();
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest request) {
                 Uri uri=request.getUrl();
@@ -133,7 +146,7 @@ public final class Launcher extends ComponentActivity {
                     return new WebResourceResponse("text/plain","UTF-8",403,"Offline",Collections.emptyMap(),null);
                 }
                 String name=path.substring(7);
-                if("GET".equals(request.getMethod()) && name.matches("(index[.]html|game[.](js|css)|[A-Za-z0-9._-]+[.]woff2)")){
+                if("GET".equals(request.getMethod()) && name.matches("((index|gate)[.]html|(game|gate)[.](js|css)|chunk-[A-Za-z0-9_-]+[.]js|[A-Za-z0-9._-]+[.]woff2)")){
                     String mime=name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":
                         name.endsWith(".woff2")?"font/woff2":"text/html";
                     try {
@@ -150,7 +163,7 @@ public final class Launcher extends ComponentActivity {
             private void checkMounted(WebView w,int remaining){
                 if(isDestroyed() || remaining<=0 || splash.getVisibility()!=View.VISIBLE)return;
                 w.evaluateJavascript("!!document.querySelector('#game main:not(.loading-shell),#game .modal')",value->{
-                    if("true".equals(value))splash.ready();
+                    if("true".equals(value))splash.whenDrawn(web);
                     else w.postDelayed(()->checkMounted(w,remaining-1),250);
                 });
             }
@@ -161,6 +174,7 @@ public final class Launcher extends ComponentActivity {
                         && w.getUrl()!=null && trusted(Uri.parse(w.getUrl())) && url.getEncodedPath()!=null
                         && url.getEncodedPath().matches("/choose/(adult|teen|blocked)")){
                         mode=url.getLastPathSegment();
+                        getSharedPreferences("ui",0).edit().putString("language","it".equals(url.getQueryParameter("ui"))?"it":"en").apply();
                         // Recheck periodically. No date of birth or identifier leaves this device.
                         age.edit().putString("mode",mode).putLong("until",System.currentTimeMillis()+365L*86400000).apply();
                         recreate();
@@ -172,7 +186,7 @@ public final class Launcher extends ComponentActivity {
                 // Sign-out, deletion and stale session recovery use location.replace.
                 // Keep those resets inside the installed game with a fresh JS context.
                 if(request.isForMainFrame() && trusted(url) && "/".equals(url.getEncodedPath())) {
-                    String target=SITE+"/_game/index.html?app=android";
+                    String target=SITE+"/_game/index.html?app=android&ui="+getSharedPreferences("ui",0).getString("language","en");
                     if("account".equals(url.getQueryParameter("view")))target+="&view=account";
                     w.loadUrl(target);
                     return true;
@@ -207,7 +221,10 @@ public final class Launcher extends ComponentActivity {
                     if(!main || !trusted(origin) || view.getUrl()==null || !trusted(Uri.parse(view.getUrl())))return;
                     String data=message.getData();
                     if(data==null)return;
-                    if(data.equals("ready"))splash.ready();
+                    if(data.equals("ready"))splash.whenDrawn(web);
+                    else if(data.equals("language:it") || data.equals("language:en")){
+                        getSharedPreferences("ui",0).edit().putString("language",data.substring(9)).apply();
+                    }
                     else if(data.equals("motion:on") || data.equals("motion:off"))splash.motion(data.endsWith(":on"));
                     else if(data.startsWith("sfx:") && data.length()<16)sounds.play(data.substring(4));
                     else if(data.equals("tap"))web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
@@ -233,6 +250,7 @@ public final class Launcher extends ComponentActivity {
                 });
             }
         });
+        if(!resumed)web.onPause();
         web.loadUrl(start);
     }
 
@@ -247,7 +265,7 @@ public final class Launcher extends ComponentActivity {
         } catch(IllegalArgumentException e){ export=null; }
     }
 
-    @Override protected void onPause() { sounds.pause();if(ads!=null)ads.pause();web.onPause();super.onPause(); }
-    @Override protected void onResume() { super.onResume();web.onResume();sounds.resume();if(ads!=null)ads.resume(); }
-    @Override protected void onDestroy() { sounds.destroy();if(ads!=null)ads.destroy();web.destroy();super.onDestroy(); }
+    @Override protected void onPause() { resumed=false;sounds.pause();if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause(); }
+    @Override protected void onResume() { super.onResume();resumed=true;if(web!=null)web.onResume();sounds.resume();if(ads!=null)ads.resume(); }
+    @Override protected void onDestroy() { sounds.destroy();if(ads!=null)ads.destroy();if(web!=null)web.destroy();super.onDestroy(); }
 }

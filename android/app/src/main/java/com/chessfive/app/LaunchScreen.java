@@ -14,6 +14,7 @@ import android.widget.TextView;
 final class LaunchScreen extends FrameLayout {
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Path glint=new Path();
+    private final android.content.res.Resources copy;
     private final TextView message;
     private final Button retry;
     private final Runnable timeout=this::error;
@@ -24,12 +25,16 @@ final class LaunchScreen extends FrameLayout {
     private final Shader gold=new LinearGradient(0,604,0,618,0xffffed97,0xffffac29,Shader.TileMode.CLAMP);
     private float scale, top, amount, target;
     private long last, started;
-    private boolean motion, finished, failed;
+    private boolean motion, finished, failed, waitingForFrame;
     private final boolean systemMotion=android.os.Build.VERSION.SDK_INT<26 ||
         android.animation.ValueAnimator.areAnimatorsEnabled();
 
     LaunchScreen(Context context, Runnable restart, Runnable revealed) {
         super(context);
+        android.content.res.Configuration config=new android.content.res.Configuration(getResources().getConfiguration());
+        config.setLocale("it".equals(context.getSharedPreferences("ui",0).getString("language","en"))?
+            java.util.Locale.ITALIAN:java.util.Locale.ENGLISH);
+        copy=context.createConfigurationContext(config).getResources();
         this.revealed=revealed;
         setWillNotDraw(false);
         setClickable(true);
@@ -47,7 +52,7 @@ final class LaunchScreen extends FrameLayout {
         message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(message,new LayoutParams(-1,-2,Gravity.TOP));
         retry=new Button(context);
-        retry.setText(R.string.retry);
+        retry.setText(copy.getText(R.string.retry));
         retry.setTextColor(0xff133550);
         retry.setAllCaps(false);
         GradientDrawable pill=new GradientDrawable();
@@ -104,7 +109,10 @@ final class LaunchScreen extends FrameLayout {
         amount=animate?Math.min(target,amount+elapsed*(finished?1.1f:.34f)):target;
         if(!failed)drawProgress(c,phase);
         c.restore();
-        if(animate && (!finished || amount<target))postInvalidateOnAnimation();
+        if(animate && (!finished || amount<target)){
+            if(amount<target)postInvalidateOnAnimation();
+            else postInvalidateDelayed(32);
+        }
     }
     private void drawProgress(Canvas c,float phase){
         ink.setColor(0x608dbde9);
@@ -139,11 +147,11 @@ final class LaunchScreen extends FrameLayout {
         invalidate();
     }
     void begin(){
-        finished=false;failed=false;
+        finished=false;failed=false;waitingForFrame=false;
         amount=target=0;
         last=started=SystemClock.uptimeMillis();
         placeMessage(getHeight());
-        message.setText(R.string.launching);
+        message.setText(copy.getText(R.string.launching));
         retry.setVisibility(GONE);
         invalidate();
         removeCallbacks(timeout);
@@ -152,7 +160,16 @@ final class LaunchScreen extends FrameLayout {
     void progress(int value){
         if(!finished && !failed){target=Math.max(target,value);invalidate();}
     }
-    void ready(){
+    void whenDrawn(android.webkit.WebView web){
+        if(finished || waitingForFrame)return;
+        waitingForFrame=true;
+        web.postVisualStateCallback(0,new android.webkit.WebView.VisualStateCallback(){
+            @Override public void onComplete(long id){
+                if(isAttachedToWindow() && waitingForFrame)ready();
+            }
+        });
+    }
+    private void ready(){
         if(finished)return;
         finished=true;failed=false;
         removeCallbacks(timeout);
@@ -173,7 +190,7 @@ final class LaunchScreen extends FrameLayout {
         failed=true;
         removeCallbacks(timeout);
         placeMessage(getHeight());
-        message.setText(R.string.launch_error);
+        message.setText(copy.getText(R.string.launch_error));
         retry.setVisibility(VISIBLE);
         invalidate();
     }
