@@ -1,0 +1,51 @@
+import {test} from "node:test";
+import {strict as assert} from "node:assert";
+import {randomBytes} from "node:crypto";
+import {NextRequest} from "next/server";
+import {testCredentials,testCode} from "../src/server/play-test";
+import {GET,POST} from "../src/app/api/cup/account/route";
+import {defaultProgress} from "../src/lib/progress";
+import {portable} from "../src/lib/sync";
+
+test("Play sandbox credentials work only for an isolated non-deliverable address",async t=>{
+  const before={...process.env};
+  t.after(()=>{process.env=before;});
+  const origin="https://chessfive.com",url=origin+"/api/cup/account";
+  Object.assign(process.env,{TURSO_DATABASE_URL:"file::memory:",ACCOUNTS_ENABLED:"true",SMTP_HOST:"test.invalid",SMTP_USER:"test",SMTP_PASS:"test",MAIL_FROM:"test@chessfive.com",APP_ORIGIN:origin});
+  delete process.env.PLAY_TEST_KEY_FILE;
+  delete process.env.PLAY_TEST_KEY;
+  const post=(body:object,cookie="")=>POST(new NextRequest(url,{method:"POST",headers:{cookie,origin,"Content-Type":"application/json"},body:JSON.stringify(body)}));
+  const read=(cookie:string)=>GET(new NextRequest(url,{headers:{cookie}})).then(r=>r.json());
+  assert.equal(testCredentials(),undefined);
+  process.env.PLAY_TEST_KEY=randomBytes(32).toString("hex");
+  const {email,code}=testCredentials()!;
+  assert.equal(testCode("info@chessfive.com"),undefined);
+  assert.equal((await post({action:"request",email:"another@play.chessfive.invalid"})).status,400);
+  const enter=async()=>{
+    const r=await post({action:"request",email});
+    assert.equal(r.status,200);
+    const cc="cf_challenge="+r.cookies.get("cf_challenge")!.value;
+    const verify=(key:string)=>post({action:"verify",key},cc);
+    assert.equal((await verify(code==="000000"?"000001":"000000")).status,401);
+    const ok=await verify(code);
+    assert.equal(ok.status,200);
+    assert.equal((await verify(code)).status,401);
+    return "cf_session="+ok.cookies.get("cf_session")!.value;
+  };
+  const cookie=await enter();
+  const {id,revision,plan,reminders}=await read(cookie);
+  assert.equal(plan,"active");assert.equal(reminders,false);
+  for(const action of ["checkout","portal","reminder","confirmPurchase"])
+    assert.equal((await post({action,id},cookie)).status,403);
+  const progress=portable({...defaultProgress(),xp:123});
+  assert.equal((await post({action:"sync",id,revision,progress},cookie)).status,200);
+  const second=await enter();
+  assert.equal((await read(second)).progress.xp,123);
+  assert.equal((await post({action:"delete",id},second)).status,200);
+  assert.equal((await read(cookie)).id,undefined);
+  const fresh=await enter();
+  assert.notEqual((await read(fresh)).id,id);
+  delete process.env.PLAY_TEST_KEY;
+  assert.equal((await read(fresh)).id,undefined);
+  assert.equal((await post({action:"request",email})).status,400);
+});

@@ -1,3 +1,4 @@
+import {isTestAddress,testCode} from "@/server/play-test";
 import {validBucket} from "@/lib/campaign";
 import {conversion} from "@/server/conversions";
 import {recentPurchase,offer,canErase,paymentLink,planState} from "@/server/billing";
@@ -22,8 +23,9 @@ export async function GET(req:NextRequest){
     const pending=!user&&challenge&&token.test(challenge)&&!!(await (await cupStore()).db.execute({
       sql:"SELECT 1 FROM login_ticket WHERE challenge=? AND expires>? AND attempts<5",args:[playerId(challenge),Date.now()]
     })).rows.length;
-    const plan=user?await planState((await cupStore()).db,String(user.player)):await offer();
-    return answer({pending,plan,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
+    const demo=!!user&&isTestAddress(String(user.email));
+    const plan=demo?"active":user?await planState((await cupStore()).db,String(user.player)):await offer();
+    return answer({pending,plan,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:!demo&&ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}
@@ -45,6 +47,14 @@ export async function POST(req:NextRequest){
         const parsed=z.email().max(254).safeParse(body.email);
         if(!parsed.success)return fail();
         const email=parsed.data.toLowerCase();
+        if(isTestAddress(email)){
+          if(!testCode(email))return fail(400);
+          if(!await limit(db,"play-demo:"+email,12,900))return fail(429);
+          const {challenge}=await issueTicket(db,email);
+          const response=answer({ok:true});
+          response.cookies.set(authCookie,challenge,{...cookieFlags,maxAge:900});
+          return response;
+        }
         if(!await limit(db,"mail:"+email,3,900)||!await limit(db,"all-mail",100,900))return fail(429);
         if(!await reserveMail(db,"login"))return fail(503);
         const {key,challenge,code}=await issueTicket(db,email);
@@ -61,7 +71,7 @@ export async function POST(req:NextRequest){
       if(!challenge||typeof body.key!=="string"||(!token.test(body.key)&&!/^\d{6}$/.test(body.key)))return fail();
       const session=await login(db,body.key,challenge,guest);
       if(!session)return fail(401);
-      if(session.created&&guest&&typeof body.club==="string"&&/^[a-f0-9]{32}$/.test(body.club))
+      if(session.created&&!session.demo&&guest&&typeof body.club==="string"&&/^[a-f0-9]{32}$/.test(body.club))
         await db.execute({sql:"UPDATE account SET code=? WHERE player=? AND EXISTS (SELECT 1 FROM cup_group WHERE player=? AND club=?)",args:[body.club,session.player,session.player,playerId(body.club)]});
       const r=answer({created:session.created,id:session.player});
       r.cookies.set(authCookie,"",{...cookieFlags,maxAge:0});
@@ -84,6 +94,7 @@ export async function POST(req:NextRequest){
     }
     if(!user||body.id!==user.player)return fail(401);
     const player=String(user.player);
+    if(isTestAddress(String(user.email)) && !["sync","delete","logout"].includes(action))return fail(403);
     if(action==="confirmPurchase"){
       if(body.meta!==true||req.headers.get("origin")!==process.env.APP_ORIGIN||process.env.NEXT_PUBLIC_META_CONVERSIONS!=="true")return fail(403);
       if(!await limit(db,"confirm:"+player,3,300))return fail(429);

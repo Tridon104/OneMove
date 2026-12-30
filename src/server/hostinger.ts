@@ -4,6 +4,7 @@ import {parseEnv} from "node:util";
 
 const deployment=/^(.*\/domains\/chessfive\.com\/hbuilds)\/(?:current|versions\/[\w-]+)\/nodejs$/;
 const keys=[
+  "PLAY_TEST_KEY_FILE",
   "STRIPE_SECRET_KEY_FILE","STRIPE_SECRET_KEY","STRIPE_PRICE_ID","STRIPE_PAYMENT_LINK","TURSO_DATABASE_URL","CF_BACKUP_DIR","APP_ORIGIN","ADMIN_SECRET_FILE","CRON_SECRET_FILE",
   "MAIL_API_TOKEN_FILE","MAILBOX_ID","MAIL_FROM","SUPPORT_EMAIL","PRIVACY_EMAIL",
   "OPERATOR_PUBLIC_NAME","ACCOUNTS_ENABLED","MINIMUM_AGE","TERMS_LAW","SUPPORT_HOURS","SERVICE_NOTICE",
@@ -23,6 +24,10 @@ export function loadHostingSettings(cwd=process.cwd(),env=process.env) {
       const value=values[key];
       if(value && env[key]===undefined)env[key]=value;
     }
+    // Provision separately from the live .env. An absent or readable-by-others
+    // file never enables access. Explicit configuration takes precedence.
+    if(env.PLAY_TEST_KEY===undefined && env.PLAY_TEST_KEY_FILE===undefined)
+      env.PLAY_TEST_KEY_FILE=join(root,"config","chessfive-play.key");
   } catch {
     // Guest play is independent of the database. Protected services fail closed.
   }

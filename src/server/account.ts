@@ -1,3 +1,4 @@
+import {isTestAddress,testCode} from "./play-test";
 import {randomBytes,randomInt} from "node:crypto";
 import type {NextRequest} from "next/server";
 import type {Client} from "@libsql/client";
@@ -21,11 +22,13 @@ export async function current(req:NextRequest){
   const token=req.cookies.get(sessionCookie)?.value;
   if(!token)return;
   const db=(await cupStore()).db;
-  return (await db.execute({sql:"SELECT account.* FROM account JOIN session USING(player) WHERE token=? AND expires>?",args:[playerId(token),Date.now()]})).rows[0];
+  const user=(await db.execute({sql:"SELECT account.* FROM account JOIN session USING(player) WHERE token=? AND expires>?",args:[playerId(token),Date.now()]})).rows[0];
+  if(user && isTestAddress(String(user.email)) && !testCode(String(user.email)))return;
+  return user;
 }
 
 export async function issueTicket(db:Client,email:string){
-  const key=secret(),challenge=secret(),code=String(randomInt(1000000)).padStart(6,"0");
+  const key=secret(),challenge=secret(),code=testCode(email)??String(randomInt(1000000)).padStart(6,"0");
   const now=Date.now();
   await db.batch([
     ...["magic","login_ticket","session"].map(table=>({sql:"DELETE FROM "+table+" WHERE expires<=?",args:[now]})),
@@ -50,6 +53,8 @@ export async function login(db:Client,token:string,challenge:string,guest:string
   const found=ticket.rows[0]??legacy.rows[0];
   if(!found)return null;
   const email=String(found.email);
+  const demo=isTestAddress(email);
+  if(demo && (!pin || !testCode(email)))return null;
   const session=secret();
   // Rotate the guest identity at registration. A previously issued guest
   // cookie must never operate on an account after sign-in.
@@ -58,12 +63,12 @@ export async function login(db:Client,token:string,challenge:string,guest:string
     {sql:"INSERT INTO account(player,email) VALUES (?,?) ON CONFLICT(email) DO NOTHING",args:[player,email]},
     {sql:"INSERT INTO session SELECT ?,player,? FROM account WHERE email=?",args:[playerId(session),now+lifetime*1000,email]},
     {sql:"SELECT player FROM account WHERE email=?",args:[email]},
-    ...(guest?["cup_group","cup_best","cup_points","cup_attempt","cup_hidden","cup_profile"].map(table=>({
+    ...(guest&&!demo?["cup_group","cup_best","cup_points","cup_attempt","cup_hidden","cup_profile"].map(table=>({
       sql:"UPDATE "+table+" SET player=? WHERE player=? AND EXISTS (SELECT 1 FROM account WHERE email=? AND player=?)",
       args:[player,guest,email,player],
     })):[]),
   ],"write");
-  return {session,created:!!created.rowsAffected,player:String(result.rows[0].player)};
+  return {session,demo,created:!!created.rowsAffected,player:String(result.rows[0].player)};
 }
 
 export async function exported(db:Client,player:string){

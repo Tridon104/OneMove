@@ -23,6 +23,7 @@ test("cold start uses only ChessFive private runtime settings and cannot create 
   chmodSync(file,0o600);
   loadHostingSettings(cwd,env);
   assert.equal(env.NODE_OPTIONS,undefined);
+  assert.equal(env.PLAY_TEST_KEY_FILE,join(root,"config","chessfive-play.key"));
   assert.equal(env.OPERATOR_PUBLIC_NAME,"Demo User");
   assert.equal(env.SUPPORT_EMAIL,"override@example.org");
   assert.throws(()=>databaseUrl(cwd,env));
