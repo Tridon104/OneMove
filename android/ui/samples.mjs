@@ -44,14 +44,30 @@ export async function makeSounds(folder){
         track[i]+=level*(high-low)*(1-Math.exp(-t/.004))*Math.exp(-t/.013);
       }
     }
+    // A hard rim contact followed by the damped knock of the flat base.
+    // Pitch falls slightly as the base settles, with a different grain per sample.
     function place(start,pitch,weight){
-      hit(start,walnut,pitch,.62*weight,.96,.46);
-      hit(start+.002,board,1,weight,1,.12);
-      hit(start+.011,maple,pitch*.9,.12*weight,.58,.23);
+      const offset=Math.round(start*sampleRate);
+      let surface=0,grain=0;
+      for(let i=offset;i<track.length;i++){
+        const t=(i-offset)/sampleRate;
+        const bend=t+.00053*(1-Math.exp(-t/.0036));
+        const phase=tau*pitch*bend;
+        surface+=.44*(random()-surface);
+        grain+=.14*(surface-grain);
+        const edge=(surface-grain)*1.6*Math.exp(-t/.0026)
+          +.32*Math.sin(2385*phase)*Math.exp(-t/.0017)
+          +.39*Math.sin(1170*phase)*Math.exp(-t/.0043);
+        const knock=(.72*Math.sin(562*phase)+.42*Math.sin(813*phase+.3)
+          +.48*grain)*Math.exp(-t/.009);
+        const body=(.5*Math.sin(phase*352-.6)+.26*Math.sin(tau*218*t))*Math.exp(-t/.015);
+        track[i]+=weight*(edge+knock+body)*(1-Math.exp(-t/.00021));
+      }
+      hit(start+.006,walnut,pitch*.87,.18*weight,.46,.32);
     }
     design(hit,place,felt);
     for(let i=track.length-1;i>=0;i--){
-      const echo=(track[i-373]||0)*.083-(track[i-641]||0)*.046;
+      const echo=(track[i-373]||0)*.035-(track[i-641]||0)*.021;
       track[i]=Math.tanh((track[i]+echo)*.58)*Math.min(1,(track.length-1-i)/480);
     }
     const scale=32767*peak/track.reduce((m,x)=>Math.max(m,Math.abs(x)),.001);
@@ -66,30 +82,22 @@ export async function makeSounds(folder){
   }
   // Alternate contact points, without increasing the volume on repeated taps.
   for(const [suffix,pitch] of [["",1],["2",.95],["3",1.046]]){
-    await render("tap"+suffix,.113,.34,h=>{
-      h(0,walnut,pitch,.85,.82,.39);
-      h(.002,board,1,.44,.62,.18);
-    });
-    await render("tab"+suffix,.148,.33,h=>{
-      h(0,maple,pitch*.83,.44,.85,.29);
-      h(.003,board,1,.86,.81,.21);
-      h(.012,walnut,pitch,.22,.67,.24);
-    });
-    await render("move"+suffix,.197,.65,(_,place)=>place(0,pitch,1));
+    await render("tap"+suffix,.084,.26,(_,place)=>place(0,pitch*1.32,.68));
+    await render("tab"+suffix,.097,.31,(_,place)=>place(0,pitch*.88,.86));
+    await render("move"+suffix,.116,.71,(_,place)=>place(0,pitch,1));
   }
-  await render("lift",.109,.31,(h,_,felt)=>{
+  await render("lift",.074,.19,(h,_,felt)=>{
     felt(0,1.3);
-    h(.002,maple,.81,.46,.7,.5);
-    h(.006,walnut,1.13,.21,.63,.1);
+    h(0,maple,.84,.27,.39,.39);
   });
-  await render("capture",.244,.71,(h,place,felt)=>{
-    h(0,maple,1.05,.8,.93,.56);
-    felt(.005,.91);
-    place(.043,.9,1.12);
+  await render("capture",.151,.76,(h,place,felt)=>{
+    h(0,maple,1.16,.83,.62,.48);
+    felt(.003,.71);
+    place(.031,.88,1.14);
   });
-  await render("castle",.332,.64,(_,place)=>{
-    place(0,.91,.98);
-    place(.128,1.11,.8);
+  await render("castle",.223,.68,(_,place)=>{
+    place(0,.92,1);
+    place(.109,1.11,.82);
   });
   await render("bad",.207,.43,h=>{h(.041,walnut,.71,.83);h(.093,walnut,.58,.77);});
   await render("hint",.189,.36,h=>{h(0,walnut,1.71,.65);h(.014,metal,.92,.34,.63,.1);});
