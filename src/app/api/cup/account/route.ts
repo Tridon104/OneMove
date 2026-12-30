@@ -25,7 +25,7 @@ export async function GET(req:NextRequest){
     })).rows.length;
     const demo=!!user&&isTestAddress(String(user.email));
     const plan=demo?"active":user?await planState((await cupStore()).db,String(user.player)):await offer();
-    return answer({pending,plan,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:!demo&&ready()&&!!privateKey("CRON_SECRET"),
+    return answer({pending,plan,enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}
@@ -94,7 +94,7 @@ export async function POST(req:NextRequest){
     }
     if(!user||body.id!==user.player)return fail(401);
     const player=String(user.player);
-    if(isTestAddress(String(user.email)) && !["sync","delete","logout"].includes(action))return fail(403);
+    if(isTestAddress(String(user.email)) && !["sync","delete","logout","reminder"].includes(action))return fail(403);
     if(action==="confirmPurchase"){
       if(body.meta!==true||req.headers.get("origin")!==process.env.APP_ORIGIN||process.env.NEXT_PUBLIC_META_CONVERSIONS!=="true")return fail(403);
       if(!await limit(db,"confirm:"+player,3,300))return fail(429);
@@ -121,8 +121,11 @@ export async function POST(req:NextRequest){
       const hour=body.hour;
       if(hour!==null&&(!ready()||!privateKey("CRON_SECRET")||![8,20].includes(hour)||typeof body.zone!=="string"||body.zone.length>60))return fail();
       if(hour!==null)new Intl.DateTimeFormat("en",{timeZone:body.zone});
+      // Reviewers can test the actual settings. Without opt-in and unsubscribe
+      // tokens the non-deliverable demo identity is never eligible for mail.
+      const deliver=hour!==null && !isTestAddress(String(user.email));
       await db.execute({sql:"UPDATE account SET reminder=?,zone=?,language=?,unsub=?,opted=? WHERE player=?",
-        args:[hour,hour===null?null:body.zone,body.language==="it"?"it":"en",hour===null?null:secret(),hour===null?null:now,player]});
+        args:[hour,hour===null?null:body.zone,body.language==="it"?"it":"en",deliver?secret():null,deliver?now:null,player]});
       return answer({ok:true});
     }
     if(action==="delete"||action==="logout"){

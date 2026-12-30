@@ -5,6 +5,7 @@ import {NextRequest} from "next/server";
 import {testCredentials,testCode} from "../src/server/play-test";
 import {GET,POST} from "../src/app/api/cup/account/route";
 import {defaultProgress} from "../src/lib/progress";
+import {cupStore} from "../src/server/cup-store";
 import {portable} from "../src/lib/sync";
 
 test("Play sandbox credentials work only for an isolated non-deliverable address",async t=>{
@@ -17,6 +18,8 @@ test("Play sandbox credentials work only for an isolated non-deliverable address
   const post=(body:object,cookie="")=>POST(new NextRequest(url,{method:"POST",headers:{cookie,origin,"Content-Type":"application/json"},body:JSON.stringify(body)}));
   const read=(cookie:string)=>GET(new NextRequest(url,{headers:{cookie}})).then(r=>r.json());
   assert.equal(testCredentials(),undefined);
+  process.env.CRON_SECRET=randomBytes(32).toString("hex");
+  delete process.env.CRON_SECRET_FILE;
   process.env.PLAY_TEST_KEY=randomBytes(32).toString("hex");
   const {email,code}=testCredentials()!;
   assert.equal(testCode("info@chessfive.com"),undefined);
@@ -34,8 +37,15 @@ test("Play sandbox credentials work only for an isolated non-deliverable address
   };
   const cookie=await enter();
   const {id,revision,plan,reminders}=await read(cookie);
-  assert.equal(plan,"active");assert.equal(reminders,false);
-  for(const action of ["checkout","portal","reminder","confirmPurchase"])
+  assert.equal(plan,"active");assert.equal(reminders,true);
+  assert.equal((await post({action:"reminder",id,hour:8,zone:"Europe/Rome"},cookie)).status,200);
+  assert.equal((await read(cookie)).reminder,8);
+  const row=(await (await cupStore()).db.execute({sql:"SELECT opted,unsub FROM account WHERE player=?",args:[id]})).rows[0];
+  assert.equal(row.opted,null);
+  assert.equal(row.unsub,null);
+  assert.equal((await post({action:"reminder",id,hour:null},cookie)).status,200);
+  assert.equal((await read(cookie)).reminder,null);
+  for(const action of ["checkout","portal","confirmPurchase"])
     assert.equal((await post({action,id},cookie)).status,403);
   const progress=portable({...defaultProgress(),xp:123});
   assert.equal((await post({action:"sync",id,revision,progress},cookie)).status,200);
