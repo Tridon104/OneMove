@@ -29,6 +29,8 @@ public final class Launcher extends ComponentActivity {
     private String mode;
     private WebView web;
     private GameAds ads;
+    private boolean gameVisible;
+    private String deferredBanner="";
     private GameAudio sounds;
     private String start;
     private ValueCallback<Uri[]> choose;
@@ -91,7 +93,10 @@ public final class Launcher extends ComponentActivity {
         FrameLayout slot=new FrameLayout(this);
         slot.setVisibility(View.INVISIBLE);
         stage.addView(slot,new FrameLayout.LayoutParams(-1,-2));
-        LaunchScreen splash=new LaunchScreen(this,()->web.loadUrl(start));
+        LaunchScreen splash=new LaunchScreen(this,()->web.loadUrl(start),()->{
+            gameVisible=true;
+            if(ads!=null && !deferredBanner.isEmpty())ads.banner(deferredBanner);
+        });
         stage.addView(splash,-1,-1);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
@@ -176,6 +181,7 @@ public final class Launcher extends ComponentActivity {
                 return true;
             }
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon) {
+                deferredBanner="";
                 if(ads!=null)ads.reset();
                 if(!trusted(Uri.parse(url))) w.stopLoading();
             }
@@ -186,6 +192,7 @@ public final class Launcher extends ComponentActivity {
                 if(request.isForMainFrame())failed();
             }
             private void failed() {
+                deferredBanner="";
                 if(ads!=null)ads.reset();
                 splash.error();
             }
@@ -202,7 +209,10 @@ public final class Launcher extends ComponentActivity {
                     else if(data.startsWith("sfx:") && data.length()<16)sounds.play(data.substring(4));
                     else if(data.equals("tap"))web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                     else if(ads==null)return;
-                    else if(data.startsWith("banner:"))ads.banner(data.substring(7));
+                    else if(data.startsWith("banner:")){
+                        if(gameVisible)ads.banner(data.substring(7));
+                        else deferredBanner=data.substring(7);
+                    }
                     else if(data.startsWith("position:") && data.length()<100)ads.position(data.substring(9));
                     else if(data.startsWith("reward:"))ads.reward(data.substring(7),reply);
                     else if(data.startsWith("cancel:"))ads.cancel(data.substring(7));
