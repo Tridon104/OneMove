@@ -1,11 +1,11 @@
 # ChessFive Android
 
-La versione 1.7.0 ha codice 11 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+La versione 1.8.0 ha codice 12 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
 
 ## Dove intervenire
 
 - `android/app/src/main` contiene il launcher Android, la gestione audio e AdMob, le risorse e il manifest.
-- `android/art/crown-lake.svg` è il disegno di avvio. Per aggiornarlo esegui `node android/art/render.mjs` dalla radice e includi nel commit entrambi i WebP generati in `drawable-nodpi`. La barra e le scintille sono disegnate da `LaunchScreen.java`.
+- La scena di avvio è in `android/art/flight.svg` e `android/art/sky.svg`. Dopo una modifica, esegui `node android/art/render.mjs` dalla radice e includi i tre WebP generati in `drawable-nodpi`. In `SkyFlight.java` trovi le coordinate, il movimento e le cinque stelle. `LaunchScreen.java` gestisce avanzamento, accessibilità e riprova. Il simbolo alato appare all’avvio di sistema da Android 12.
 - `android/ui/samples.mjs` genera gli effetti WAV durante la build. `GameAudio.java` precarica e alterna tre varianti per tocco, navigazione e mossa.
 - `android/ui/paint.tsx` e `android/ui/bonus.tsx` contengono il selettore colori e le illustrazioni dei bonus. Le regole dei premi rimangono in `src/lib/video-rewards.ts`.
 - `android/ui` contiene l’interfaccia Android, gli stili, la scelta della fascia di età e il generatore degli asset. La build include il gioco nel pacchetto.

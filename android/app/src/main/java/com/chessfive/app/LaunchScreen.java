@@ -1,197 +1,189 @@
 package com.chessfive.app;
 
 import android.content.Context;
-import android.graphics.*;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.view.Gravity;
-import android.view.View;
+import android.view.animation.AccelerateInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.webkit.WebView;
+import java.util.Locale;
 
-// The artwork, feedback and recovery path must all work before JS has booted.
-final class LaunchScreen extends FrameLayout {
+// Native artwork, progress and recovery, independent of WebView and the network.
+final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
+    private static final int EXIT_MS=220;
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final Path glint=new Path();
-    private final android.content.res.Resources copy;
-    private final TextView message;
-    private final Button retry;
+    private final Rect source=new Rect();
+    private final RectF dest=new RectF();
+    private final SkyFlight flight=new SkyFlight(this);
+    private final LinearLayout recovery;
     private final Runnable timeout=this::error;
     private final Runnable revealed;
-    private BitmapShader scene;
-    private Bitmap raft;
-    private final RectF floatingBounds=new RectF();
-    private final Shader gold=new LinearGradient(0,604,0,618,0xffffed97,0xffffac29,Shader.TileMode.CLAMP);
-    private float scale, top, amount, target;
-    private long last, started;
-    private boolean motion, finished, failed, waitingForFrame;
+    private Bitmap sky,cast;
+    private Canvas frame;
+    private float scale,amount,target;
+    private long last,started,exiting,attempt;
+    private boolean motion,finished,failed,waitingForFrame;
     private final boolean systemMotion=android.os.Build.VERSION.SDK_INT<26 ||
         android.animation.ValueAnimator.areAnimatorsEnabled();
 
-    LaunchScreen(Context context, Runnable restart, Runnable revealed) {
+    LaunchScreen(Context context,Runnable restart,Runnable revealed) {
         super(context);
-        android.content.res.Configuration config=new android.content.res.Configuration(getResources().getConfiguration());
+        Configuration config=new Configuration(getResources().getConfiguration());
         config.setLocale("it".equals(context.getSharedPreferences("ui",0).getString("language","en"))?
-            java.util.Locale.ITALIAN:java.util.Locale.ENGLISH);
-        copy=context.createConfigurationContext(config).getResources();
+            Locale.ITALIAN:Locale.ENGLISH);
+        Context local=context.createConfigurationContext(config);
         this.revealed=revealed;
+        motion=context.getSharedPreferences("ui",0).getBoolean("motion",true);
         setWillNotDraw(false);
         setClickable(true);
-        raft=BitmapFactory.decodeResource(getResources(),R.drawable.pico_raft);
-        scene=new BitmapShader(BitmapFactory.decodeResource(getResources(),R.drawable.crown_lake),
-            Shader.TileMode.MIRROR,Shader.TileMode.CLAMP);
-        glint.moveTo(0,-10);
-        glint.quadTo(1,-1,7,0);glint.quadTo(1,1,0,10);
-        glint.quadTo(-1,1,-7,0);glint.quadTo(-1,-1,0,-10);
-        message=new TextView(context);
-        message.setTextColor(0xffe6f4ff);
-        message.setLetterSpacing(.035f);
+        setContentDescription(local.getText(R.string.launching));
+        sky=BitmapFactory.decodeResource(getResources(),R.drawable.flight_sky);
+        cast=BitmapFactory.decodeResource(getResources(),R.drawable.flight_cast);
+        sky.prepareToDraw();
+        cast.prepareToDraw();
+
+        recovery=new LinearLayout(context);
+        recovery.setOrientation(LinearLayout.VERTICAL);
+        recovery.setGravity(Gravity.CENTER);
+        recovery.setPadding(dp(18),dp(20),dp(18),dp(16));
+        recovery.setBackground(rounded(0xffffffff,24));
+        TextView message=new TextView(context);
+        message.setText(local.getText(R.string.launch_error));
+        message.setTextColor(0xff133550);
+        message.setTextSize(17);
         message.setGravity(Gravity.CENTER);
-        message.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        addView(message,new LayoutParams(-1,-2,Gravity.TOP));
-        retry=new Button(context);
-        retry.setText(copy.getText(R.string.retry));
+        recovery.addView(message);
+        Button retry=new Button(context);
+        retry.setText(local.getText(R.string.retry));
         retry.setTextColor(0xff133550);
         retry.setAllCaps(false);
-        GradientDrawable pill=new GradientDrawable();
-        pill.setColor(0xffffd551);
-        pill.setCornerRadius(dp(28));
-        retry.setBackground(pill);
+        retry.setBackground(rounded(0xffffd551,24));
         retry.setOnClickListener(v->{begin();restart.run();});
-        addView(retry,new LayoutParams(dp(176),dp(48),Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        motion=context.getSharedPreferences("ui",0).getBoolean("motion",true);
+        LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(dp(176),dp(48));
+        action.topMargin=dp(14);
+        recovery.addView(retry,action);
+        LayoutParams card=new LayoutParams(-2,-2,Gravity.CENTER);
+        card.setMargins(dp(12),0,dp(12),0);
+        addView(recovery,card);
     }
+
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private GradientDrawable rounded(int colour,int radius){
+        GradientDrawable bg=new GradientDrawable();
+        bg.setColor(colour);
+        bg.setCornerRadius(dp(radius));
+        return bg;
+    }
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
         super.onSizeChanged(w,h,oldW,oldH);
-        scale=Math.min(w/375f,h/740f);
-        top=(h-760*scale)/2;
-        if(scene!=null){
-            Matrix map=new Matrix();
-            map.setScale(scale/2,scale/2);
-            map.postTranslate(w*.5f-320*scale,top);
-            scene.setLocalMatrix(map);
-        }
-        message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
-            Math.max(dp(13),Math.min(dp(18),scale*15)));
-        placeMessage(h);
-
+        if(w>0 && h>0)scale=flight.resize(w,h);
     }
-    private void placeMessage(int h){
-        float buttonTop=Math.min(h-dp(56),top+676*scale);
-        retry.setTranslationY(buttonTop);
-        message.setTranslationY(failed?Math.min(buttonTop-dp(35),top+612*scale):top+637*scale);
+    @Override public void sprite(SkyFlight.Art art,float x,float y,float w,float h,float angle,
+                                 float anchorX,float anchorY,float opacity){
+        if(opacity<=0)return;
+        Bitmap image;
+        if(art==SkyFlight.Art.SKY){
+            image=sky;
+            source.set(0,0,sky.getWidth(),sky.getHeight());
+        }else{
+            image=cast;
+            source.set(art.left*2,art.top*2,(art.left+art.w)*2,(art.top+art.h)*2);
+        }
+        dest.set(x-anchorX*w,y-anchorY*h,x+(1-anchorX)*w,y+(1-anchorY)*h);
+        ink.setAlpha(Math.min(255,Math.round(255*opacity)));
+        if(angle!=0){frame.save();frame.rotate(angle,x,y);}
+        frame.drawBitmap(image,source,dest,ink);
+        if(angle!=0)frame.restore();
     }
     @Override protected void onDraw(Canvas c){
-        if(scene==null)return;
-        ink.setShader(scene);
-        ink.setAlpha(255);
-        c.drawRect(0,0,getWidth(),getHeight(),ink);
-        ink.setShader(null);
-        c.save();
-        c.translate(getWidth()*.5f,top);
-        c.scale(scale,scale);
+        if(cast==null || scale<=0)return;
         long now=SystemClock.uptimeMillis();
-        boolean animate=motion && !failed && systemMotion;
-        float phase=animate ? (now-started)%3200 * (float)(Math.PI*2/3200) : 0;
-        float bob=-4*(float)Math.sin(phase);
-        floatingBounds.set(-164,228+bob,164,548+bob);
-        c.drawBitmap(raft,null,floatingBounds,ink);
-        sparkle(c,-86,276,phase);
-        sparkle(c,107,239,phase+2);
-        sparkle(c,-135,525,phase+4);
-        sparkle(c,57,211,phase+1);
-        sparkle(c,120,419,phase+3);
-        float elapsed=Math.max(0,now-last);
+        boolean moving=motion && systemMotion && !failed;
+        float exit=finished?Math.min(1,(now-exiting)/(float)EXIT_MS):0;
+        // Never get ahead of WebView. Fill any remaining stars during the
+        // existing fade; fast launches never wait for the full animation.
+        float step=finished?(now-last)*.010f:Math.min(40,now-last)*.0024f;
+        amount=moving?Math.min(target,amount+step):target;
         last=now;
-        amount=animate?Math.min(target,amount+elapsed*(finished?1.1f:.34f)):target;
-        if(!failed)drawProgress(c,phase);
+        c.save();
+        c.translate(getWidth()*.5f,0);
+        c.scale(scale,scale);
+        frame=c;
+        flight.frame((now-started)*.001f,amount,exit,moving);
+        frame=null;
         c.restore();
-        if(animate && (!finished || amount<target)){
-            if(amount<target)postInvalidateOnAnimation();
-            else postInvalidateDelayed(32);
-        }
+        if(failed)c.drawColor(0x95133564);
+        if(moving && exit<1)postInvalidateOnAnimation();
     }
-    private void drawProgress(Canvas c,float phase){
-        ink.setColor(0x608dbde9);
-        c.drawRoundRect(-125,600,125,622,11,11,ink);
-        ink.setColor(0xff101f42);
-        c.drawRoundRect(-124,601,124,621,10,10,ink);
-        float end=-106+226*amount/100;
-        if(amount>0){
-            ink.setShader(gold);
-            c.drawRoundRect(-120,604,end,618,7,7,ink);
-            ink.setShader(null);
-            ink.setColor(0x95ffffff);
-            c.drawRoundRect(-116,605,end-4,608,2,2,ink);
-        }
-        // Five sections echo the five puzzles in each daily challenge.
-        for(int i=1;i<5;i++){
-            float x=-120+48*i;
-            ink.setColor(x<end?0x704e2706:0x5076a9da);
-            c.drawRoundRect(x-1,605,x+1,617,1,1,ink);
-        }
-        if(amount>0)sparkle(c,end-7,611,phase);
-    }
-    private void sparkle(Canvas c,float x,float y,float phase){
-        float pulse=.72f+.45f*(float)Math.sin(phase);
-        c.save();c.translate(x,y);c.scale(pulse,pulse);
-        ink.setColor(0xfffffff1);
-        c.drawPath(glint,ink);c.restore();
-    }
+
     void motion(boolean enabled){
         motion=enabled;
         getContext().getSharedPreferences("ui",0).edit().putBoolean("motion",enabled).apply();
         invalidate();
     }
     void begin(){
+        attempt++;
         finished=false;failed=false;waitingForFrame=false;
         amount=target=0;
         last=started=SystemClock.uptimeMillis();
-        placeMessage(getHeight());
-        message.setText(copy.getText(R.string.launching));
-        retry.setVisibility(GONE);
+        recovery.setVisibility(GONE);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         invalidate();
         removeCallbacks(timeout);
         postDelayed(timeout,15000);
     }
     void progress(int value){
-        if(!finished && !failed){target=Math.max(target,value);invalidate();}
+        if(finished || failed)return;
+        // Snap the target to a complete star if progress stalls mid-load.
+        // Only a committed first frame can unlock the last one.
+        target=Math.max(target,Math.min(4,value/20)*.2f);
+        invalidate();
     }
-    void whenDrawn(android.webkit.WebView web){
-        if(finished || waitingForFrame)return;
+    void whenDrawn(WebView web){
+        if(finished || failed || waitingForFrame)return;
         waitingForFrame=true;
-        web.postVisualStateCallback(0,new android.webkit.WebView.VisualStateCallback(){
+        web.postVisualStateCallback(attempt,new WebView.VisualStateCallback(){
             @Override public void onComplete(long id){
-                if(isAttachedToWindow() && waitingForFrame)ready();
+                if(id==attempt && isAttachedToWindow() && waitingForFrame && !failed)ready();
             }
         });
     }
     private void ready(){
         if(finished)return;
-        finished=true;failed=false;
+        finished=true;
         removeCallbacks(timeout);
-        retry.setVisibility(GONE);
-        target=100;
+        exiting=SystemClock.uptimeMillis();
+        target=1;
         invalidate();
-        if(motion && systemMotion)animate().alpha(0).setDuration(180).withEndAction(this::dismiss).start();
+        if(motion && systemMotion)animate().alpha(0).setDuration(EXIT_MS)
+            .setInterpolator(new AccelerateInterpolator()).withEndAction(this::dismiss).start();
         else dismiss();
     }
     private void dismiss(){
         setVisibility(GONE);
-        scene=null;
-        raft=null;
+        sky=null;
+        cast=null;
         revealed.run();
     }
     void error(){
         if(finished)return;
         failed=true;
+        waitingForFrame=false;
         removeCallbacks(timeout);
-        placeMessage(getHeight());
-        message.setText(copy.getText(R.string.launch_error));
-        retry.setVisibility(VISIBLE);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        recovery.setVisibility(VISIBLE);
         invalidate();
     }
     @Override protected void onDetachedFromWindow(){

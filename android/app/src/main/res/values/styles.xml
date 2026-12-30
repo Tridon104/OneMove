@@ -1,6 +1,6 @@
 <resources>
     <style name="GameBase" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#13234F</item>
+        <item name="android:windowBackground">#1676DC</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#00000000</item>
         <item name="android:colorAccent">#007961</item>

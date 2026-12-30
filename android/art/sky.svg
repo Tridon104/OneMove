@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="800" viewBox="-360 0 720 800">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#1676dc"/><stop offset=".23" stop-color="#2ab9fa"/>
+      <stop offset=".45" stop-color="#71edff"/><stop offset=".63" stop-color="#fff5c3"/>
+      <stop offset=".79" stop-color="#80dbfa"/><stop offset="1" stop-color="#2294e5"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#fffaac"/><stop offset=".4" stop-color="#ffffde" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#fff7ae" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#d7faff"/><stop offset="1" stop-color="#69c7fe"/></linearGradient>
+    <linearGradient id="hills" x2="0" y2="1"><stop stop-color="#87eae1"/><stop offset="1" stop-color="#8ec6f4"/></linearGradient>
+  </defs>
+  <rect x="-360" width="720" height="800" fill="url(#sky)"/>
+  <g transform="translate(-25 402)" opacity=".13" fill="#ffffea">
+    <path d="M0 0-344-241-348-348ZM0 0-214-420-113-410ZM0 0 115-415 214-410ZM0 0 400-336 400-238ZM0 0 405-122 410-62ZM0 0 374 42 411 119ZM0 0-361-60-364-127ZM0 0-389 98-398 26Z"/>
+  </g>
+  <circle cx="-24" cy="425" r="290" fill="url(#sun)"/>
+  <path fill="#fffef2" d="M-360 362Q-328 312-275 330C-225 253-176 335-176 357Q-141 344-127 377Q-102 361-92 405H72Q90 359 135 373Q159 287 220 310Q279 202 363 292V526H-360Z"/>
+  <path fill="url(#haze)" d="M-363 377Q-341 322-272 350Q-229 273-185 372Q-144 355-132 392Q-103 374-88 420H72Q102 376 146 389Q161 313 222 334Q290 224 365 314V542H-363Z"/>
+  <path fill="url(#hills)" d="M-360 382Q-248 343-192 469Q-139 366-87 464Q-52 484 46 469Q117 430 140 469Q246 321 299 442L360 367V684H-360Z"/>
+  <path fill="#fffbe7" d="M-360 418Q-291 378-241 485Q-217 468-185 501Q-168 467-150 502Q-105 465-58 521H56Q105 466 153 494Q200 422 253 451Q273 399 360 382V770H-360Z"/>
+  <path fill="url(#haze)" d="M-360 454Q-291 389-247 493Q-212 482-185 517Q-166 495-146 528Q-105 482-58 541H76Q105 492 164 512Q200 442 255 461Q298 418 360 412V769H-360Z"/>
+  <path fill="#79caff" opacity=".58" d="M-360 520Q-240 511-186 582Q-122 531-76 575H100Q165 491 251 555Q300 481 360 492V768H-360Z"/>
+  <path fill="url(#haze)" d="M-360 536Q-289 473-245 584Q-210 563-179 602Q-120 584-76 633H81Q105 562 164 587Q201 518 251 555Q282 482 360 530V802H-360Z"/>
+</svg>

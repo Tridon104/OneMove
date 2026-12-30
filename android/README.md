@@ -47,6 +47,8 @@ Run the web checks from the repository root against a local production build wit
 
 ```sh
 node android/ui/build.mjs
+javac -d android/build android/app/src/main/java/com/chessfive/app/SkyFlight.java android/art/SkyFlightTest.java
+java -ea -cp android/build com.chessfive.app.SkyFlightTest
 node android/ui/smoke.mjs
 node android/ui/age-smoke.mjs
 node android/ui/studio-smoke.mjs

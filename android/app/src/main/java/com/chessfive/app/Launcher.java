@@ -79,7 +79,7 @@ public final class Launcher extends ComponentActivity {
         start=launchUrl();
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff13234f);
+        root.setBackgroundColor(0xffc3f1ff);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             androidx.core.graphics.Insets edges=insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 |WindowInsetsCompat.Type.displayCutout()|WindowInsetsCompat.Type.ime());
@@ -92,15 +92,22 @@ public final class Launcher extends ComponentActivity {
         slot.setVisibility(View.INVISIBLE);
         stage.addView(slot,new FrameLayout.LayoutParams(-1,-2));
         LaunchScreen splash=new LaunchScreen(this,()->web.loadUrl(start),()->{
-            root.setBackgroundColor(0xffc3f1ff);
+            stage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             androidx.core.view.WindowCompat.getInsetsController(getWindow(),root)
                 .setAppearanceLightStatusBars(true);
             gameVisible=true;
             if(ads!=null && !deferredBanner.isEmpty())ads.banner(deferredBanner);
         });
-        stage.addView(splash,-1,-1);
+        // The illustration extends under transparent system bars. Keep the
+        // game itself inside the safe insets and out of TalkBack until ready.
+        stage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root);
+        FrameLayout screen=new FrameLayout(this);
+        screen.addView(root,-1,-1);
+        screen.addView(splash,-1,-1);
+        setContentView(screen);
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(),screen)
+            .setAppearanceLightStatusBars(false);
         splash.begin();
         // Submit the native frame before Chromium starts on the UI thread.
         root.postOnAnimation(()->root.post(()->{
