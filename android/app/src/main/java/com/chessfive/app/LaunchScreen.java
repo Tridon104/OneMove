@@ -19,25 +19,31 @@ final class LaunchScreen extends FrameLayout {
     private final Runnable timeout=this::error;
     private final Runnable revealed;
     private BitmapShader scene;
+    private Bitmap raft;
+    private final RectF floatingBounds=new RectF();
+    private final Shader gold=new LinearGradient(0,604,0,618,0xffffed97,0xffffac29,Shader.TileMode.CLAMP);
     private float scale, top, amount, target;
-    private long last;
+    private long last, started;
     private boolean motion, finished, failed;
+    private final boolean systemMotion=android.os.Build.VERSION.SDK_INT<26 ||
+        android.animation.ValueAnimator.areAnimatorsEnabled();
 
     LaunchScreen(Context context, Runnable restart, Runnable revealed) {
         super(context);
         this.revealed=revealed;
         setWillNotDraw(false);
         setClickable(true);
-        setBackgroundColor(0xff174b78);
+        raft=BitmapFactory.decodeResource(getResources(),R.drawable.pico_raft);
         scene=new BitmapShader(BitmapFactory.decodeResource(getResources(),R.drawable.crown_lake),
-            Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+            Shader.TileMode.MIRROR,Shader.TileMode.CLAMP);
         glint.moveTo(0,-10);
         glint.quadTo(1,-1,7,0);glint.quadTo(1,1,0,10);
         glint.quadTo(-1,1,-7,0);glint.quadTo(-1,-1,0,-10);
         message=new TextView(context);
-        message.setTextColor(Color.WHITE);
+        message.setTextColor(0xffe6f4ff);
+        message.setLetterSpacing(.035f);
         message.setGravity(Gravity.CENTER);
-        message.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        message.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         message.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(message,new LayoutParams(-1,-2,Gravity.TOP));
         retry=new Button(context);
@@ -64,12 +70,14 @@ final class LaunchScreen extends FrameLayout {
             scene.setLocalMatrix(map);
         }
         message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
-            Math.max(dp(13),Math.min(dp(20),scale*17)));
+            Math.max(dp(13),Math.min(dp(18),scale*15)));
         placeMessage(h);
-        retry.setTranslationY(Math.min(h-dp(56),top+687*scale));
+
     }
     private void placeMessage(int h){
-        message.setTranslationY(failed?Math.min(h-dp(95),top+606*scale):Math.min(h-dp(36),top+650*scale));
+        float buttonTop=Math.min(h-dp(56),top+676*scale);
+        retry.setTranslationY(buttonTop);
+        message.setTranslationY(failed?Math.min(buttonTop-dp(35),top+612*scale):top+637*scale);
     }
     @Override protected void onDraw(Canvas c){
         if(scene==null)return;
@@ -81,27 +89,43 @@ final class LaunchScreen extends FrameLayout {
         c.translate(getWidth()*.5f,top);
         c.scale(scale,scale);
         long now=SystemClock.uptimeMillis();
-        float phase=motion&&!failed?(now%2400)*.002618f:0;
-        sparkle(c,-86,262,phase);
-        sparkle(c,135,308,phase+2);
-        sparkle(c,-129,528,phase+4);
-        sparkle(c,58,217,phase+1);
-        sparkle(c,66,566,phase+3);
-        float step=Math.min(1,(now-last)/125f);
+        boolean animate=motion && !failed && systemMotion;
+        float phase=animate ? (now-started)%3200 * (float)(Math.PI*2/3200) : 0;
+        float bob=-4*(float)Math.sin(phase);
+        floatingBounds.set(-164,228+bob,164,548+bob);
+        c.drawBitmap(raft,null,floatingBounds,ink);
+        sparkle(c,-86,276,phase);
+        sparkle(c,107,239,phase+2);
+        sparkle(c,-135,525,phase+4);
+        sparkle(c,57,211,phase+1);
+        sparkle(c,120,419,phase+3);
+        float elapsed=Math.max(0,now-last);
         last=now;
-        amount=motion?Math.min(target,amount+step*62):target;
-        if(!failed){
-            ink.setColor(0xff133f68);c.drawRoundRect(-135,609,135,636,15,15,ink);
-            ink.setColor(0xfff0ffff);c.drawRoundRect(-135,606,135,632,14,14,ink);
-            ink.setColor(0xff0f506c);c.drawRoundRect(-131,610,131,628,10,10,ink);
-            float end=-113+244*amount/100;
-            ink.setColor(0xfff09522);c.drawRoundRect(-131,610,end,628,10,10,ink);
-            ink.setColor(0xffffcc39);c.drawRoundRect(-131,610,end,624,9,9,ink);
-            ink.setColor(0xffffeb8f);c.drawRoundRect(-125,612,end-6,616,2,2,ink);
-            sparkle(c,end-8,617,phase);
-        }
+        amount=animate?Math.min(target,amount+elapsed*(finished?1.1f:.34f)):target;
+        if(!failed)drawProgress(c,phase);
         c.restore();
-        if(motion&&!failed&&(!finished||amount<target))postInvalidateOnAnimation();
+        if(animate && (!finished || amount<target))postInvalidateOnAnimation();
+    }
+    private void drawProgress(Canvas c,float phase){
+        ink.setColor(0x608dbde9);
+        c.drawRoundRect(-125,600,125,622,11,11,ink);
+        ink.setColor(0xff101f42);
+        c.drawRoundRect(-124,601,124,621,10,10,ink);
+        float end=-106+226*amount/100;
+        if(amount>0){
+            ink.setShader(gold);
+            c.drawRoundRect(-120,604,end,618,7,7,ink);
+            ink.setShader(null);
+            ink.setColor(0x95ffffff);
+            c.drawRoundRect(-116,605,end-4,608,2,2,ink);
+        }
+        // Five sections echo the five puzzles in each daily challenge.
+        for(int i=1;i<5;i++){
+            float x=-120+48*i;
+            ink.setColor(x<end?0x704e2706:0x5076a9da);
+            c.drawRoundRect(x-1,605,x+1,617,1,1,ink);
+        }
+        if(amount>0)sparkle(c,end-7,611,phase);
     }
     private void sparkle(Canvas c,float x,float y,float phase){
         float pulse=.72f+.45f*(float)Math.sin(phase);
@@ -117,7 +141,7 @@ final class LaunchScreen extends FrameLayout {
     void begin(){
         finished=false;failed=false;
         amount=target=0;
-        last=SystemClock.uptimeMillis();
+        last=started=SystemClock.uptimeMillis();
         placeMessage(getHeight());
         message.setText(R.string.launching);
         retry.setVisibility(GONE);
@@ -135,12 +159,13 @@ final class LaunchScreen extends FrameLayout {
         retry.setVisibility(GONE);
         target=100;
         invalidate();
-        if(motion)animate().alpha(0).setDuration(180).withEndAction(this::dismiss).start();
+        if(motion && systemMotion)animate().alpha(0).setDuration(180).withEndAction(this::dismiss).start();
         else dismiss();
     }
     private void dismiss(){
         setVisibility(GONE);
         scene=null;
+        raft=null;
         revealed.run();
     }
     void error(){

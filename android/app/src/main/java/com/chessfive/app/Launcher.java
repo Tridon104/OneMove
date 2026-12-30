@@ -77,7 +77,7 @@ public final class Launcher extends ComponentActivity {
         start=launchUrl();
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xffc3f1ff);
+        root.setBackgroundColor(0xff13234f);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             androidx.core.graphics.Insets edges=insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 |WindowInsetsCompat.Type.displayCutout()|WindowInsetsCompat.Type.ime());
@@ -94,6 +94,9 @@ public final class Launcher extends ComponentActivity {
         slot.setVisibility(View.INVISIBLE);
         stage.addView(slot,new FrameLayout.LayoutParams(-1,-2));
         LaunchScreen splash=new LaunchScreen(this,()->web.loadUrl(start),()->{
+            root.setBackgroundColor(0xffc3f1ff);
+            androidx.core.view.WindowCompat.getInsetsController(getWindow(),root)
+                .setAppearanceLightStatusBars(true);
             gameVisible=true;
             if(ads!=null && !deferredBanner.isEmpty())ads.banner(deferredBanner);
         });
