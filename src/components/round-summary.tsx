@@ -6,7 +6,7 @@ import { Icon } from "./art/icon";
 import { Confetti } from "./art/medal";
 import { Pico } from "./art/pico";
 
-export function RoundSummary({run,language}:{run:Run;language:Language}){
+export function RoundSummary({run,language,children}:{run:Run;language:Language;children?:React.ReactNode}){
   const t=labels(language);
   const solved=countWins(run);
   const first=run.marks.filter(mark=>mark==="first").length;
@@ -32,5 +32,6 @@ export function RoundSummary({run,language}:{run:Run;language:Language}){
       </div>
       {!!run.ms&&<div><dt><Timer size={16}/>{t("Tempo","Time")}</dt><dd>{clock(run.ms)}</dd></div>}
     </dl>
+    {children}
   </div>;
 }

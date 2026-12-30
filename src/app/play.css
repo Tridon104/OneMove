@@ -3,7 +3,6 @@
 .game-progress > div:first-child { display: flex; justify-content: space-between; font-weight: 900; align-items: baseline; margin-bottom: 8px; }
 .game-progress b { font: 600 21px/1.04 var(--display); }
 .game-progress span { color: var(--secondary-ink); }
-.lives { display: flex; gap: 4px; }
 .your-side { font-weight:940; display:inline-flex; align-items:center; gap:6px; border-radius:30px; }
 .your-side.w { color: #34445a; background: #fff5d8; box-shadow: inset 0 0 0 1.5px #f4d686; }
 .your-side.b { background: #223858; color: white; }
@@ -22,7 +21,6 @@
 .play-session .coach-bird [data-pico] * { animation-iteration-count:1; }
 .rush-arena .coach-bird [data-pico] * { animation:none; }
 .game-bar .icon-btn,.solution-line .icon-btn { min-width:44px; min-height:44px; }
-.life-count { display:none; align-items:center; gap:3px; margin-left:6px; font-size:14px; font-weight:900; color:#b63853; }
 
 /* The board and its coordinates occupy the same grid cell throughout a run.
    Only the feedback slot switches between Pico and the replay toolbar. */
@@ -125,8 +123,6 @@
   .play-grid .game-progress > div:first-child { font-size:13px; margin-bottom:5px; }
   .play-grid .game-progress b { font-size:clamp(15px,4.4vw,19px); }
   .play-grid .game-progress .track { height:9px; }
-  .play-grid .lives { gap:1px; }
-  .play-grid .lives svg { width:16px; }
   .turn-strip { gap:6px; }
   .turn-strip .your-side { padding-right:10px; font-size:14px; gap:4px; }
   .difficulty { padding:5px 8px; font-size:13px; }
@@ -139,8 +135,6 @@
   .move-actions .action { min-height:48px; padding:8px 10px; font-size:16px; gap:6px; }
 }
 @media (max-width:365px), (max-height:650px) {
-  .play-grid .lives > svg { display:none; }
-  .play-grid .life-count { display:flex; }
   .play-grid .game-progress { margin-inline:3px; }
   .response { padding:7px 9px; gap:3px 7px; }
   .response .coach-bird { width:40px; }
@@ -181,4 +175,20 @@
   .solution-line {padding:5px; gap:4px}
   .solution-line .line-note {font-size:14px; line-height:1.22}
   .play-grid .solution-line small {font-size:12px; margin-bottom:2px}
+}
+
+.rush-arena .game-bar {gap:clamp(4px,1.5vw,10px)}
+.rush-arena .game-progress {margin-inline:2px; min-width:0}
+.rush-arena .game-progress > div:first-child {white-space:nowrap;gap:3px}
+.rush-arena .game-progress .track {background:#9e601f22}
+.rush-arena .game-progress .track span {background:#ff9936}
+.lives {display:flex;align-items:center;gap:1px;padding:5px 6px;border-radius:22px;background:#fffaf0;box-shadow:0 2px #c88d402e,inset 0 1px white}
+.lives svg {width:clamp(19px,6.45vw,27px);height:auto}
+.lives g {transform-origin:center;transition:opacity .15s,transform .22s cubic-bezier(.2,.8,.25,1.35)}
+.lives [data-full=false] g {opacity:0;transform:scale(.35)}
+@media(max-width:341px),(orientation:landscape) and (max-width:730px){
+  .rush-arena .game-bar {gap:3px}
+  .rush-arena .game-progress > div:first-child {font-size:11px}
+  .lives {padding:5px 3px}
+  .lives svg {width:18px}
 }

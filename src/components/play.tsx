@@ -8,7 +8,8 @@ import { AnimatedNumber } from "./animated-number";
 
 import { useMemo, useState } from "react";
 import type { Square } from "chess.js";
-import { ArrowRight, ChartNoAxesColumnIncreasing, CircleCheck, Flame, ChevronLeft, SkipForward, Trophy, ChevronRight, CircleHelp, Heart, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
+import {RushLives} from "./art/round";
+import { ArrowRight, ChartNoAxesColumnIncreasing, CircleCheck, Flame, ChevronLeft, SkipForward, Trophy, ChevronRight, CircleHelp, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { hasContinuation } from "@/lib/solution-line";
 import { SolutionLine } from "./solution-line";
 import { ChessBoard } from "./chess-board";
@@ -238,9 +239,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             <div><b>{title}</b><span>{index + 1} / {puzzles.length}</span></div>
             <div className="track"><span style={{ width: `${100 * run.marks.length / puzzles.length}%` }} /></div>
           </div>
-          {rush && <div className="lives" role="img" aria-label={`${run.lives} ${t("vite", "lives")}`}>
-            <span className="life-count" aria-hidden="true"><Heart size={15} fill="currentColor"/>{run.lives}</span>{[1,2,3].map(n => <Heart key={n} size={21} fill="currentColor" style={{ color: n <= run.lives ? "#ff596d" : "#dce6ed" }} />)}
-          </div>}
+          {rush && <RushLives count={run.lives} language={lang}/>}
           <button className="icon-btn" onClick={() => { saveProgress({ ...loadProgress(), muted: !progress.muted }); playSound("select", !progress.muted); }}
             aria-label={progress.muted ? t("Attiva suoni", "Unmute") : t("Disattiva suoni", "Mute")}>
             {progress.muted ? <VolumeX /> : <Volume2 />}

@@ -5,6 +5,7 @@ import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
 import {labels,type Language} from "@/lib/language";
 import {Bell,Check,ChevronRight,CircleUserRound,CloudOff,LogOut,Mail,MailCheck,Send,ShieldCheck,Trash2} from "lucide-react";
+import {CloudShield} from "./art/round";
 import {AccountEmblem} from "./art/account-emblem";
 import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
@@ -123,6 +124,17 @@ function GuestOffer({progress,open}:{progress:Progress;open:()=>void}){
   },[visible]);
   const t=labels(progress.language);
   if(!visible)return null;
+  if(isPlayApp())return <aside className="save-offer sync-prize">
+    <section>
+      <CloudShield/>
+      <div><strong>{t("Salva i tuoi progressi","Save your progress")}</strong>
+        <p>{progress.xp?t("Ritrova "+progress.xp+" XP e i tuoi premi su ogni dispositivo.","Sync your "+progress.xp+" XP and rewards across devices."):
+          t("Ritrova serie e premi su ogni dispositivo.","Sync your streak and rewards across devices.")}</p>
+      </div>
+    </section>
+    <div><button onClick={open}>{t("Accedi gratis","Sign in for free")}<ChevronRight size={17}/></button>
+      <button onClick={()=>setVisible(false)}>{t("Più tardi","Later")}</button></div>
+  </aside>;
   return <aside className="save-offer">
     <strong><CircleUserRound size={21}/>{progress.xp?t("Salva i tuoi "+progress.xp+" XP","Keep your "+progress.xp+" XP"):t("Salva i tuoi progressi","Save your progress")}</strong>
     <p>{t("Ritrova serie, lezioni e premi anche su un altro telefono.","Keep your streak, lessons and rewards when you switch phones.")}</p>
@@ -278,7 +290,7 @@ export function Account({progress,cloud,close,premium=false}:{progress:Progress;
       <button className="action light" disabled={busy} onClick={resetLink}>{t("Cambia email o riprova","Change email or try again")}</button>
     </div>:<>
       <div className="account-hero"><Pico mood={confirming?"cheer":"wave"}/><div>
-        <h3>{confirming?t("Un ultimo passo","One last step"):premium?t("Collega Premium al tuo account","Link Premium to your account"):t("Porta con te i tuoi progressi","Take your progress with you")}</h3>
+        <h3>{confirming?t("Un ultimo passo","One last step"):premium?t("Collega Premium al tuo account","Link Premium to your account"):t("Salva i tuoi progressi","Save your progress")}</h3>
         <div className="account-stats"><span><Icon name="gem"/>{progress.xp} XP</span><span><Icon name="flame"/>{progress.streak}</span></div>
       </div></div>
       <p>{confirming?t("Conferma per unire i progressi di questo dispositivo al tuo account.","Confirm to merge this device’s progress with your account."):premium?t("Accedi con la tua email. Potrai confermare l’abbonamento su Stripe dopo l’accesso. Accedere è gratis.","Sign in with your email for free. You can confirm your subscription on Stripe after signing in."):t("Ritrova serie, premi e lezioni anche se cambi telefono. Basta l’email, senza password.","Keep your streak, rewards and lessons when you switch phones. Just your email, no password.")}</p>

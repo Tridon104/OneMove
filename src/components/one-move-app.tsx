@@ -29,6 +29,9 @@ import { Premium, PremiumLink } from "./premium";
 import { Cabinet } from "./cabinet";
 import { PlayScreen } from "./play";
 import { Modal } from "./modal";
+import {BookArt} from "./art/modes";
+import {SendArt} from "./art/round";
+import {CupArt} from "./art/cup";
 import { Chest } from "./art/chest";
 import { Treasure, claimChest } from "./treasure";
 import { RoundSummary } from "./round-summary";
@@ -635,7 +638,11 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
       {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
       {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}
       {panel === "result" && result && <>
-        <RoundSummary run={result} language={language}/>
+        <RoundSummary run={result} language={language}>
+          {appHome&&chestReady&&dailyScore&&<button className="open-chest reward-button" onClick={chest}>
+            <Chest/><span><small>{t("Premio giornaliero","Daily reward")}</small>{t("Apri il forziere","Open chest")}</span><ChevronRight/>
+          </button>}
+        </RoundSummary>
         {dailyScore ? <>
           {opponent && <div className="challenge-ribbon">
             <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>
@@ -645,15 +652,15 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
           </div>}
           {needsLesson&&<button className="action" onClick={()=>setPanel("lessons")}>
             <BookOpen size={20}/>{t("Completa la sfida","Finish the challenge")}</button>}
-          {chestReady&&<button className="action open-chest" onClick={chest}>
+          {!appHome&&chestReady&&<button className="action open-chest" onClick={chest}>
             <Chest/>{t("Apri il forziere","Open chest")}<ChevronRight size={20}/></button>}
           {primaryShare&&<button className="action result-share" onClick={()=>setPanel("share")}>
             <Share2 size={20}/>{t("Condividi risultato","Share result")}</button>}
           <div className="result-actions">
             {result.mode==="daily"&&!needsLesson&&result.marks.some(mark=>mark!=="first")&&
-              <button onClick={()=>setPanel("lessons")} aria-label={t("Ripassa le mosse","Review moves")}><BookOpen/>{t("Ripassa","Review")}</button>}
-            {!isLocalPlay()&&!primaryShare&&<button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>}
-            {isLocalPlay()?<button onClick={()=>navigate("home")}><Icon name="house"/>{t("Gioca","Play")}</button>:<button onClick={toCup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>}
+              <button onClick={()=>setPanel("lessons")} aria-label={t("Ripassa le mosse","Review moves")}>{appHome?<BookArt/>:<BookOpen/>}{t("Ripassa","Review")}</button>}
+            {!isLocalPlay()&&!primaryShare&&<button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}>{appHome?<SendArt/>:<Share2/>}{t("Condividi","Share")}</button>}
+            {isLocalPlay()?<button onClick={()=>navigate("home")}><Icon name="house"/>{t("Gioca","Play")}</button>:<button onClick={toCup} className="result-cup">{appHome?<CupArt/>:<Icon name="trophy"/>}{t("Coppa Pico","Pico Cup")}</button>}
           </div>
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>
