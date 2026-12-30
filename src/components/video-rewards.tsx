@@ -5,7 +5,7 @@ import Script from "next/script";
 import {CirclePlay,Gift,Palette} from "lucide-react";
 import {consentScript} from "@/lib/advertising";
 import {rewardedEnabled,watch} from "@/lib/rewarded-ad";
-import {labels,localName} from "@/lib/language";
+import {labels,localName,type Language} from "@/lib/language";
 import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
 import {ROYAL_BOARDS,LEVEL_BOARDS,THEMES,themeById} from "@/lib/rewards";
 import {available,grantVideo,todays,type Colors,type Offer} from "@/lib/video-rewards";
@@ -103,7 +103,10 @@ const palettes=[
   {name:["Laguna reale","Royal lagoon"],light:"#d7fff1",dark:"#16868e",rim:"#13374a"},
   {name:["Ambra","Amber"],light:"#fff3c9",dark:"#cb7144",rim:"#763949"},
 ] as const;
+export type ColourEditorProps={colors:Colors;language:Language;onChange:(c:Colors)=>void};
+export const AppColourEditor=createContext<((props:ColourEditorProps)=>ReactNode)|null>(null);
 export function BoardLab(){
+  const renderEditor=useContext(AppColourEditor);
   const ctx=useContext(Context)!;
   const {progress,enabled,now,pass}=ctx;
   const v=progress.videos;
@@ -142,13 +145,13 @@ export function BoardLab(){
     {pass&&<div className="studio-colors">{palettes.map(p=><button type="button" key={p.rim} onClick={()=>pick(p)}>
       <Preview colors={p}/>{t(p.name[0],p.name[1])}</button>)}</div>}
     {(pass||!v?.custom||v.custom.until<=now)&&<>
-      <div className="cf-paints">
+      {renderEditor?renderEditor({colors,language:lang,onChange:pick}):<div className="cf-paints">
         <Preview colors={colors}/>
         {(["light","dark","rim"] as const).map((field,i)=><label key={field}>
           <input type="color" value={colors[field]} onChange={e=>pick({...colors,[field]:e.target.value})}/>
           {[t("Chiare","Light"),t("Scure","Dark"),t("Bordo","Rim")][i]}
         </label>)}
-      </div>
+      </div>}
       {colors.light===colors.dark?<p>{t("Scegli due colori diversi.","Choose two different colours.")}</p>:pass?
         <button className="action" disabled={v?.equipped==="studio"&&v.studio?.light===colors.light&&v.studio.dark===colors.dark&&v.studio.rim===colors.rim}
           onClick={saveDesign}>{t("Salva e usa · Premium","Save and use · Premium")}</button>:!enabled?

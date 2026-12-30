@@ -1,3 +1,5 @@
+import {ColourEditor} from "./paint";
+import {AppColourEditor,type ColourEditorProps} from "@/components/video-rewards";
 import {isLocalPlay} from "@/lib/play-app";
 import {AgeScreen} from "./age";
 import {installFeedback} from "./feedback";
@@ -18,6 +20,7 @@ import "@/app/premium.css";
 import "./game.css";
 import "./screens.css";
 import "./finish.css";
+import "./paint.css";
 import {Illustration,SwatchSymbols} from "./scenes";
 import {GameArt,type AppScene} from "@/components/app-art";
 import {InlineBanner} from "./inline";
@@ -38,12 +41,15 @@ if(location.origin==="https://age.chessfive.invalid"){
   document.documentElement.lang=settings.language;
   document.documentElement.dataset.muted=String(settings.muted);
   installFeedback();
+  const renderEditor=(props:ColourEditorProps)=><ColourEditor {...props}/>;
   const renderArt=(scene:AppScene)=><Illustration {...scene}/>;
   const renderBanner=(slot:string,paused:boolean)=><InlineBanner key={slot} slot={slot} paused={paused}/>;
   root.render(
     <GameArt.Provider value={renderArt}>
       <SwatchSymbols/>
-      <AppBanner.Provider value={renderBanner}><OneMoveApp appHome={GameHome}/></AppBanner.Provider>
+      <AppBanner.Provider value={renderBanner}>
+        <AppColourEditor.Provider value={renderEditor}><OneMoveApp appHome={GameHome}/></AppColourEditor.Provider>
+      </AppBanner.Provider>
     </GameArt.Provider>
   );
 }
