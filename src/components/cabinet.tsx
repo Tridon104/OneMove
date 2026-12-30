@@ -1,4 +1,4 @@
-import {GameArt} from "./app-art";
+import {AppArt,GameArt} from "./app-art";
 import {RoyalBoards} from "./royal-boards";
 import {BoardLab,useTrial} from "./video-rewards";
 import { useContext,useState } from "react";
@@ -151,7 +151,7 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
     <div className="collection-groups">
       {groups.map(([id,label,GroupIcon,count,total])=>
         <button key={id} className="panel" data-group={id} aria-pressed={group===id} onClick={()=>select(id)}>
-          <GroupIcon size={23}/><b>{label}</b><small>{count} / {total}</small>
+          <AppArt kind={"tile-"+id}><GroupIcon size={23}/></AppArt><b>{label}</b><small>{count} / {total}</small>
         </button>)}
     </div>
     {group==="scarves"&&<>

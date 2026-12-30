@@ -24,6 +24,7 @@ import "./finish.css";
 import "./paint.css";
 import "./bonus.css";
 import "./recap.css";
+import "./tiles.css";
 import {Illustration,SwatchSymbols} from "./scenes";
 import {GameArt,type AppScene} from "@/components/app-art";
 import {InlineBanner} from "./inline";

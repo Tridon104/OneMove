@@ -1,3 +1,4 @@
+import {TileArt} from "./tiles";
 import {ChessPiece} from "@/components/chess-piece";
 import {QuestArt,ProfileArt,FriendsArt} from "./controls";
 import type {AppScene} from "@/components/app-art";
@@ -56,6 +57,7 @@ export function SwatchSymbols(){
 }
 
 export function Illustration({kind,title,detail,light,dark}:AppScene){
+  if(kind.startsWith("tile-"))return <TileArt kind={kind.slice(5)}/>;
   if(kind==="swatch")return <div className="swatch" aria-hidden="true"
     style={{background:"conic-gradient("+dark+" 25%, "+light+" 0 50%, "+dark+" 0 75%, "+light+" 0) 0 0/50% 100%"}}>
     <svg viewBox="0 0 256 128"><use href="#preview-men"/></svg>

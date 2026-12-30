@@ -49,14 +49,14 @@ export function Friends({progress,date,daily,play,cup,rematch}:Props) {
         {invite?<><p>{isCup?t("Invita un amico a battere il tuo punteggio nella Coppa di oggi.","Invite a friend to beat your score in today’s Cup."):
           t("Il tuo amico giocherà gli stessi 5 puzzle di oggi. Riuscirà a batterti?","Your friend plays the same 5 puzzles. Can they beat your score?")}</p>
           <div className="duel-score">
-            <span><Icon name="target"/>{isCup?t("Punti","Score"):t("Al primo colpo","First-try solves")} <strong>{result}</strong></span>
-            {!!invite.round.ms&&<span><Timer size={18}/>{t("Tempo","Time")} <strong>{clock(invite.round.ms)}</strong></span>}
+            <span><AppArt kind="tile-target"><Icon name="target"/></AppArt>{isCup?t("Punti","Score"):t("Al primo colpo","First-try solves")} <strong>{result}</strong></span>
+            {!!invite.round.ms&&<span><AppArt kind="tile-clock"><Timer size={18}/></AppArt>{t("Tempo","Time")} <strong>{clock(invite.round.ms)}</strong></span>}
           </div>
-          <button className="action" onClick={()=>setDialog("share")}><Send size={19}/>{t("Invia la sfida","Send challenge")}</button>
+          <button className="action" onClick={()=>setDialog("share")}><AppArt kind="tile-plane"><Send size={19}/></AppArt>{t("Invia la sfida","Send challenge")}<AppArt kind="tile-arrow"/></button>
         </>:<>
           <p>{t("Completa i 5 puzzle di oggi. Poi invita un amico a battere il tuo punteggio.","Play today’s 5 puzzles, then invite a friend to beat your score.")}</p>
-          <button className="action" onClick={play}><Play size={18} fill="currentColor"/>
-            {progress.daily[date]?t("Riprendi la sfida","Resume Daily Five"):t("Gioca i 5 puzzle","Play Daily Five")}
+          <button className="action" onClick={play}><AppArt kind="tile-boards"><Play size={18} fill="currentColor"/></AppArt>
+            {progress.daily[date]?t("Riprendi la sfida","Resume Daily Five"):t("Gioca i 5 puzzle","Play Daily Five")}<AppArt kind="tile-arrow"/>
           </button>
         </>}
       </div>

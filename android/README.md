@@ -50,6 +50,7 @@ node android/ui/build.mjs
 node android/ui/smoke.mjs
 node android/ui/age-smoke.mjs
 node android/ui/studio-smoke.mjs
+node android/ui/tiles-smoke.mjs
 node scripts/admob-smoke.mjs
 node scripts/play-app-smoke.mjs
 node scripts/rewards-smoke.mjs

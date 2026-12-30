@@ -202,18 +202,18 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
               {interrupted && table?.played && <p role="status">{t("La Coppa ufficiale non può essere ripresa dopo una ricarica. Il tentativo di oggi è già stato utilizzato.","Ranked Cup cannot resume after a reload. Today’s attempt has already been used.")}</p>}
               {archive && <p>{t("Questa Coppa è terminata.", "This Cup has ended.")}</p>}
               {result ? <div className="cup-stats">
-                <div><b>{result.hits}/8</b>{t("Risolti","Solved")}</div>
-                <div><b>{score ?? result.hits}</b>{rated?t("Punti","Points"):t("Corretti","Correct")}</div>
-                <div><b>{clock(result.ms)}</b>{t("Tempo","Time")}</div>
+                <div><AppArt kind="tile-target"/><b>{result.hits}/8</b>{t("Risolti","Solved")}</div>
+                <div><AppArt kind="tile-points"/><b>{score ?? result.hits}</b>{rated?t("Punti","Points"):t("Corretti","Correct")}</div>
+                <div><AppArt kind="tile-clock"/><b>{clock(result.ms)}</b>{t("Tempo","Time")}</div>
               </div> : !archive && !played && <div className="cup-stats">
-                <div><b>{CUP_POINTS.length}</b>Puzzle{t("","s")}</div>
-                <div><b>1</b>{t("Tentativo","Attempt")}</div>
-                <div><b>{rated?CUP_TOTAL:8}</b>{rated?t("Punti max","Max points"):t("Obiettivo","Goal")}</div>
+                <div><AppArt kind="tile-puzzle"/><b>{CUP_POINTS.length}</b>Puzzle{t("","s")}</div>
+                <div><AppArt kind="tile-ticket"/><b>1</b>{t("Tentativo","Attempt")}</div>
+                <div><AppArt kind="tile-points"/><b>{rated?CUP_TOTAL:8}</b>{rated?t("Punti max","Max points"):t("Obiettivo","Goal")}</div>
               </div>}
               {error && <p role="alert">{error}</p>}
               {!archive && !table?.played && table !== null && <>
                 <button className="action ranked" disabled={starting || !table} onClick={() => {setError(""); setNaming(true);}}>
-                  {!table ? <span className="loading-wheel" aria-hidden="true"/> : <Trophy size={20}/>} {starting ? t("Preparati…","Get ready…") : !table ? t("Connessione alla classifica…","Connecting to rankings…") : t("Gioca la Coppa","Play the Cup")}
+                  {!table ? <span className="loading-wheel" aria-hidden="true"/> : <AppArt kind="tile-cup"><Trophy size={20}/></AppArt>} {starting ? t("Preparati…","Get ready…") : !table ? t("Connessione alla classifica…","Connecting to rankings…") : t("Gioca la Coppa","Play the Cup")}{table && <AppArt kind="tile-arrow"/>}
                 </button>
                 <small>{t("Il timer parte dopo la conferma del nome.","The clock starts after you confirm your name.")}</small>
               </>}

@@ -1,0 +1,71 @@
+/* Painted tiles share the scale and bevel of the three Explore shortcuts. */
+body .cabinet .collection-groups,body .cup-lobby .cup-stats,body .duel .duel-score{
+  gap:clamp(7px,2.4vw,14px); margin:0 0 5px;
+}
+body .duel .duel-score{align-items:stretch;background:none;padding:0}
+.collection-groups [data-group=boards],.cup-stats>div:first-child{
+  --paper-top:#d9fff3;--paper-bottom:#acf4df;--rim:#70ceb4;--ink-tile:#085f56
+}
+.collection-groups [data-group=titles],.cup-stats>div:nth-child(2){
+  --paper-top:#fff2c6;--paper-bottom:#ffe097;--rim:#eeb865;--ink-tile:#794213
+}
+.collection-groups [data-group=scarves],.cup-stats>div:nth-child(3),.duel-score>span:first-child{
+  --paper-top:#f2eaff;--paper-bottom:#dfd0ff;--rim:#bfa5ec;--ink-tile:#4a3091
+}
+.duel-score>span:nth-child(2){
+  --paper-top:#e1f6ff;--paper-bottom:#b7e5ff;--rim:#8dcaf3;--ink-tile:#144c7a
+}
+body .cabinet .collection-groups .panel,body .cup-lobby .cup-stats>div,body .duel .duel-score>span{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;
+  position:relative;border:0;border-radius:clamp(15px,5vw,25px);
+  background:radial-gradient(ellipse at 18% 0%,#ffffff5c,transparent 58%),linear-gradient(148deg,var(--paper-top),var(--paper-bottom));
+  box-shadow:0 4px var(--rim),inset 0 2px #ffffff66;
+  color:var(--ink-tile);text-align:center;gap:2px;
+  font:625 clamp(13px,3.8vw,18px)/1.14 var(--display);
+  padding:6px 2px 10px;
+}
+body svg.tile-art.art-icon{display:block;width:clamp(52px,15vw,80px);height:auto;flex:none;fill:none}
+body .collection-groups svg.tile-art{width:clamp(60px,19vw,93px)}
+body .cabinet .collection-groups b{font:635 clamp(14px,4vw,20px)/1.18 var(--display)}
+body .cabinet .collection-groups small{
+  border-radius:20px;margin-top:3px;background:#ffffffa8;padding:3px 10px;
+  font:900 clamp(12px,3.5vw,15px)/1.1 "Nunito Variable",sans-serif;
+}
+body .cabinet .collection-groups [aria-pressed=true].panel{
+  box-shadow:0 4px #007765,inset 0 0 0 3px #009e81
+}
+body .cabinet .collection-groups [aria-pressed=true]::after{
+  content:"";position:absolute;right:1px;top:1px;
+  width:19px;height:19px;border-radius:50%;border:2px solid white;
+  background:#009d7c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12 4 4 8-8' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/contain;
+}
+body .cabinet .collection-groups .panel:active{translate:0 2px}
+body .duel .duel-score>span{flex:1;flex-wrap:nowrap;font-size:clamp(14px,4vw,19px)}
+body .cup-lobby .cup-stats b,body .duel .duel-score strong{
+  color:inherit;font:665 clamp(22px,6.5vw,32px)/1.06 var(--display);font-variant-numeric:tabular-nums
+}
+body .duel .duel-score strong{order:-1}
+body .duel .duel-score .tile-art{order:-2}
+body .cup-lobby .cup-stats>div:has(.tile-art[data-clock]) b{font-size:clamp(17px,5vw,26px)}
+
+/* Keep the loading and retry controls separate from the illustrated actions. */
+body .duel .friend-body>.action:has(.game-go){--from:#00b88e;--to:#008570;--lip:#006254}
+body .cup-page .cup-controls>.action.ranked:has(.game-go){--from:#8564f3;--to:#5640bf;--lip:#402c98}
+body .duel .friend-body>.action:has(.game-go),body .cup-page .cup-controls>.action.ranked:has(.game-go){
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+  gap:4px;padding:6px 12px 6px 5px;min-height:62px;border-radius:20px;
+  font:645 clamp(18px,5.3vw,26px)/1.07 var(--display);letter-spacing:-.01em;
+  color:white;text-shadow:0 1px 2px #28134b40;
+  background:repeating-radial-gradient(circle at 8% 85%,#ffffff12 0 27px,transparent 28px 54px),linear-gradient(130deg,var(--from),var(--to));
+  box-shadow:0 5px var(--lip),inset 0 2px #ffffff42;
+}
+body .cup-lobby .action.ranked .cup-art,body .duel .action .tile-art{
+  position:static;transform:none;width:clamp(52px,17vw,80px);height:auto;filter:none
+}
+body .action .game-go{background:#ffffff30;border-radius:50%;width:30px;height:30px;padding:6px;stroke-width:3}
+body :is(.cup-page,.duel) .action:has(.game-go):enabled:active{box-shadow:0 1px var(--lip);transform:translateY(4px)}
+@media(max-width:350px){
+  body .cup-lobby .cup-controls,body .duel>.friend-body{padding:12px}
+  body .cup-lobby .cup-stats>div{font-size:12px}
+  body .action .game-go{width:24px;height:24px;padding:4px}
+}
