@@ -17,27 +17,45 @@ final class GameAudio {
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .build();
-    private final HashMap<String,Integer> samples = new HashMap<>();
+    private final HashMap<String,int[]> samples = new HashMap<>();
     private final HashSet<Integer> ready = new HashSet<>();
     private final int[] streams = new int[5];
     private int index;
+    private int lastSample;
     private boolean active;
 
     GameAudio(Context context) {
         pool.setOnLoadCompleteListener((p,id,status)->{if(status==0)ready.add(id);});
         for(String name : new String[]{"tap","tab","lift","move","capture","castle","bad","hint","reward","chest"}) {
-            try(AssetFileDescriptor file=context.getAssets().openFd("sfx/"+name+".wav")){
-                samples.put(name,pool.load(file,1));
-            } catch(IOException ignored) {
-                // A missing sound must not prevent launch or a move.
+            int count=("tap".equals(name)||"tab".equals(name)||"move".equals(name)) ? 3 : 1;
+            int[] variations=new int[count];
+            for(int i=0;i<count;i++){
+                String suffix=i==0?"":Integer.toString(i+1);
+                try(AssetFileDescriptor file=context.getAssets().openFd("sfx/"+name+suffix+".wav")){
+                    variations[i]=pool.load(file,1);
+                } catch(IOException ignored) {
+                    // A missing sound must not prevent launch or a move.
+                }
             }
+            samples.put(name,variations);
         }
     }
 
     void play(String name) {
-        Integer sample=samples.get(name);
-        if(!active || sample==null || !ready.contains(sample))return;
-        float rate=1f+ThreadLocalRandom.current().nextFloat()*.06f-.03f;
+        int[] choices=samples.get(name);
+        if(!active || choices==null)return;
+        ThreadLocalRandom rng=ThreadLocalRandom.current();
+        int start=rng.nextInt(choices.length);
+        int sample=0;
+        for(int i=0;i<choices.length;i++){
+            int candidate=choices[(start+i)%choices.length];
+            if(!ready.contains(candidate))continue;
+            sample=candidate;
+            if(sample!=lastSample)break;
+        }
+        if(sample==0)return;
+        lastSample=sample;
+        float rate=.985f+rng.nextFloat()*.03f;
         streams[index]=pool.play(sample,1f,1f,1,0,rate);
         index=(index+1)%streams.length;
     }

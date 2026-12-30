@@ -5,7 +5,8 @@ La versione 1.6.0 ha codice 8 e identificativo com.chessfive.daily. I sorgenti a
 ## Dove intervenire
 
 - `android/app/src/main` contiene il launcher Android, la gestione audio e AdMob, le risorse e il manifest.
-- `android/art/crown-lake.svg` è il disegno di avvio. Per aggiornarlo esegui `node android/art/render.mjs` dalla radice e includi nel commit il WebP generato in `drawable-nodpi`. La barra e le scintille sono disegnate da `LaunchScreen.java`.
+- `android/art/crown-lake.svg` è il disegno di avvio. Per aggiornarlo esegui `node android/art/render.mjs` dalla radice e includi nel commit entrambi i WebP generati in `drawable-nodpi`. La barra e le scintille sono disegnate da `LaunchScreen.java`.
+- `android/ui/samples.mjs` genera gli effetti WAV durante la build. `GameAudio.java` precarica e alterna tre varianti per tocco, navigazione e mossa.
 - `android/ui/paint.tsx` e `android/ui/bonus.tsx` contengono il selettore colori e le illustrazioni dei bonus. Le regole dei premi rimangono in `src/lib/video-rewards.ts`.
 - `android/ui` contiene l’interfaccia Android, gli stili, la scelta della fascia di età e il generatore degli asset. La build include il gioco nel pacchetto.
 - `src/components` e `src/lib` contengono la logica e i componenti condivisi con il sito. Verifica entrambe le versioni quando li modifichi.
