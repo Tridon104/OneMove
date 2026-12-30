@@ -26,6 +26,23 @@ try{
   await page.waitForFunction(()=>window.sent.includes("ready"));
   const effects=()=>page.evaluate(()=>window.sent.filter(m=>m.startsWith("sfx:")));
   await page.locator(".wallet .icon-btn").tap();
+  assert.equal(await page.locator("html").getAttribute("lang"),"en");
+  // A fast burst on an enabled setting must not be coalesced by a timer.
+  const burst=await page.evaluate(()=>{
+    const before=window.sent.length;
+    const en=document.querySelector(".language-options button[aria-pressed=true]");
+    for(let i=0;i<8;i++)en.click();
+    return window.sent.slice(before).filter(m=>m.startsWith("sfx:"));
+  });
+  assert.deepEqual(burst,Array(8).fill("sfx:tap"));
+  await page.locator(".language-options button").first().tap();
+  await page.waitForFunction(()=>document.documentElement.lang==="it");
+  await start();
+  await page.waitForFunction(()=>window.sent.includes("ready"));
+  assert.equal(await page.locator("html").getAttribute("lang"),"it");
+  await page.locator(".wallet .icon-btn").tap();
+  await page.locator(".language-options button").last().tap();
+  await page.waitForFunction(()=>document.documentElement.lang==="en");
   const sound=page.locator("[data-sound-switch]");
   await sound.tap();
   assert.equal((await state()).muted,true);

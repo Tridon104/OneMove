@@ -91,10 +91,12 @@ export function ChessBoard({
   function chooseSquare(square: Square, from?: Square) {
     const source = from ?? selected;
     const occupant=chess.get(square);
+    if(!source && occupant?.color!==orientation)pieceSound("tap");
     if(occupant?.color===orientation && square!==selected)pieceSound("lift");
     if (source && occupant?.color!==orientation) {
       const legal = source === selected ? targets?.has(square) :
         chess.moves({ square: source as Square, verbose: true }).some(move => move.to === square);
+      if (!legal)pieceSound("tap");
       if (!legal && !occupant) {
         setDrop(null);
         onSquare(null);

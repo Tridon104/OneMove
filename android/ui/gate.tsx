@@ -4,6 +4,7 @@ import {useEffect} from "react";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "@/app/globals.css";
+import "@/app/home.css";
 import "./finish.css";
 import {AgeScreen} from "./age";
 import {installFeedback} from "./feedback";

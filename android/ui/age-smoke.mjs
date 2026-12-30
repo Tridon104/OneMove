@@ -36,6 +36,8 @@ try{
     assert.equal(await page.locator("#age-title").innerText(),"How old are you?");
     if(index===1)await page.getByText("Italiano",{exact:true}).tap();
     await page.locator(".age-options button").nth(index).tap();
+    const clicks=await page.evaluate(()=>window.sent.filter(m=>m==="sfx:tap").length);
+    assert.equal(clicks,index===1?2:1);
     await go.tap();
     await page.waitForURL("**/choose/"+band+"?ui="+(index===1?"it":"en"));
   }
@@ -45,6 +47,7 @@ try{
   const start=()=>page.goto("https://local.chessfive.invalid/_game/index.html?app=android");
   await start();
   await page.waitForFunction(()=>window.sent.includes("ready"));
+  assert.equal(await page.locator("html").getAttribute("lang"),"en");
   assert.equal(await page.locator(".tournament,.game-ad-space,.profile-login").count(),0);
   assert.doesNotMatch(await page.innerText("body"),/Cup|Friends|Account|Sign in|Ads\b|Premium/i);
   await page.locator(".wallet .icon-btn").tap();

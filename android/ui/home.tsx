@@ -6,7 +6,7 @@ import {labels} from "@/lib/language";
 import {dailySteps} from "@/lib/session";
 import {journalFor,MISSIONS} from "@/lib/missions";
 import {seasonDays} from "@/lib/progress";
-import {type Home,Missions,Profile,dayLabel} from "@/components/home";
+import {type Home,Missions,Profile} from "@/components/home";
 import {Landscape} from "@/components/art/landscape";
 import {Chest} from "@/components/art/chest";
 import {BookArt,RushArt} from "@/components/art/modes";
@@ -36,6 +36,16 @@ export function CalendarArt({day}:{day:string}){
     </g>
     <path d="M15 30q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M87 3q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" fill="#fff"/>
   </svg>;
+}
+
+// The day key is already UTC. Avoid loading locale date tables during first paint.
+const months={
+  en:"January February March April May June July August September October November December".split(" "),
+  it:"gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(" ")
+};
+function dayLabel(date:string,lang:"en"|"it"){
+  const month=months[lang][Number(date.slice(5,7))-1],day=Number(date.slice(8));
+  return lang==="it"?day+" "+month:month+" "+day;
 }
 
 export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,profile,claim,week,info,reminder}:ComponentProps<typeof Home>){

@@ -4,40 +4,55 @@ import {registerGameAudio} from "@/lib/sound";
 type Sample="tap"|"tab"|"lift"|"move"|"capture"|"castle"|"bad"|"hint"|"reward"|"chest";
 
 export function installFeedback(){
-  const bridge=mobilePort();
-  if(!bridge)return;
-  const port=bridge;
-  let previous="",last=-Infinity;
-  function play(sample:Sample){
+  const port=mobilePort();
+  if(!port)return;
+  // A move and its verdict share a call stack. Never debounce separate gestures.
+  let boardCue:Sample|undefined;
+  let serial=0;
+  const play=(sample:Sample)=>{
     if(document.hidden||document.documentElement.dataset.muted==="true")return;
-    const now=performance.now();
-    // Board press and the game's select action can describe the same input.
-    if(previous===sample&&now-last<45)return;
-    previous=sample;
-    last=now;
+    serial++;
     port.postMessage("sfx:"+sample);
-  }
+  };
   registerGameAudio(kind=>{
     switch(kind){
-      case "select":play("lift");break;
-      case "good":
-        // Let the wood impact stand on its own. Claims have no board move.
-        if(performance.now()-last>150||!["move","capture","castle"].includes(previous))play("reward");
+      case "lift":case "move":case "capture":case "castle":
+        boardCue=kind;
+        queueMicrotask(()=>{boardCue=undefined;});
+        play(kind);
         break;
+      case "select":if(boardCue!=="lift")play("lift");break;
+      case "good":if(!boardCue)play("reward");break;
       case "combo":case "rank":case "win":play("reward");break;
       default:play(kind);
     }
   });
+
+  // Capture before React changes or removes the control. Navigation sounds
+  // immediately. For other controls give a specific game effect first refusal.
+  const pending=new WeakMap<Event,number>();
   document.addEventListener("click",event=>{
     if(!(event.target instanceof Element))return;
-    const control=event.target.closest("button,summary");
-    if(!control||control.matches(":disabled,[data-square]"))return;
+    const control=event.target.closest("button,summary,a[href],[role=button]");
+    if(!control||control.matches(":disabled,[aria-disabled=true],[data-square]"))return;
+    const tab=control.closest(".bottom-navigation,.profile-tabs,.games");
+    const toggle=control.hasAttribute("data-sound-switch") ||
+      (control.closest(".game-bar") && control.querySelector(".lucide-volume-2,.lucide-volume-x"));
+    if(!toggle){
+      if(tab)play("tab");
+      else if(control.matches(".wallet button,.modal-x,.quest-link,.tournament,.home-utility,.daily .start,.age-box button"))play("tap");
+      else pending.set(event,serial);
+    }
     if(document.documentElement.dataset.haptics==="true"&&control.matches(
       ".bottom-navigation button,.action,.setting,.wallet button,.games button,.modal-x,.claim,.quest-link,.tournament,.home-utility"
     ))port.postMessage("tap");
-    // Run after the React handler, so that a chest, reward or mute takes priority.
-    if(control.matches("[data-sound-switch],.game-bar button:has(.lucide-volume-2,.lucide-volume-x)") ||
-       performance.now()-last<65)return;
-    play(control.closest(".bottom-navigation,.profile-tabs,.games")?"tab":"tap");
-  });
+  },true);
+  // Dialogs are portalled outside #game. Consume a click only once,
+  // even when it bubbles through both the React root and the document.
+  const finish=(event:Event)=>{
+    if(pending.get(event)===serial)play("tap");
+    pending.delete(event);
+  };
+  document.getElementById("game")!.addEventListener("click",finish);
+  document.addEventListener("click",finish);
 }

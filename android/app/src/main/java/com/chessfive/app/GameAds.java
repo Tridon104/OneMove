@@ -22,7 +22,7 @@ final class GameAds {
     private final FrameLayout slot;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final SharedPreferences preferences;
-    private final ConsentInformation consent;
+    private ConsentInformation consent;
     private boolean ready, initializing, asking, closed, foreground;
     private String placement = "";
     private AdView banner;
@@ -39,7 +39,6 @@ final class GameAds {
         host = activity;
         slot = container;
         preferences = host.getSharedPreferences(BuildConfig.TEST_ADS ? "demo" : "production", 0);
-        consent = UserMessagingPlatform.getConsentInformation(host);
         game.setOnScrollChangeListener((view,x,y,oldX,oldY)->align());
         game.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,oright,ob)->{
             if (r-l!=oright-ol || b-t!=ob-ot) {
@@ -51,10 +50,15 @@ final class GameAds {
         slot.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->align());
     }
 
+    private ConsentInformation consent(){
+        if(consent==null)consent=UserMessagingPlatform.getConsentInformation(host);
+        return consent;
+    }
+
     private String tr(String it,String en) { return "it".equals(host.getSharedPreferences("ui",0).getString("language","en")) ? it : en; }
     private boolean permitted() {
         return !closed && preferences.getBoolean("allowed",false)
-            && (BuildConfig.TEST_ADS || consent.canRequestAds());
+            && (BuildConfig.TEST_ADS || consent().canRequestAds());
     }
 
     void preferences() {
@@ -67,12 +71,12 @@ final class GameAds {
             .setNegativeButton(tr("Disattiva","Disable"),(d,i)->choose(false))
             .setPositiveButton(tr("Attiva","Enable"),(d,i)->choose(true))
             .setOnCancelListener(d->choose(false));
-        if (!BuildConfig.TEST_ADS && consent.getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+        if (!BuildConfig.TEST_ADS && consent().getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
             dialog.setNeutralButton(tr("Privacy Google","Google privacy"),(d,i)->{
                 removeBanner();
                 UserMessagingPlatform.showPrivacyOptionsForm(host,error->{
                     asking=false;
-                    if(error!=null || !consent.canRequestAds()) choose(false);
+                    if(error!=null || !consent().canRequestAds()) choose(false);
                     else render();
                 });
             });
@@ -101,7 +105,7 @@ final class GameAds {
         // The demo app has no published UMP message. Its local permission never
         // carries over to the live build, which also requires Google's check.
         if (BuildConfig.TEST_ADS) { initialize(); return; }
-        consent.requestConsentInfoUpdate(host,new ConsentRequestParameters.Builder().build(),()->{
+        consent().requestConsentInfoUpdate(host,new ConsentRequestParameters.Builder().build(),()->{
             if (closed) return;
             UserMessagingPlatform.loadAndShowConsentFormIfRequired(host,error->{
                 if (error==null && permitted()) initialize(); else unavailable();

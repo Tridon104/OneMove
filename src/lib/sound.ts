@@ -30,7 +30,7 @@ function tone(
 }
 
 type GameCue="select"|"good"|"bad"|"combo"|"chest"|"rank"|"win"|"hint";
-type PieceCue="lift"|"move"|"capture"|"castle";
+type PieceCue="tap"|"lift"|"move"|"capture"|"castle";
 let nativePlayer:((sound:GameCue|PieceCue)=>void)|undefined;
 export function registerGameAudio(play:(sound:GameCue|PieceCue)=>void){
   nativePlayer=play;
