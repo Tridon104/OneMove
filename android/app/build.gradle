@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 // These are Google's public demo units. Never fall back to a real unit in a test build.
 def demo = ['ca-app-pub-3940256099942544~3347511713',
-            'ca-app-pub-3940256099942544/9214589741',
+            'ca-app-pub-3940256099942544/6300978111',
             'ca-app-pub-3940256099942544/5224354917']
 def production = providers.gradleProperty('chessfiveLiveAds').orNull == 'true'
 def units = production ? ['admobApp','admobBanner','admobRewarded'].collect {
@@ -15,7 +15,9 @@ if (!(units[0] ==~ /ca-app-pub-\d{16}~\d{10}/) ||
 }
 
 android {
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/gameAssets')
     namespace 'com.chessfive.app'
+    androidResources { noCompress += "wav" }
     compileSdk 36
     buildFeatures { buildConfig true }
     compileOptions {
@@ -23,11 +25,11 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId 'com.chessfive.app'
+        applicationId 'com.chessfive.daily'
         minSdk 24
         targetSdk 36
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 7
+        versionName '1.5.0'
         manifestPlaceholders = [adMobApp:units[0]]
         buildConfigField 'boolean', 'TEST_ADS', (!production).toString()
         buildConfigField 'String', 'BANNER', '"'+units[1]+'"'
@@ -41,3 +43,11 @@ dependencies {
     implementation 'com.google.android.gms:play-services-ads:25.5.0'
     implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }
+
+tasks.register('bundleGame', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'node', 'android/ui/build.mjs'
+    inputs.files(file('build.gradle'),fileTree('../../src'),fileTree('../ui'),file('../../package-lock.json'))
+    outputs.dir(layout.buildDirectory.dir('generated/gameAssets'))
+}
+tasks.named('preBuild').configure { dependsOn 'bundleGame' }

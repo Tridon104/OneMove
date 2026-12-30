@@ -1,6 +1,7 @@
+import {GameArt} from "./app-art";
 import {RoyalBoards} from "./royal-boards";
 import {BoardLab,useTrial} from "./video-rewards";
-import { useState } from "react";
+import { useContext,useState } from "react";
 import { Check, LockKeyhole, Pin, PinOff, Crown, Grid2X2, Shirt, ChevronRight } from "lucide-react";
 import { Pico } from "./art/pico";
 import { Profile } from "./home";
@@ -18,6 +19,8 @@ const allTitles=[...TITLES,...WELCOME_TITLES];
 type Props = { premium:boolean; progress: Progress; screen: "awards" | "collection"; save: (next: Partial<Progress>) => void };
 
 export function Swatch({ theme }: { theme: BoardTheme }) {
+  const renderArt=useContext(GameArt);
+  if(renderArt)return renderArt({kind:"swatch",light:theme.light,dark:theme.dark});
   return (
     <div className="swatch">
       {Array.from({ length: 8 },(_, n) =>

@@ -1,5 +1,6 @@
 "use client";
 
+import {pieceSound} from "@/lib/sound";
 import {useTrial} from "./video-rewards";
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent, type KeyboardEvent } from "react";
 import { Chess, type Square, type Color } from "chess.js";
@@ -89,13 +90,21 @@ export function ChessBoard({
   // Empty squares outside the highlighted moves cancel selection, even on a drop.
   function chooseSquare(square: Square, from?: Square) {
     const source = from ?? selected;
-    if (source && !chess.get(square)) {
+    const occupant=chess.get(square);
+    if(occupant?.color===orientation && square!==selected)pieceSound("lift");
+    if (source && occupant?.color!==orientation) {
       const legal = source === selected ? targets?.has(square) :
         chess.moves({ square: source as Square, verbose: true }).some(move => move.to === square);
-      if (!legal) {
+      if (!legal && !occupant) {
         setDrop(null);
         onSquare(null);
         return;
+      }
+      if(legal){
+        const piece=chess.get(source as Square);
+        const capture=occupant || (piece?.type==="p" && source[0]!==square[0]);
+        const castles=piece?.type==="k" && Math.abs(files.indexOf(source[0])-files.indexOf(square[0]))===2;
+        pieceSound(capture?"capture":castles?"castle":"move");
       }
     }
     onSquare(square, from);
@@ -119,6 +128,7 @@ export function ChessBoard({
     };
     // Show legal destinations on press. The following click must not undo the selection.
     if (selected !== square) {
+      pieceSound("lift");
       ignoreClick.current = true;
       setDrop(null);
       onSquare(square);
@@ -233,7 +243,7 @@ export function ChessBoard({
             {target && <span className={piece ? styles.capture : styles.dot} />}
             {piece && active && <span className={styles.ghost}><ChessPiece type={piece.type} color={piece.color} /></span>}
             {piece && (
-              <span data-man="" className={`${styles.piece} ${returning ? styles.returning : moved ? styles.travel : ""}`}
+              <span data-man="" data-travel={moved&&!returning?(dragged?"drop":lessonArrows?"lesson":"move"):undefined} className={`${styles.piece} ${returning ? styles.returning : moved ? styles.travel : ""}`}
                 style={returning ? {"--dx":(returnX-col)*100+"%","--dy":(returnY-row)*100+"%"} as CSSProperties : moved ? {
                   "--dx": dragged ? drop.x + "px" : `${(startCol - col) * 100}%`,
                   "--dy": dragged ? drop.y + "px" : `${(startRow - row) * 100}%`,

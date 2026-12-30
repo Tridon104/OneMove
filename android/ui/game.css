@@ -1,0 +1,95 @@
+:root{--paper:#f2f7fc;--ease:cubic-bezier(.18,.84,.27,1);--sky:#c3f1ff;overscroll-behavior:none}
+body{padding:0!important;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,summary,.top,.valley,.game-bar,.modal-heading{user-select:none;-webkit-user-select:none}
+button{transition:scale .12s var(--ease)}
+button:active:enabled:not(.play-board *){scale:.975}
+body .top{background:transparent;border:0;position:relative;z-index:2}
+body:has(.game-home){background:linear-gradient(var(--sky) 0 145px,var(--paper) 145px)}
+.top nav.desktop-navigation,.wallet .language-flag,.wallet button>span:last-child{display:none}
+body .top .wrap{width:min(93vw,640px);min-height:60px;flex-wrap:nowrap;gap:4px}
+body .top .brand{font-size:clamp(20px,5.8vw,27px);letter-spacing:-.03em}
+body .top .brand svg{width:1.26em;margin-right:.24em}
+body .brand span{color:#008e75}
+body .wallet{gap:4px}
+body .wallet button{gap:3px;min-height:44px;font-size:14px;min-width:43px;padding:0 6px;background:linear-gradient(#fffd,#fffd) center/100% 32px no-repeat;border-radius:22px}
+body .wallet button .art-icon{width:20px}
+body .wallet .icon-btn{background:none;width:44px;padding:0;color:#315472}
+body main.content{padding-top:6px;padding-bottom:100px;}
+body main.content:has(.game-home){width:min(100%,680px);padding-top:0;margin:auto}
+.game-home .valley{position:relative;isolation:isolate;min-height:clamp(196px,56vw,304px);display:flex;align-items:center;padding:0 6% 38px}
+.game-home .landscape{background:linear-gradient(var(--sky),#9be5ff 75%,#c2fff5);border-radius:0 0 50% 50% / 0 0 14% 14%}
+.game-home .hero-art{right:1%;width:51%;bottom:12%}
+.game-home .hero-text{position:relative}
+.game-home .date{font-size:clamp(12px,3.3vw,16px);padding:5px 10px;gap:5px}
+.game-home h1{font:670 clamp(37px,10.6vw,62px)/.95 var(--display);letter-spacing:-.03em;margin:10px 0;color:#153a5b}
+.game-home .hero-text p{display:flex;align-items:center;gap:5px;font-weight:975;font-size:clamp(13px,3.6vw,18px);color:#144865}
+.game-home .hero-text p svg{stroke-width:3}
+.game-home .launchpad,.game-links{position:relative;width:92%;margin:auto}
+.game-home .launchpad{background:#fff;border-radius:26px;margin-top:-30px;padding:6px 14px 14px;box-shadow:0 4px 0 #dce8f0,0 8px 18px #204a7410;}
+.game-home .daily{overflow:visible}
+.stones{display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 2%;height:58px}
+.stones:before{content:"";position:absolute;inset:auto 9%;height:5px;background:#dfeaf2;border-radius:4px}
+.stones span{position:relative;border-radius:50%;background:#e8eff6;color:#5a7487;display:grid;place-items:center;width:clamp(28px,8vw,37px);aspect-ratio:1;font:650 16px var(--display);box-shadow:0 0 0 3px #fff}
+.stones span[data-state=now],.stones span[data-state=won]{color:white;background:#00af87;box-shadow:0 0 0 3px #c2f6e5,0 0 0 5px white}
+.stones span[data-state=study]{background:#ffdf89;color:#965008}
+.stones button{position:relative;width:46px;height:48px}
+.stones button .chest{width:100%;height:auto}
+.game-home .action.start{min-height:54px;width:100%;background:linear-gradient(170deg,#00ae87,#009778);box-shadow:0 5px #00715d,inset 0 2px #ffffff42;letter-spacing:.01em;font:640 22px var(--display);border:0;border-radius:17px}
+.game-home .action.start:active{translate:0 3px;box-shadow:0 2px #00715d}
+.mode-title,.mode-title button,.tournament,.offline{display:flex;align-items:center}
+.mode-title{justify-content:space-between;margin:16px 0 8px}
+.mode-title h2{font-size:23px}
+.mode-title button{min-height:44px;gap:5px;font-size:14px;font-weight:900;color:#354967}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.games button{display:grid;justify-items:center;align-content:center;position:relative;gap:3px;min-height:clamp(95px,25vw,130px);border-radius:22px;background:linear-gradient(140deg,#fff1c4,#ffdf95);box-shadow:0 4px #f4c572,inset 0 2px #fff7;color:#85421b;font:630 clamp(16px,4.6vw,21px) var(--display)}
+.games button:nth-child(2){background:linear-gradient(130deg,#efe6ff,#e2d5ff);box-shadow:0 4px #c8b7f4,inset 0 2px #fff7;color:#573fa1}
+.games button:nth-child(3){background:linear-gradient(130deg,#d8f4ff,#b6e2ff);box-shadow:0 4px #97cefa,inset 0 2px #fff7;color:#145581}
+.games svg{width:78%;height:clamp(50px,14vw,76px);overflow:visible}
+.tournament{isolation:isolate;position:relative;overflow:hidden;margin:18px 0;width:100%;border-radius:22px;padding:8px 16px 8px 6px;color:white;background:linear-gradient(118deg,#5044b4,#7960ed);box-shadow:0 4px #463697;gap:9px;text-align:left;font:620 21px var(--display)}
+.tournament:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 8% 85%,#ffffff10 0 32px,transparent 32px 64px)}
+.tournament .cup-art{position:static;width:85px;height:62px;transform:none}
+.tournament small{display:block;font:800 14px "Nunito Variable",sans-serif}
+.tournament>svg:last-child{margin-left:auto}
+.offline{gap:6px;justify-content:center;margin-top:12px;font-size:13px}
+body .bottom-navigation{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;inset:auto 0 0;z-index:10;margin:0 auto;width:min(100%,680px);height:74px;padding:7px 10px 8px;gap:4px;border:0;border-radius:26px 26px 0 0;background:white;box-shadow:0 -4px 21px #27466012}
+body .bottom-navigation button{border:0;box-shadow:none;border-radius:20px;font:560 14px var(--display);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;color:#425975;background:transparent;padding:0}
+body .bottom-navigation button[aria-current]{background:#dcf9f0;color:#006654;box-shadow:none}
+body .bottom-navigation button svg{width:28px;height:28px}
+body .bottom-navigation button[aria-current] svg{animation:tab-lift .18s ease-out}
+@keyframes tab-lift{50%{transform:translateY(-2px)}}
+body .modal:not(:has(.study)){inset:auto 0 0;margin:auto;width:min(100%,620px);max-height:94dvh;border-radius:30px 30px 0 0;translate:none;transform:none;padding:0 18px 24px;box-shadow:0 -8px 34px #16283a20}
+body .modal:not(:has(.study)) .modal-heading{padding:19px 0 6px;touch-action:none}
+body .modal:not(:has(.study)) .modal-heading:before{content:"";position:absolute;width:44px;height:5px;border-radius:4px;background:#d3dfe9;top:8px;left:calc(50% - 22px)}
+body .modal:has(.academy,.archive-tile,.archive-detail){height:100dvh;max-height:100dvh;border-radius:0}
+body .modal:has(.academy,.archive-tile,.archive-detail) .modal-heading:before{display:none}
+body .modal .modal-heading h2{font-size:24px}
+body .shade{background:#102e50a1}
+body .play-session{background:linear-gradient(#d9f4ff,transparent 34%),var(--paper)}
+.play-session .game-bar .icon-btn{background:#ffffffac;border-radius:16px}
+.play-session .game-progress .track{background:#fff}
+.play-session .play-board>:first-child{animation:rise .28s var(--ease)}
+.modal .prize{animation:bounce-in .44s var(--ease)}
+.play-session .move-actions .action{border-radius:18px}
+@keyframes rise{from{transform:translateY(12px) scale(.98);opacity:.5}}
+@keyframes bounce-in{0%{scale:.7;rotate:-6deg}60%{scale:1.14;rotate:4deg}}
+@media(max-height:700px){.game-home .valley{min-height:190px}.game-home .hero-art{max-width:176px}.mode-title{margin:8px 0 4px}.tournament{margin:14px 0}.game-home h1{font-size:36px}.game-home .hero-text{padding-top:6px}}
+@media(max-width:350px){.top .wallet button{padding:0 3px;font-size:12px}.top .wallet{gap:1px}.games{gap:7px}}
+@media(orientation:landscape) and (max-height:500px){body .bottom-navigation{height:55px}body .bottom-navigation button{flex-direction:row}.game-home .valley{min-height:175px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body .wallet button:not(.icon-btn){background:#ffffffd9;border:solid transparent;border-width:6px 0;background-clip:padding-box;border-radius:20px;min-width:44px}
+body .wallet .language-flag{display:none}
+body .modal:has(.academy) .modal-heading{margin-inline:-18px;padding:10px 16px}
+body .modal .missions{padding:4px 0;box-shadow:none;border:0}
+.modal .missions>h2{display:none}
+.modal .quest{gap:9px}
+.modal .quest-info>div{white-space:nowrap;overflow-wrap:normal}
+.modal .quest-info strong{font-size:14px}
+.modal .month-goal{padding:9px}
+.game-home>.cf-account{width:92%;margin:12px auto;font-size:13px}
+.play-session .response.correct .coach-bird,.play-session .move-gain,.loot-list .loot-item{animation:bounce-in .46s var(--ease)}
+.play-session .response.correct .move-gain{position:relative}
+.play-session .response.correct .move-gain:after{content:"✦";position:absolute;color:#e59b1b;left:45%;top:0;pointer-events:none;animation:little-star .75s ease-out both}
+@keyframes little-star{from{transform:translateY(0);opacity:1}to{transform:translateY(-42px) rotate(60deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.play-session .response.correct .move-gain:after{display:none}}
+html[data-still=true] .play-session .response.correct .move-gain:after{display:none}
+body .cf-choice p .privacy-inline{display:inline;padding:0;min-height:0;border:0;border-radius:0;color:#00634e;background:none;text-decoration:underline;font:inherit}

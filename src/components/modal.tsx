@@ -1,26 +1,48 @@
+import {rememberScroll} from "./remember-scroll";
+import {AppArt,GameArt} from "./app-art";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowLeft, X } from "lucide-react";
-import {useLayoutEffect,useRef,type ReactNode} from "react";
+import {useContext,useLayoutEffect,useRef,type ReactNode} from "react";
 
-export function Modal({ title, children, onClose, closeLabel, back=false, scrollKey }: {
-  title: string; children: ReactNode; onClose: () => void; closeLabel: string; back?:boolean; scrollKey?:string;
+export function Modal({ art,title, children, onClose, closeLabel, back=false, scrollKey }: {
+  art?:string; title: string; children: ReactNode; onClose: () => void; closeLabel: string; back?:boolean; scrollKey?:string;
 }) {
   const popup=useRef<HTMLDivElement>(null);
+  const inGame=useContext(GameArt);
+  function dismiss(){
+    const el=popup.current;
+    if(!inGame||!el||!el.animate||el.querySelector(".study")||
+        document.documentElement.dataset.still==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches){
+      onClose();
+      return;
+    }
+    if(el.dataset.leaving)return;
+    el.dataset.leaving="true";
+    const dragged=!!el.style.translate;
+    const exit=el.animate([{translate:el.style.translate||"0 0",opacity:1},
+      {translate:dragged?"0 100%":"0 20px",opacity:0}],
+      {duration:dragged?155:105,easing:"ease-out",fill:"forwards"});
+    exit.onfinish=()=>{
+      if(el.isConnected){
+        el.style.translate="";
+        delete el.dataset.leaving;
+        exit.cancel();
+        onClose();
+      }
+    };
+  }
   useLayoutEffect(()=>{
     const el=popup.current;
     if(!el||!scrollKey)return;
-    const key="one-move-scroll:"+scrollKey;
-    try{el.scrollTop=Number(sessionStorage.getItem(key)||0);}catch{}
-    const save=()=>{try{sessionStorage.setItem(key,String(el.scrollTop));}catch{}};
-    el.addEventListener("scroll",save,{passive:true});
-    return()=>el.removeEventListener("scroll",save);
+    return rememberScroll("one-move-scroll:"+scrollKey,el);
   },[scrollKey]);
   return (
-    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="shade" />
         <Dialog.Popup ref={popup} initialFocus={popup} className="modal">
           <div className="modal-heading">
+            {art&&<AppArt kind={art}/>}
             <Dialog.Title>{title}</Dialog.Title>
             <Dialog.Close className={`icon-btn modal-x ${back?"modal-back":""}`} aria-label={closeLabel} title={closeLabel}>{back?<ArrowLeft/>:<X />}</Dialog.Close>
           </div>

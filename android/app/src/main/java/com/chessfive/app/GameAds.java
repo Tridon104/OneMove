@@ -7,9 +7,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.webkit.WebView;
 import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebViewFeature;
 
 import com.google.android.gms.ads.*;
 import com.google.android.gms.ads.rewarded.*;
@@ -27,19 +28,30 @@ final class GameAds {
     private boolean ready, initializing, asking, closed, foreground;
     private String placement = "";
     private AdView banner;
-    private int width;
+    private final WebView game;
+    private int center, limit;
+    private boolean fixed, filled;
     private long nextLoad;
+    private final Runnable discard=this::removeBanner;
+    private final Runnable requestBanner=this::loadBanner;
     private Request pending;
 
-    GameAds(Activity activity, FrameLayout container) {
+    GameAds(Activity activity, FrameLayout container, WebView web) {
+        game=web;
         host = activity;
         slot = container;
         italian = "it".equals(Locale.getDefault().getLanguage());
         preferences = host.getSharedPreferences(BuildConfig.TEST_ADS ? "demo" : "production", 0);
         consent = UserMessagingPlatform.getConsentInformation(host);
-        slot.addOnLayoutChangeListener((view,l,t,r,b,oldL,oldT,oldR,oldB) -> {
-            if (r-l != oldR-oldL) render();
+        game.setOnScrollChangeListener((view,x,y,oldX,oldY)->align());
+        game.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,oright,ob)->{
+            if (r-l!=oright-ol || b-t!=ob-ot) {
+                center=0;
+                align();
+                render();
+            }
         });
+        slot.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->align());
     }
 
     private String tr(String it,String en) { return italian ? it : en; }
@@ -80,7 +92,11 @@ final class GameAds {
 
     private void prepare() {
         if (closed || asking || !foreground) return;
-        if (!preferences.contains("allowed")) { preferences(); return; }
+        if (!preferences.contains("allowed")) {
+            // Keep the first launch clear. Ask between games or on a requested reward.
+            if (pending!=null || "daily".equals(placement) || "rush".equals(placement) || "lesson".equals(placement)) preferences();
+            return;
+        }
         if (!preferences.getBoolean("allowed",false)) { finish(pending,false); return; }
         if (ready && permitted()) { render(); loadReward(); return; }
         if (initializing) return;
@@ -115,23 +131,48 @@ final class GameAds {
 
     void banner(String name) {
         placement = Arrays.asList("home","daily","archive","rush","learn","lesson","cup").contains(name) ? name : "";
-        if (placement.isEmpty()) { removeBanner(); return; }
+        timer.removeCallbacks(discard);
+        timer.removeCallbacks(requestBanner);
+        center=0;
+        slot.setVisibility(View.INVISIBLE);
+        if (placement.isEmpty()) {
+            // Don't destroy and recreate a second WebView during a tab switch.
+            // A parked banner is invisible, paused and never refreshes.
+            if (banner!=null) {
+                banner.pause();
+                timer.postDelayed(discard,30000);
+            }
+            return;
+        }
         prepare();
     }
 
     private void render() {
         if (!ready || !permitted() || placement.isEmpty() || asking || pending!=null || !foreground) return;
-        int dp=(int)(slot.getWidth()/host.getResources().getDisplayMetrics().density);
-        if(dp<300) { removeBanner(); return; }
-        if(banner!=null && width==dp) return;
-        removeBanner();
-        if(android.os.SystemClock.elapsedRealtime()<nextLoad)return;
-        width=dp;
+        if (game.getWidth()<AdSize.BANNER.getWidthInPixels(host)) { removeBanner(); return; }
+        if (banner!=null) {
+            banner.resume();
+            if (filled) notifySlot(placement);
+            return;
+        }
+        timer.removeCallbacks(requestBanner);
+        timer.postDelayed(requestBanner,180);
+    }
+
+    private void loadBanner() {
+        if (banner!=null || !ready || !permitted() || placement.isEmpty() || asking ||
+                pending!=null || !foreground || android.os.SystemClock.elapsedRealtime()<nextLoad ||
+                game.getWidth()<AdSize.BANNER.getWidthInPixels(host))return;
         AdView view=new AdView(host);
         banner=view;
-        view.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(host,dp));
+        view.setAdSize(AdSize.BANNER);
         view.setAdUnitId(BuildConfig.BANNER);
         view.setAdListener(new AdListener(){
+            @Override public void onAdLoaded(){
+                if(banner!=view || closed)return;
+                filled=true;
+                if (!placement.isEmpty() && foreground && permitted())notifySlot(placement);
+            }
             @Override public void onAdFailedToLoad(LoadAdError error) {
                 if (banner==view) {
                     nextLoad=android.os.SystemClock.elapsedRealtime()+60000;
@@ -139,24 +180,60 @@ final class GameAds {
                 }
             }
         });
-        FrameLayout.LayoutParams bounds=new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER);
-        // Keep the ad separated from the bottom navigation. The margin disappears with the ad.
-        bounds.topMargin=Math.round(12*host.getResources().getDisplayMetrics().density);
-        slot.addView(view,bounds);
-        slot.setVisibility(View.VISIBLE);
+        slot.addView(view,new FrameLayout.LayoutParams(AdSize.BANNER.getWidthInPixels(host),
+            AdSize.BANNER.getHeightInPixels(host),Gravity.CENTER_HORIZONTAL));
         view.loadAd(new AdRequest.Builder().build());
     }
 
+    private void notifySlot(String name){
+        // Only the allowlisted placement name or the empty string reaches JS.
+        if(!closed)game.evaluateJavascript("window.dispatchEvent(new CustomEvent('game-ad',{detail:'"+name+"'}))",null);
+    }
+
+    void position(String data){
+        if(!filled || placement.isEmpty() || !data.startsWith(placement+":"))return;
+        center=0;
+        String pos=data.substring(placement.length()+1);
+        if(pos.matches("[0-9]{1,7},[0-9]{1,5},[0-9]{1,5},[01]")){
+            String[] values=pos.split(",");
+            int viewport=Integer.parseInt(values[1]);
+            if(viewport>=320){
+                float scale=game.getWidth()/(float)viewport;
+                center=Math.round(Integer.parseInt(values[0])*scale);
+                limit=Math.round(Integer.parseInt(values[2])*scale);
+                fixed="1".equals(values[3]);
+            }
+        }
+        align();
+    }
+
+    private void align(){
+        // Privacy changes and lifecycle events invalidate the slot immediately.
+        // Do not call UMP or SharedPreferences on each scroll tick.
+        int h=slot.getHeight();
+        int top=center-h/2-(fixed?0:game.getScrollY());
+        if(!filled || center<=0 || h==0 || top<0 || top+h>Math.min(game.getHeight(),limit)
+                || !foreground || pending!=null || placement.isEmpty()){
+            slot.setVisibility(View.INVISIBLE);
+            return;
+        }
+        slot.setTranslationY(top);
+        slot.setVisibility(View.VISIBLE);
+    }
+
     private void removeBanner() {
-        // INVISIBLE plus zero height keeps the measured width for adaptive ads.
+        timer.removeCallbacks(requestBanner);
+        timer.removeCallbacks(discard);
+        center=0;
+        slot.setVisibility(View.INVISIBLE);
+        if(filled)notifySlot("");
+        filled=false;
         if(banner!=null) {
             AdView old=banner;
             banner=null;
             slot.removeView(old);
             old.destroy();
         }
-        slot.setVisibility(View.INVISIBLE);
     }
 
     private static final class Request {
@@ -164,7 +241,11 @@ final class GameAds {
         final JavaScriptReplyProxy reply;
         boolean loading, showing, earned;
         Request(String id,JavaScriptReplyProxy reply) { this.id=id;this.reply=reply; }
-        void send(boolean earned) { reply.postMessage((earned?"earned:":"closed:")+id); }
+        void send(boolean earned) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                reply.postMessage((earned?"earned:":"closed:")+id);
+            }
+        }
     }
 
     void reward(String id,JavaScriptReplyProxy reply) {
@@ -172,6 +253,7 @@ final class GameAds {
         Request request=new Request(id,reply);
         if(pending!=null || closed || asking || !foreground) { request.send(false); return; }
         pending=request;
+        align();
         if(banner!=null) banner.pause();
         timer.postDelayed(()->{ if(!request.showing)finish(request,false); },30000);
         prepare();
@@ -204,19 +286,21 @@ final class GameAds {
     private void finish(Request r,boolean earned) {
         if(r==null || pending!=r)return;
         pending=null;
+        align();
         if(!closed)r.send(earned);
-        if(banner!=null && foreground)banner.resume();
         render();
     }
 
     void resume() {
         foreground=true;
-        if(banner!=null) banner.resume();
+        if(banner!=null && !permitted())removeBanner();
+        align();
         if(!placement.isEmpty() || pending!=null) prepare();
     }
 
     void pause() {
         foreground=false;
+        align();
         if(banner!=null) banner.pause();
     }
 

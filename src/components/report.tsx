@@ -1,4 +1,5 @@
 "use client";
+import {isLocalPlay} from "@/lib/play-app";
 import {useEffect,useState} from "react";
 import {labels,type Language} from "@/lib/language";
 type Config={healthy:boolean;release:string;reports:boolean;notice?:string;privacy?:string;support?:string;response?:string;operator?:string;minimum?:string;law?:string;provider?:string};
@@ -6,6 +7,7 @@ let pending:Promise<Config>|undefined;
 export function useStatus(){
   const [status,set]=useState<Config>();
   useEffect(()=>{
+    if(isLocalPlay())return;
     let stopped=false;
     const update=()=>{
       pending??=fetch("/api/status",{credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(6000)}).then(r=>r.json()).finally(()=>{pending=undefined;});

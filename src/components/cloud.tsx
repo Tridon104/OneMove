@@ -1,6 +1,6 @@
 "use client";
 import {saveMobile} from "@/lib/mobile-ads";
-import {isPlayApp} from "@/lib/play-app";
+import {isLocalPlay,isPlayApp} from "@/lib/play-app";
 import {useEffect,useState} from "react";
 import {defaultProgress,loadProgress,saveProgress,subscribeProgress,type Progress} from "@/lib/progress";
 import {labels,type Language} from "@/lib/language";
@@ -44,6 +44,7 @@ export function useCloud(){
   const [offline,setOffline]=useState(false);
   const [mismatch,setMismatch]=useState(false);
   useEffect(()=>{
+    if(isLocalPlay())return;
     let stop=false,timer=0,retry=false;
     async function refresh(){
       if(stop)return;

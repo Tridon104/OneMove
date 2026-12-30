@@ -1,0 +1,9 @@
+<resources>
+    <style name="GameBase" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#C3F1FF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#C3F1FF</item>
+        <item name="android:colorAccent">#007961</item>
+    </style>
+    <style name="ChessFive" parent="GameBase"/>
+</resources>

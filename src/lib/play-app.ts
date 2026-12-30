@@ -13,3 +13,9 @@ export function rememberPlayApp() {
   try { sessionStorage.setItem("cf-android","1"); }
   catch { /* The launch parameter also survives the in-game history. */ }
 }
+
+// This origin is served exclusively by the native asset handler. Never enable
+// network services from a query parameter or an imported backup.
+export function isLocalPlay(){
+  return typeof location!=="undefined" && location.origin==="https://local.chessfive.invalid";
+}

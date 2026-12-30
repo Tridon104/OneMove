@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:appCategory="game" android:icon="@mipmap/launcher" android:label="@string/app_name"
-        android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:supportsRtl="true" android:theme="@style/ChessFive">
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adMobApp}"/>
         <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>
         <activity android:name=".Launcher" android:exported="true" android:windowSoftInputMode="adjustResize"

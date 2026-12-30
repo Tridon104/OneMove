@@ -29,11 +29,18 @@ function tone(
   osc.stop(start + duration + 0.02);
 }
 
-export function playSound(
-  kind: "select" | "good" | "bad" | "combo" | "chest" | "rank" | "win" | "hint",
-  muted: boolean,
-) {
+type GameCue="select"|"good"|"bad"|"combo"|"chest"|"rank"|"win"|"hint";
+type PieceCue="lift"|"move"|"capture"|"castle";
+let nativePlayer:((sound:GameCue|PieceCue)=>void)|undefined;
+export function registerGameAudio(play:(sound:GameCue|PieceCue)=>void){
+  nativePlayer=play;
+}
+export function pieceSound(kind:PieceCue){
+  nativePlayer?.(kind);
+}
+export function playSound(kind:GameCue,muted:boolean) {
   if (muted) return;
+  if (nativePlayer) return nativePlayer(kind);
   const context = audio();
   if (!context) return;
   if (context.state === "suspended") void context.resume();

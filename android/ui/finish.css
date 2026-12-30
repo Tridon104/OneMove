@@ -1,0 +1,77 @@
+/* Explore and its two paths to rewards. The gold treatment means ready to claim. */
+.game-links{display:grid;grid-template-columns:minmax(0,1fr);gap:17px;margin-top:20px}
+.game-links .mode-title{margin:0 0 -3px;gap:6px;min-height:44px}
+.mode-title h2{font:650 clamp(22px,6.1vw,28px)/1 var(--display);letter-spacing:-.02em;color:#1c3c5d}
+.mode-title .quest-link{
+  background:#fff;border:1.5px solid #d5e5f1;color:#24466a;box-shadow:0 3px #d5e4f0;
+  border-radius:17px;padding:4px 8px;gap:6px;white-space:nowrap;font:605 16px/1 var(--display)
+}
+.quest-link>svg:first-child{width:30px;height:30px}
+.quest-link>svg:last-child{color:#52728d;margin-left:-3px}
+.quest-link b{background:#e2f5ff;color:#226496;padding:6px 7px;border-radius:10px;font:650 13px/1 var(--display)}
+.quest-link[data-ready=true]{background:linear-gradient(170deg,#fffae7,#ffedb9);border-color:#f5d287;box-shadow:0 3px #edc36a;color:#69421b}
+.quest-link[data-ready=true] b{background:#ffcf50;color:#663c12;box-shadow:inset 0 1px #ffdf75}
+.quest-link[data-ready=true]>svg:last-child{color:#96621f}
+.game-links .games{gap:clamp(8px,2.7vw,15px)}
+.game-links .games button{gap:5px}
+.game-links .tournament{margin:1px 0 2px}
+.game-links .tournament>svg:last-child{background:#ffffff24;border-radius:50%;width:32px;height:32px;padding:6px;stroke-width:2.7}
+.game-links .welcome-wrap{display:grid;gap:6px}
+.game-links .welcome-week{background:linear-gradient(105deg,#fffaea,white);border-color:#f1ddae;border-radius:21px;padding-inline:12px;box-shadow:0 3px #f0dfb8}
+.game-links .welcome-week summary{min-height:68px;gap:12px;touch-action:manipulation;user-select:none}
+.game-links .welcome-week summary .welcome-art{width:47px;height:47px;display:grid;place-items:center}
+.game-links .welcome-week summary small{font-size:13px;font-weight:900;margin-bottom:3px}
+.game-links .welcome-week summary strong{font-size:18px;color:#40375f}
+.game-links .welcome-week summary>svg{width:30px;height:30px;border-radius:50%;background:#ffefc6;color:#815023;padding:6px;stroke-width:3;transition:transform .16s ease-out}
+.game-links .home-utility{
+  display:flex;align-items:center;gap:12px;min-height:54px;width:100%;padding:8px 13px;
+  font:570 17px/1.15 var(--display);color:#365572;text-align:left;background:white;
+  border-radius:18px;border:1px solid #e0ebf4;box-shadow:0 3px #dce8f0
+}
+.home-utility svg{flex:none}
+.home-utility>svg:first-child{padding:6px;width:34px;height:34px;border-radius:12px;background:#def3ff;color:#2078a7}
+.home-utility>svg:last-child{margin-left:auto;stroke-width:2.8;color:#7694ad}
+.reminder-link>svg:first-child{background:#ddfbf2;color:#008865}
+.game-links>.cf-choice{margin-block:0}
+.game-links .welcome-earned{padding-left:6px}
+body .modal .missions{display:grid;gap:10px}
+body .modal .missions .quest{padding:10px 12px;box-shadow:0 3px #dce8f0;background:white;min-height:72px;border:0;border-radius:18px}
+body .modal .missions .quest:has(.claim){background:#fff7dc;box-shadow:0 3px #f4d293}
+body .modal .quest>.claim{background:#009c77;color:white;border:0;box-shadow:0 3px #00735c;min-height:44px}
+body .modal .quest>svg:first-child{width:32px;flex-shrink:0}
+body .modal .quest .quest-info{min-width:0}
+body .modal .quest .bonus{white-space:nowrap;flex-shrink:0}
+body .modal .quest .claimed{margin-inline:14px}
+body .modal .quest:has(.claimed){background:#e5fbf4}
+@media(max-width:350px){
+  .mode-title .quest-link{font-size:15px;gap:4px;padding-inline:6px}
+  .quest-link b{font-size:12px;padding-inline:5px}
+  .game-links .welcome-week summary strong{font-size:16px}
+  .game-links .tournament small{font-size:13px}
+  body .modal .missions .quest{padding-inline:8px;gap:6px}
+  body .modal .quest .quest-info strong{font-size:13px}
+  body .modal .quest>svg:first-child{width:27px}
+}
+body .swatch{display:block;aspect-ratio:2}
+body .swatch>svg{display:block;height:100%;width:100%}
+body .modal:has(.how-to) .action.light{justify-content:flex-start;gap:12px;padding:12px 15px;border:0;border-radius:18px;box-shadow:0 3px #dce8f0;text-align:left}
+body .modal:has(.how-to) .action.light svg:first-child{color:#00977d;flex:none}
+body .modal:has(.how-to) .action.light svg:last-child{color:#6b879f;margin-left:auto;flex:none}
+body .modal:has(.how-to) .glossary{background:#fff;border-radius:18px;padding:14px;box-shadow:0 3px #dce8f0}
+body .modal:has(.how-to) .release-marker{font-size:13px;text-align:center;color:#566d86}
+
+.age-screen{min-height:100vh;min-height:100dvh;background:linear-gradient(#c3effe,#ecf8ff 55%,#f2f7fc);display:grid;place-items:center;padding:18px 16px 25px;color:#213957}
+.age-box{width:min(100%,400px);text-align:center}
+.age-brand{display:flex;align-items:center;justify-content:space-between;margin:0 4px 10px}
+.age-brand button{padding:10px 14px;border-radius:20px;background:#ffffffc9;font-weight:800;color:#24506b}
+.age-box>[data-pico]{width:clamp(78px,17vh,155px);height:auto;margin:0 auto -8px;display:block;position:relative}
+.age-box section{padding:22px;border-radius:28px;background:#fff;box-shadow:0 6px #27466014,0 14px 32px #286e9510}
+.age-box h1{font:650 clamp(23px,6.6vw,30px)/1.1 var(--display);margin:0}
+.age-box p{margin:8px 0 16px;line-height:1.35;color:#445d73;font-weight:700}
+.age-options{display:grid;gap:9px;margin-bottom:18px}
+.age-options button{position:relative;min-height:46px;background:#f4f8fc;border:2px solid #e3ebf2;border-radius:16px;font:580 18px var(--display)}
+.age-options button[aria-pressed=true]{color:#006753;background:#dffbf1;border-color:#00a788}
+.age-options svg{position:absolute;right:14px;top:11px}
+.age-box small{display:flex;align-items:center;text-align:left;gap:9px;font-weight:700;color:#516b81;line-height:1.35;margin-top:18px}
+.age-box small svg{flex:none;color:#008769}
+html[data-local-play] .bottom-navigation{grid-template-columns:repeat(2,1fr)}

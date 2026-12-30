@@ -1,0 +1,183 @@
+/* One reserved, touch-free band. Android owns the creative. */
+.game-ad-space,.game-ad-rest{display:grid;grid-column:1/-1;justify-items:center;align-content:center;min-height:84px;flex-shrink:0;pointer-events:auto}
+.game-ad-space>div{height:54px}
+.game-home>:is(.game-ad-space,.game-ad-rest){margin:8px 0 -12px}
+.game-ad-space{grid-template-columns:minmax(0,1fr)}
+.game-ad-space>div{width:320px;max-width:none;justify-self:center}
+
+/* Each destination opens onto the same valley as the daily board. */
+:root{--ease:cubic-bezier(.2,.72,.24,1);--ledge:0 4px #dce8f0,0 8px 18px #204a740b}
+body:has(.cup-page,.friends,.summit){background:linear-gradient(var(--sky) 0 90px,var(--paper) 90px)}
+body main.content:is(.cup-page,:has(.friends,.summit)){width:min(100%,680px);padding-top:0;display:block}
+body .panel,body .friend-card{box-shadow:var(--ledge);border-color:#e4edf4}
+body .action:not(.light,.ranked,.cup-link,.private,.cup-review,.start,:disabled){background:linear-gradient(165deg,#00a883,#008c72);box-shadow:0 4px #00715d,inset 0 2px #ffffff38}
+body .cup-lobby.panel,body .friend-card.duel{border:0;box-shadow:none;background:none;overflow:visible}
+body .cup-lobby .cup-ticket,body .duel>header,.summit{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:0 0 50% 50% / 0 0 14% 14%;
+  background:linear-gradient(var(--sky),#d2daff 52%,#b4aaff);padding:10px 5.7% 48px;
+  min-height:clamp(196px,55vw,298px);color:#163b60
+}
+.stadium,body .duel header .scenery,.summit .scenery,.sheet-scene .scenery{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+body .cup-lobby .cup-ticket h1,body .duel header h2,.summit h1{font:670 clamp(34px,9vw,54px)/.98 var(--display);letter-spacing:-.03em;color:#173859}
+.stadium{mask-image:linear-gradient(to right,#0003 29%,#000 65%)}
+body .cup-lobby .cup-ticket h1{margin:10px 0 7px;max-width:57%}
+body .cup-lobby .cup-ticket p{font-size:clamp(13px,3.55vw,19px);max-width:54%;font-weight:860;color:#2d416d;text-wrap:balance}
+body .cup-lobby .cup-art{right:1%;width:46%;top:auto;bottom:24%;transform:none;max-width:none;filter:drop-shadow(0 5px 1px #54378116)}
+body .cup-lobby .cup-kicker,.summit-copy span,body .friend-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;background:#ffffffd9;color:#3a488e;font:900 clamp(12px,3.4vw,16px)/1.2 "Nunito Variable",sans-serif}
+body .cup-lobby .cup-controls,body .duel>.friend-body{
+  position:relative;width:92%;margin:-30px auto 0;background:white;box-shadow:var(--ledge);
+  padding:15px;gap:15px;border-radius:26px
+}
+body .cup-lobby .cup-controls:before{display:none}
+body .cup-stats:first-child{margin:0}
+body .cup-lobby .cup-stats>div{border:0;border-radius:17px;padding:12px 2px;box-shadow:none}
+body .cup-shortcuts{padding-top:8px}
+body .cup-page .action.ranked{background:linear-gradient(165deg,#826aec,#5d4ac8);box-shadow:0 4px #4736a8,inset 0 2px #ffffff42}
+body .cup-page .action.ranked:disabled{background:#efebff;color:#67559a;box-shadow:none}
+body .cup-ranking-column,body .cup-page .cup-result{width:92%;margin:20px auto}
+body .cup-ranking-column:has(.game-ad-space,.game-ad-rest){margin-top:7px;gap:6px}
+body .cup-page .standings{padding:15px;border-radius:25px;border:0}
+body .cup-page .standings h2{color:#44349a;font-size:23px}
+body .standings .options,body .profile-tabs,body .archive-filters{padding:4px;border-radius:17px}
+body .standings .options button,body .profile-tabs button,body .archive-filters button{border-radius:14px;min-height:44px}
+body .friends{width:100%;display:flex;flex-direction:column;gap:0}
+body .friends-title{padding:0 6%;background:var(--sky)}
+body .friends-title:not(:has(button)){position:absolute;width:1px;height:1px;overflow:hidden;padding:0;clip-path:inset(50%)}
+body .friends-title h1{font-size:18px;color:#245676}
+body .friends-title button{background:#ffffffb8}
+body .duel>header{--sky:#c3f1ff;background:linear-gradient(var(--sky),#bdf2e6);gap:0;padding-right:2%}
+body .duel>header:before{display:none}
+body .duel>header h2{max-width:5.25em;margin-top:12px}
+body .duel .duel-art{width:51%;max-width:none;align-self:flex-end}
+body .duel .friend-body p,body .club .friend-body p{color:#395575;font-size:15px;line-height:1.45}
+body .friend-card.club{width:92%;margin:20px auto 0;border:0}
+body .friend-card.club header{min-height:105px;background:linear-gradient(145deg,#eee9ff,#d1c5ff);color:#473897}
+body .friend-card.club .friend-body{padding:15px}
+body .friend-card.club .group-actions .action{min-height:48px}
+body .friends .friend-tag{color:#176255}
+
+/* Profile and inventory */
+.summit{background:linear-gradient(var(--sky),#aceffc);min-height:clamp(169px,48vw,248px);display:flex;align-items:center}
+.summit[data-art=collection]{background:linear-gradient(var(--sky),#ffe6b4)}
+.summit[data-art=collection] .scenery{filter:hue-rotate(-48deg)}
+.summit-copy{max-width:58%;position:relative}
+.summit-copy span{color:#17605b}
+.summit-copy .art-icon{width:20px}
+.summit-copy h1{margin-top:10px;overflow-wrap:anywhere;font-size:clamp(32px,8.5vw,47px)}
+.summit-art{position:absolute;bottom:15%;right:2%;aspect-ratio:1;width:42%;max-width:236px}
+.summit-art [data-pico],.summit-art .chest{position:absolute;width:72%;left:14%;bottom:21%}
+.summit-art .chest{width:68%;left:16%;}
+body .summit~.profile-login,.summit~.profile-tabs,.summit~.cabinet{width:92%;margin-inline:auto}
+body .summit~.profile-login{position:relative;background:white;border:0;box-shadow:var(--ledge);margin-top:-29px;border-radius:23px;min-height:76px}
+.summit~.profile-tabs{margin-top:17px;margin-bottom:16px}
+.summit~.cabinet>h1{display:none}
+body .cabinet .rank-pass{border-radius:24px;background:linear-gradient(125deg,#203f69,#306e9d);box-shadow:0 4px #173a59;border:0}
+body .cabinet .title-picker{border:0;background:#ffedc5;box-shadow:0 3px #f4d492;padding:11px 8px}
+body .cabinet .stats{gap:10px}
+body .cabinet .stats>div,body .collection-groups .panel{border:0;border-radius:19px;box-shadow:0 3px #dfeaf2}
+body .collection-groups [aria-pressed=true]{background:#d7fbec;color:#006350;box-shadow:0 3px #85d9be}
+body .board-option[aria-pressed=true],body .title-option[aria-pressed=true],body .scarves [aria-pressed=true]{outline:2px solid #00ad87;box-shadow:0 4px #95e9cf}
+
+/* Colour and the miniature artwork stay attached to each sheet header. */
+body .modal:not(:has(.study)):has(.sheet-scene){background:var(--paper)}
+body .modal:not(:has(.study)) .modal-heading:has(.sheet-scene){
+  background:var(--sky);isolation:isolate;overflow:hidden;margin-inline:-18px;
+  padding:16px 14px 14px 19px;min-height:94px;gap:4px;border-radius:0 0 50% 50% / 0 0 12px 12px
+}
+body .modal:not(:has(.study)) .modal-heading:has(.sheet-scene):before{background:#83bacf}
+body .modal:not(:has(.study)) .modal-heading:has(.sheet-scene) h2{padding-right:clamp(60px,19vw,84px);font-size:clamp(21px,6.6vw,29px);line-height:1.04}
+.sheet-scene{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#c3f1ff,#b9edff)}
+.sheet-scene .scenery{top:26%;height:94%}
+.sheet-scene[data-art=learn]{background:linear-gradient(#e9dcff,#cbd6ff)}
+.sheet-scene[data-art=learn] .scenery{filter:hue-rotate(110deg)}
+.sheet-scene:is([data-art=quests],[data-art=streak],[data-art=training]){background:linear-gradient(#ffebbc,#fff8d8)}
+.sheet-scene:is([data-art=quests],[data-art=streak],[data-art=training]) .scenery{filter:hue-rotate(-54deg)}
+.sheet-art{position:absolute;right:61px;bottom:8px;width:clamp(61px,19vw,84px);height:78%;display:grid;place-items:center}
+.sheet-art svg{width:100%;height:100%;max-height:75px;overflow:visible;filter:drop-shadow(0 3px 1px #1c3e6c19)}
+.sheet-art .art-icon{width:81%}
+.modal-heading:has(.modal-back) .sheet-art{right:14px}
+body .modal:not(:has(.study)) .modal-heading:has(.sheet-scene) .modal-x{background:#fffd;border-radius:50%;box-shadow:0 3px #3553721a}
+body .modal:has(.academy,.archive-view,.archive-detail){align-content:start;height:100dvh;max-height:100dvh;gap:20px;border-radius:0}
+body .modal:has(.academy,.archive-view,.archive-detail) .modal-heading:before{display:none}
+body .modal .missions{background:transparent}
+body .modal .month-goal,body .settings-list .setting,body .settings-list .account-link{background:white;border:0;border-radius:18px;padding:10px 13px;box-shadow:0 3px #dfeaf2}
+body .settings-list{gap:12px}
+body .settings-list .language-setting{display:grid;gap:8px}
+body .settings-list .account-link{background:#d4faef}
+body .archive-list{gap:11px}
+body .archive-row,body .archive-selected,body .archive-search,body .academy .course-search{background:white;border:0;box-shadow:0 3px #dce8f0;border-radius:18px}
+body .academy .lesson-feature{box-shadow:0 4px #133553}
+body .academy .pathways>button{border:0;box-shadow:0 4px #dce8f0}
+body .academy .pathways>button:nth-of-type(even){background:linear-gradient(110deg,white 55%,#f0ebff)}
+body .modal .account-page .account-id{border-radius:22px;background:#e2f9f4}
+body .modal:has(.treasure-stage,.summary,.share-sheet){background:linear-gradient(#dbf6ff,#fff 220px)}
+body .modal:has(.treasure-stage,.summary,.share-sheet) .modal-heading{background:#dbf6ff}
+body .modal:has(.treasure-stage) .treasure-stage{border-radius:24px}
+body .modal .summary{border-radius:23px;box-shadow:0 3px #c7e9ef}
+
+body .friend-card.club .group-actions .action:not(.light):enabled{box-shadow:0 4px #4736a8,inset 0 2px #ffffff38}
+body .summit+.profile-tabs{position:relative;margin-top:-22px}
+.summit[data-art=profile] h1{font-size:clamp(26px,8.2vw,46px)}
+
+/* Navigation and sheets use short, interruptible compositor animations. */
+body .friends>section,body .cup-page .cup-lobby{animation:none}
+body .top,body .bottom-navigation{transform:translateZ(0)}
+body .top nav.desktop-navigation{display:none}
+body .cup-prize,body .cup-stars,body .scenery .clouds,body .glint{animation:none}
+body :is(.summit-art,.sheet-scene,.game-home,.cabinet) [data-pico] *{animation-iteration-count:1}
+body .profile-tabs,body .standings .options{touch-action:manipulation}
+body .cabinet :is(.badge-item,.board-option,.title-option){content-visibility:auto;contain-intrinsic-block-size:auto 100px}
+body .cabinet .board-option{contain-intrinsic-block-size:auto 122px}
+body .cabinet .title-option{contain-intrinsic-block-size:auto 44px}
+body .cup-ticket .cup-art,body .summit-art,body .duel-art{animation:enter-screen .15s ease-out}
+body .game-links .games button:active,body .game-links .tournament:active,body .game-links .quest-link:active{translate:0 2px}
+@keyframes enter-screen{from{transform:translate3d(0,5px,0);opacity:.86}}
+body .bottom-navigation{isolation:isolate}
+body .bottom-navigation:has([aria-current])::before{
+  content:"";position:absolute;inset:7px auto 8px 10px;width:calc((100% - 32px)/4);border-radius:20px;
+  background:#dcf9f0;z-index:-1;transition:transform .17s var(--ease);pointer-events:none
+}
+body .bottom-navigation:has(button:nth-child(2)[aria-current])::before{transform:translateX(calc(100% + 4px))}
+body .bottom-navigation:has(button:nth-child(3)[aria-current])::before{transform:translateX(calc(200% + 8px))}
+body .bottom-navigation:has(button:nth-child(4)[aria-current])::before{transform:translateX(calc(300% + 12px))}
+body .bottom-navigation button[aria-current]{background:transparent}
+body .bottom-navigation button{transition:scale .18s var(--ease),color .2s}
+body .modal[data-leaving]{pointer-events:none}
+body .modal:not(:has(.study)){animation:arrive-sheet .17s cubic-bezier(.2,.7,.25,1)}
+@keyframes arrive-sheet{from{transform:translate3d(0,24px,0);opacity:.6}}
+body .shade{animation:fade .12s ease-out}
+body .play-session{
+  background:radial-gradient(ellipse 66px 18px at 90% 122px,#ffffff70 98%,transparent),
+    radial-gradient(ellipse 31px 28px at 89% 109px,#ffffff70 98%,transparent),
+    linear-gradient(var(--sky),#e2f6ff 20%,var(--paper) 51%)
+}
+body .play-session .game-bar .icon-btn{border-radius:50%;background:#fffd;box-shadow:0 3px #224c7912}
+body .play-session .response{border:0;border-radius:22px;transition:background-color .19s,color .17s,box-shadow .19s}
+body .play-session .response.correct{background:linear-gradient(120deg,#cdf9ea,#e2faf4)}
+body .play-session .run-stats{background:#fffc;border-radius:99px;padding:5px 8px}
+body .play-session .play-board>:first-child{animation:board-in .14s var(--ease)}
+@keyframes board-in{from{opacity:.72;transform:translateY(7px)}}
+body [data-man][data-travel=move]{animation-duration:calc(var(--duration) + 22ms);animation-timing-function:cubic-bezier(.19,.67,.26,1)}
+body [data-man][data-travel=drop]{animation-duration:92ms}
+body .play-session .track>*,body .missions .track>*{transition:width .34s var(--ease)}
+body .academy .pathways>button,body .archive-row,body .collection-groups button{transition:scale .18s var(--ease),background-color .23s}
+@media(max-width:350px){body .play-session .run-stats{padding:4px;gap:3px;font-size:12px}}
+
+/* Keep the playable area clear. The colours at the top echo the mode tile. */
+body .play-session.rush-arena{background:linear-gradient(#ffebba,#fff6de 18%,var(--paper) 48%)}
+body .play-session.cup-arena{background:linear-gradient(#dfdbff,#eeedff 18%,var(--paper) 48%)}
+body .rush-arena .lives svg{transition:color .26s var(--ease)}
+body .cup-clock{font-variant-numeric:tabular-nums}
+body .modal:has(.study){
+  background:linear-gradient(#e7deff,#eef0ff 22%,var(--paper) 48%);
+  animation:enter-screen .14s var(--ease)
+}
+body .modal:has(.study) h2{color:#3f387e;background:transparent}
+body .modal:has(.study) :is(.modal-x,.exit-study){background:#fffd;border-radius:50%}
+body .study-meter .track{background:#fffd}
+body .study-meter .track span{transition:width .34s var(--ease)}
+body .study-coach>div:first-child{border:0;box-shadow:var(--ledge)}
+body .modal:not(:has(.study,.sheet-scene)){background:linear-gradient(#dbf6ff,white 170px)}
+body .modal:not(:has(.study,.sheet-scene)) .modal-heading{background:#dbf6ff;margin-inline:-18px;padding-inline:18px}
+body .modal:not(:has(.study)) .modal-x{border-radius:50%;background:#fffd}
+body .modal .result-actions button{border-radius:18px;transition:scale .18s var(--ease)}

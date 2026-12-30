@@ -1,5 +1,6 @@
+import {GameArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
-import {isPlayApp} from "@/lib/play-app";
+import {isLocalPlay,isPlayApp} from "@/lib/play-app";
 import {WeekLink} from "./daily-summary";
 import {RoyalCrest} from "./art/royal-crest";
 import {Sponsor} from "./sponsor";
@@ -11,7 +12,7 @@ import {Consent} from "./consent";
 import { AnimatedNumber } from "./animated-number";
 import { RankLadder } from "./rank-ladder";
 import { CupArt } from "./art/cup";
-import { useState, useEffect, type ReactNode } from "react";
+import { useContext, useState, useEffect, type ReactNode } from "react";
 import type { CupTable } from "@/lib/cup";
 import { BookOpen, Users, CalendarDays, Check, ChevronRight, Clock3, Play, Puzzle, Settings } from "lucide-react";
 import { Icon, type IconName } from "./art/icon";
@@ -42,6 +43,7 @@ function LanguageFlag({ language }: { language: Language }) {
 
 function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;screen:Screen;navigate:Navigate;mobile?:boolean}) {
   const t=labels(progress.language);
+  const renderArt=useContext(GameArt);
   const links = [
     ["home", "house", t("Gioca", "Play")],
     ["cup", "trophy", t("Coppa", "Cup")],
@@ -51,9 +53,11 @@ function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;s
   ] as const;
 
   return <nav className={mobile?"bottom-navigation":"desktop-navigation"} aria-label={t("Menu principale", "Main menu")}>
-          {links.filter(([id])=>id!=="premium"||!isPlayApp()).map(([id, icon, title]) =>
+          {links.filter(([id])=>isLocalPlay()?id==="home"||id==="awards":id!=="premium"||!isPlayApp()).map(([id, icon, title]) =>
             <button key={id} className={id==="premium"?"premium-tab":undefined} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
-              {icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
+              {renderArt&&mobile&&(id==="awards"||id==="friends") ?
+                renderArt({kind:id==="awards"?"profile-icon":"friends-icon"}) :
+                icon === "users" ? <Users color="#7956d2" strokeWidth={3}/> : <Icon name={icon} />}{title}
             </button>)}
         </nav>;
 }
@@ -135,7 +139,7 @@ export function Profile({ progress, compact = false, premium = false }: { progre
   );
 }
 
-function Missions({ progress, date, claim }: { progress: Progress; date: string; claim: (mission: Mission) => void }) {
+export function Missions({ progress, date, claim, solvedIcon }: { solvedIcon?:ReactNode; progress: Progress; date: string; claim: (mission: Mission) => void }) {
   const journal = journalFor(progress, date);
   const icons: Record<Mission["id"], IconName> = { solved: "star", mates: "crown", clean: "flame" };
   return (
@@ -148,7 +152,7 @@ function Missions({ progress, date, claim }: { progress: Progress; date: string;
         const ready = got === goal && !claimed;
         return (
           <div className="quest" key={id}>
-            <Icon name={icons[id]} />
+            {id==="solved"&&solvedIcon?solvedIcon:<Icon name={icons[id]} />}
             <div className="quest-info">
               <strong>{mission[progress.language]}</strong>
               <div><div className="track"><span style={{width: `${100 * got / goal}%`}}/></div>{got}/{goal}</div>

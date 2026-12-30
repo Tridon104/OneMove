@@ -1,3 +1,4 @@
+import {AppArt} from "./app-art";
 import { CupResult, type Finish } from "./cup-result";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, BookOpen, Share2, Globe2, Target, Timer, Trophy } from "lucide-react";
@@ -187,6 +188,7 @@ export function PicoCup({ saveOffer, progress, today, opponent, header, bottomNa
           review={() => practice(cupPuzzles(finish.start.date).filter((_,i) => !finish.round.marks[i]))}/> :
           <section className="panel cup-lobby">
             <div className="cup-ticket">
+              <AppArt kind="arena"/>
               <div className="cup-kicker"><Globe2 size={17}/>{dayLabel(date, progress.language)}</div>
               <h1>{t("Coppa Pico", "Pico Cup")}</h1>
               <p>{archive ? t("Edizione conclusa","Past event") : played ? t("Hai già giocato oggi","You’ve played today") : t("Una mossa per puzzle. Batti il tempo!", "One move per puzzle. Race the clock!")}</p>

@@ -1,18 +1,20 @@
 "use client";
 
+import {rememberScroll} from "./remember-scroll";
+import {AppArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
-import {isPlayApp,rememberPlayApp} from "@/lib/play-app";
+import {isLocalPlay,isPlayApp,rememberPlayApp} from "@/lib/play-app";
 import {Rewards,Bonus} from "./video-rewards";
 import {DailySummary} from "./daily-summary";
 import {useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
 import {Sponsor,SponsorContext} from "./sponsor";
 import {saveDisplayChoice} from "./adsterra";
 import {adsterraEnabled} from "@/lib/advertising";
-import { BookOpen, Share2, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, MessageCircleQuestion, Share2, ChevronRight, Languages, ShieldCheck, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import {Account,AccountLink,SavePrompt,PublicScores,clearLocalSync,useCloud,type CloudState} from "./cloud";
 import { useOnlinePlayers } from "./use-online-players";
 import { Header, BottomNavigation, Home, Profile, dayLabel, type Screen } from "./home";
@@ -54,6 +56,7 @@ function readView() {
   const view = typeof window!=="undefined"&&/^#(login|unsubscribe)=[a-f0-9]{64}$/.test(location.hash)
     ? "account" : params.get("view");
   const requested = params.get("section") ?? view;
+  const privateRoute=isLocalPlay() && [view,requested].some(v=>v==="account"||v==="cup"||v==="friends"||v==="premium");
   const section = requested==="premium"&&isPlayApp()?"profile":requested;
   const screen: Screen = section === "premium" || section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
@@ -63,7 +66,7 @@ function readView() {
   const unitText=params.get("unit");
   const unit=unitText!==null&&/^-?\d+$/.test(unitText)?Math.min(99,Math.max(-1,Number(unitText))):0;
   const chapter:ChapterSelection={band,lesson,unit};
-  return {screen,panel,chapter,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day && day <= todayKey() ? day : ""};
+  return {screen:privateRoute?"home" as const:screen,panel:privateRoute?null:panel,chapter,day:/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day && day <= todayKey() ? day : ""};
 }
 
 function subscribeDay(refresh: () => void) {
@@ -145,22 +148,22 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
     {(["muted","reducedMotion","haptics"] as const).map(pref => {
       const sound = pref === "muted";
       const active = pref === "haptics" ? progress.haptics : !progress[pref];
-      return <button key={pref} className="setting" role="switch" aria-checked={active}
+      return <button key={pref} data-sound-switch={sound||undefined} className="setting" role="switch" aria-checked={active}
         onClick={() => { saveSettings({ [pref]: pref === "haptics" ? !active : active }); if (sound) playSound("hint", active); }}>
         {sound ? active ? <Volume2 /> : <VolumeX /> : pref === "haptics" ? <Vibrate/> : <Sparkles />}
         {sound ? t("Suoni","Sound") : pref === "haptics" ? t("Vibrazione","Haptics") : t("Animazioni", "Animations")}<span className="switch" />
       </button>;
     })}
-    <Consent language={progress.language} settings/>
-    {mobilePort()&&<button className="setting" onClick={()=>mobilePort()?.postMessage("privacy")}>
+    {!isLocalPlay()&&<Consent language={progress.language} settings/>}
+    {!isLocalPlay()&&mobilePort()&&<button className="setting" onClick={()=>mobilePort()?.postMessage("privacy")}>
       <ShieldCheck size={21}/>{t("Privacy annunci AdMob","AdMob privacy")}<ChevronRight/>
     </button>}
     <button className="plain-btn" onClick={info}>{t("Privacy e dati","Privacy & data")}</button>
     <button className="plain-btn setting-link" onClick={basics}><Icon name="star"/>{t("Come si muovono i pezzi","How the pieces move")}<ChevronRight size={18}/></button>
-    <PublicScores key={cloud.user?.id} progress={progress}/>
+    {!isLocalPlay()&&<PublicScores key={cloud.user?.id} progress={progress}/>}
     {!cloud.user?.id&&<>
     <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("local");}}>{t("Azzera progressi locali","Reset local progress")}</button>
-    <button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Elimina progressi e dati della Coppa","Delete progress and Cup data")}</button>
+    {!isLocalPlay()&&<button className="plain-btn danger-action" onClick={()=>{setStatus("");setReset("all");}}>{t("Elimina progressi e dati della Coppa","Delete progress and Cup data")}</button>}
     </>}
     {reset && <section className="reset-confirm">
       <h3>{t("Confermi la cancellazione?","Confirm deletion?")}</h3>
@@ -173,7 +176,7 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
 }
 
 function incoming() {
-  return typeof window === "undefined" ? null : readInvite(window.location.hash, todayKey());
+  return typeof window === "undefined" || isLocalPlay() ? null : readInvite(window.location.hash, todayKey());
 }
 
 function dailyInvite(run: Run, date: string): Invite {
@@ -181,10 +184,11 @@ function dailyInvite(run: Run, date: string): Invite {
   return { course:run.puzzles[0]?.tactic ? 3 : run.puzzles[0]?.rating ? 2 : undefined, kind: "daily", date, round: { marks, hits: marks.filter(Boolean).length, ms: run.ms } };
 }
 
-export function OneMoveApp() {
+export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
+  const HomeView=appHome??Home;
   useEffect(() => {
     rememberPlayApp();
-    void prepareOffline().catch(() => undefined);
+    if(!appHome)void prepareOffline().catch(() => undefined);
     visit();
     reminderVisit("returnLink");
     const installed = () => measure("install",true);
@@ -194,16 +198,16 @@ export function OneMoveApp() {
       window.removeEventListener("appinstalled",installed);
       window.removeEventListener("focus",visit);
     };
-  }, []);
+  }, [appHome]);
   const installOffer=useInstallPrompt();
   const cloud=useCloud();
   const adFree=!cloud.mismatch&&(cloud.user?.plan==="active"||cloud.user?.plan==="ending");
   const freePlan=(!isPlayApp()||!!mobilePort())&&!!cloud.user?.plan&&["off","available","manage"].includes(cloud.user.plan);
-  const canAdvertise=freePlan&&!cloud.offline&&!cloud.mismatch;
+  const canAdvertise=!isLocalPlay()&&freePlan&&!cloud.offline&&!cloud.mismatch;
   const online = useOnlinePlayers();
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
-  const progress = parseProgress(raw);
+  const progress = useMemo(()=>parseProgress(raw),[raw]);
   const twice=Object.values(progress.daily).filter(d=>d?.completed).length>=2;
   const install=twice?installOffer:null;
   const language = progress.language;
@@ -241,6 +245,7 @@ export function OneMoveApp() {
   const [panel, setPanel] = useState<Panel>(()=>invite?.kind === "daily" ? "invite" : readView().panel);
   useEffect(() => {
     function receive() {
+      if(isLocalPlay())return;
       // Pasting a magic link into the waiting tab may only change the fragment.
       if(!game&&/^#(login|unsubscribe)=[a-f0-9]{64}$/.test(location.hash)){
         setLinkRevision(revision=>revision+1);
@@ -262,6 +267,7 @@ export function OneMoveApp() {
   }, [game]);
 
   function openAccount(){
+    if(isLocalPlay())return;
     setAccountReturn(panel);
     setPanel("account");
   }
@@ -292,6 +298,8 @@ export function OneMoveApp() {
   }, [note]);
 
   function navigate(to: Screen) {
+    if(isLocalPlay() && (to==="cup" || to==="friends" || to==="premium"))return;
+    if(appHome && screen===to)window.scrollTo({top:0,behavior:progress.reducedMotion?"instant":"smooth"});
     setArchiveGame(false);
     setArchiveDate("");
     setCupPlaying(false);setCupInterrupted(false);
@@ -400,13 +408,9 @@ export function OneMoveApp() {
     start("daily",dailyPuzzles(date));
   });
   const serverSnapshot=raw==="__server__";
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(!date||serverSnapshot||game||cupPlaying)return;
-    const key="one-move-page-scroll:"+screen;
-    try{window.scrollTo(0,Number(sessionStorage.getItem(key)||0));}catch{}
-    const save=()=>{try{sessionStorage.setItem(key,String(window.scrollY));}catch{}};
-    window.addEventListener("scroll",save,{passive:true});window.addEventListener("pagehide",save);
-    return()=>{window.removeEventListener("scroll",save);window.removeEventListener("pagehide",save);};
+    return rememberScroll("one-move-page-scroll:"+screen);
   },[screen,date,game,cupPlaying,serverSnapshot]);
 
   useEffect(() => {
@@ -430,11 +434,14 @@ export function OneMoveApp() {
     const query = params.toString();
     const href = location.pathname + (query ? "?" + query : "") + location.hash;
     if (restoring.current) { restoring.current = false; if(href!==location.pathname+location.search+location.hash)history.replaceState({oneMove:true},"",href); currentUrl.current = href; }
-    else if (!routeReady.current) { routeReady.current = true; history.replaceState({oneMove:true},"",href); currentUrl.current=href; }
+    else if (appHome || !routeReady.current) {
+      if(!routeReady.current || href!==location.pathname+location.search+location.hash)history.replaceState({oneMove:true},"",href);
+      routeReady.current=true; currentUrl.current=href;
+    }
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
-    const names: Record<string,string> = {premium:"Premium",account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Impara","Learn"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
+    const names: Record<string,string> = {premium:"Premium",account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Impara","Learn"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:appHome?t("Regole e assistenza","Rules & support"):t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "ChessFive · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
-  },[date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
+  },[appHome,date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
   useEffect(()=>{
     function back() {
       if (incoming()) return;
@@ -461,23 +468,59 @@ export function OneMoveApp() {
     return ()=>window.removeEventListener("popstate",back);
   },[game,panel,accountReturn,result,archiveGame]);
 
+  const nativeBack=useEffectEvent((event:Event)=>{
+    const modal=document.querySelectorAll<HTMLButtonElement>(".modal .modal-x");
+    const exit=document.querySelector<HTMLButtonElement>(".game-bar button");
+    if(modal.length)modal[modal.length-1].click();
+    else if(exit)exit.click();
+    else if(panel)dismiss();
+    else if(screen!=="home")navigate(screen==="collection"?"awards":"home");
+    else if(window.scrollY>5)window.scrollTo(0,0);
+    else return;
+    event.preventDefault();
+  });
+  useEffect(()=>{
+    if(!appHome)return;
+    const back=(e:Event)=>nativeBack(e);
+    const privacy=()=>setPanel("privacy");
+    window.addEventListener("game-back",back);
+    window.addEventListener("game-privacy",privacy);
+    return ()=>{
+      window.removeEventListener("game-back",back);
+      window.removeEventListener("game-privacy",privacy);
+    };
+  },[appHome]);
+  useLayoutEffect(()=>{
+    if(appHome)document.documentElement.dataset.muted=String(progress.muted);
+  },[appHome,progress.muted]);
+  useEffect(()=>{
+    if(!appHome)return;
+    document.documentElement.dataset.haptics=String(progress.haptics);
+    mobilePort()?.postMessage(progress.reducedMotion?"motion:off":"motion:on");
+  },[appHome,progress.haptics,progress.reducedMotion]);
+  useEffect(()=>{
+    if(!appHome||serverSnapshot||!date)return;
+    const frame=requestAnimationFrame(()=>mobilePort()?.postMessage("ready"));
+    return ()=>cancelAnimationFrame(frame);
+  },[appHome,serverSnapshot,date]);
+
   if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand"><Brand/></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
   if (game) return <Rewards progress={progress} pass={adFree} ads={false}><PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} /></Rewards>;
 
   const sameDaily = invite?.date === date && invite.course === (record ? record.course : 3);
-  const saveOffer=<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
+  const saveOffer=isLocalPlay()?null:<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
-  const footer = <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
+  const footer = appHome ? null : <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
   const premiumLink=!isPlayApp()&&<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
   const needsLesson=result?.mode==="daily"&&result.marks.includes("study");
   const chestReady=result?.mode==="daily"&&record?.completed&&!record.chestOpened&&!needsLesson;
-  const primaryShare=dailyScore&&!needsLesson&&!chestReady;
+  const primaryShare=!isLocalPlay()&&dailyScore&&!needsLesson&&!chestReady;
   const backPanel=panel==="share"||panel==="account"&&!!accountReturn;
   const titles = {
-    basics:t("Come si muovono i pezzi","How the pieces move"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
+    basics:t("Come si muovono i pezzi","How the pieces move"),play:t("Gioca","Play"),xp:t("Punti esperienza","Experience points"), streak:t("La tua serie","Your streak"), trophy:t("Trofeo del mese","Monthly trophy"), info:appHome?t("Regole e assistenza","Rules & support"):t("Informazioni","Information"),privacy:t("Privacy e dati","Privacy & data"),terms:t("Regole e condizioni","Rules & terms"),contact:t("Contatti","Contact"),
     lessons: t("Le tue lezioni","Your lessons"),
     chapters: t("Impara","Learn"),
     archive: t("Archivio sfide", "Daily archive"),
@@ -494,20 +537,24 @@ export function OneMoveApp() {
     screen==="home"||screen==="cup"?screen:null;
   const sponsor=surface&&freePlan&&!cupPlaying&&!cloud.mismatch&&!invite&&!location.hash?
     {surface,language,paused:cloud.offline||!!panel&&(surface==="home"||surface==="cup")} as const:null;
-  return <SponsorContext.Provider value={sponsor}><Rewards progress={progress} pass={adFree} ads={canAdvertise&&screen!=="cup"&&!invite&&!location.hash}>
-    {screen === "cup" ? <PicoCup saveOffer={saveOffer} key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={header} bottomNav={bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
+  return <SponsorContext.Provider value={isLocalPlay()?null:sponsor}><Rewards progress={progress} pass={adFree} ads={canAdvertise&&screen!=="cup"&&!invite&&!location.hash}>
+    {appHome&&!cupPlaying&&header}
+    {screen === "cup" ? <PicoCup saveOffer={saveOffer} key={invite ? invite.date + "-" + invite.round.ms + "-" + invite.round.hits : "open"} header={appHome?null:header} bottomNav={appHome?null:bottomNav} footer={footer} onPlaying={setCupPlaying} interrupted={cupInterrupted} today={date}
       progress={progress} opponent={invite?.kind === "cup" ? invite : null} clear={dismiss}
       practice={puzzles => start("training", puzzles, null, true)}/> : <>
-    {header}
+    {!appHome&&header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <Home week={()=>setPanel("streak")} premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
+        <HomeView week={()=>setPanel("streak")} premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily", dailyPuzzles(date))} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily",dailyPuzzles(date))}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
+          <AppArt kind={screen==="awards"?"profile":"collection"}
+            title={screen==="awards"?progress.username||t("Profilo","Profile"):t("Collezione","Collection")}
+            detail={screen==="awards"?localName(rankForXp(progress.xp).title,language):t("I tuoi premi","Your rewards")}/>
           <AccountLink cloud={cloud} progress={progress} open={openAccount} profile/>
           {premiumLink}
           <div className="options profile-tabs sliding-tabs">
@@ -516,10 +563,11 @@ export function OneMoveApp() {
           </div>
           <Cabinet premium={adFree&&!cloud.mismatch} date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
-    </main>{footer}{bottomNav}</>}
+    </main>{footer}{!appHome&&bottomNav}</>}
+    {appHome&&!cupPlaying&&bottomNav}
     {panel === "chapters" && <Chapters close={dismiss} progress={progress} training={()=>setPanel("training")} selection={chapterSelection} select={setChapterSelection}/>}
     {panel==="lessons" && result && <DailyReview run={result} progress={progress} solve={recover} close={()=>setPanel("result")}/>}
-    {panel && panel !== "lessons" && panel !== "chapters" && <Modal key={panel} title={titles[panel]} scrollKey={["account","share","result","chest","settings"].includes(panel)?undefined:"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} back={backPanel} closeLabel={backPanel?t("Indietro","Back"):t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
+    {panel && panel !== "lessons" && panel !== "chapters" && <Modal key={panel} art={["settings","archive","account","streak","xp","trophy","training","info"].includes(panel)?panel:undefined} title={titles[panel]} scrollKey={["account","share","result","chest","settings"].includes(panel)?undefined:"view:"+screen+":"+panel+(panel==="archive"?":"+archiveDate:"")} back={backPanel} closeLabel={backPanel?t("Indietro","Back"):t("Chiudi", "Close")} onClose={panel==="result"&&archiveGame ? ()=>{setArchiveGame(false);setPanel("archive");} : panel === "settings" ? () => setPanel(null) : dismiss}>
       {panel === "invite" && invite && <>
         <div className="challenge-ribbon">
           <Icon name="trophy"/>
@@ -562,17 +610,20 @@ export function OneMoveApp() {
         <p>{t("Scadenza","Deadline")}: {new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toLocaleDateString(language,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}</p>
       </>}
       {panel==="info" && <>
-        <p className="release-marker">ChessFive · {RELEASE}</p>
-        <p>{t("ChessFive · cinque puzzle di scacchi al giorno, senza account.","ChessFive · five chess puzzles a day, no account.")}</p>
-        <button className="action light" onClick={()=>setPanel("privacy")}>{t("Privacy e dati","Privacy & data")}<ChevronRight/></button>
-        <button className="action light" onClick={()=>setPanel("terms")}>{t("Regole e condizioni","Rules & terms")}<ChevronRight/></button>
-        <button className="action light" onClick={()=>setPanel("contact")}>{t("Contatti e segnalazioni","Contact & feedback")}<ChevronRight/></button>
+        {appHome?<p className="how-to">{t("Tocca un pezzo, poi la casella di arrivo. Puoi anche trascinarlo. Risolvi i cinque puzzle di oggi per aprire il forziere.","Tap a piece and its destination, or drag it into place. Solve today’s five puzzles to open the chest.")}</p>:<>
+          <p className="release-marker">ChessFive · {RELEASE}</p>
+          <p>{t("ChessFive · cinque puzzle di scacchi al giorno, senza account.","ChessFive · five chess puzzles a day, no account.")}</p>
+        </>}
+        <button className="action light" onClick={()=>setPanel("privacy")}>{appHome&&<ShieldCheck size={22} aria-hidden="true"/>}{t("Privacy e dati","Privacy & data")}<ChevronRight/></button>
+        <button className="action light" onClick={()=>setPanel("terms")}>{appHome&&<BookOpen size={22} aria-hidden="true"/>}{t("Regole e condizioni","Rules & terms")}<ChevronRight/></button>
+        <button className="action light" onClick={()=>setPanel("contact")}>{appHome&&<MessageCircleQuestion size={22} aria-hidden="true"/>}{t("Contatti e segnalazioni","Contact & feedback")}<ChevronRight/></button>
         <h3>{t("Glossario","Glossary")}</h3>
         <dl className="glossary">
           <dt>XP</dt><dd>{t("Esperienza per salire di livello.","Experience to level up.")}</dd>
           <dt>Rating</dt><dd>{t("Difficoltà stimata del puzzle.","Estimated puzzle difficulty.")}</dd>
-          <dt>{t("Punti Coppa","Cup points")}</dt><dd>{t("Determinano la classifica della Coppa.","Determine Cup rankings.")}</dd>
+          {!isLocalPlay()&&<><dt>{t("Punti Coppa","Cup points")}</dt><dd>{t("Determinano la classifica della Coppa.","Determine Cup rankings.")}</dd></>}
         </dl>
+        {appHome&&<p className="release-marker">ChessFive · {RELEASE}</p>}
       </>}
       {(panel==="privacy"||panel==="terms"||panel==="contact")&&<>
         <Information page={panel} language={language}/>
@@ -600,8 +651,8 @@ export function OneMoveApp() {
           <div className="result-actions">
             {result.mode==="daily"&&!needsLesson&&result.marks.some(mark=>mark!=="first")&&
               <button onClick={()=>setPanel("lessons")} aria-label={t("Ripassa le mosse","Review moves")}><BookOpen/>{t("Ripassa","Review")}</button>}
-            {!primaryShare&&<button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>}
-            <button onClick={toCup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>
+            {!isLocalPlay()&&!primaryShare&&<button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}><Share2/>{t("Condividi","Share")}</button>}
+            {isLocalPlay()?<button onClick={()=>navigate("home")}><Icon name="house"/>{t("Gioca","Play")}</button>:<button onClick={toCup} className="result-cup"><Icon name="trophy"/>{t("Coppa Pico","Pico Cup")}</button>}
           </div>
           {opponent && <button className="plain-btn" onClick={()=>start("training",dailyPuzzles(opponent.date, opponent.course ?? 1),opponent)}>{t("Rivincita","Rematch")}</button>}
         </> : <>

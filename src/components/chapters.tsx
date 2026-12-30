@@ -278,7 +278,7 @@ export function Chapters({progress,close,training,selection,select}:{progress:Pr
     if(endOfUnit&&band)openTest(band,chapter);
     else setLesson(target);
   }
-  return <Modal key={active?.id??band?.rating??"ratings"}
+  return <Modal art={active?undefined:"learn"} key={active?.id??band?.rating??"ratings"}
     title={active?t(...active.title):band?t(...band.title):t("Impara","Learn")}
     scrollKey={"chapters:"+(band?.rating??"all")+":"+(active?.id??"list")} closeLabel={active?t("Torna alle lezioni","Back to lessons"):band?t("Torna ai livelli","Back to levels"):t("Chiudi","Close")} onClose={active?()=>setLesson(undefined):band?()=>setBand(undefined):close} back={!!band}>
     {practical?<PracticalBoard task={practical} progress={progress} back={()=>setLesson()}/>:lesson ? <>

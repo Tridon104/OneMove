@@ -1,0 +1,83 @@
+import {isLocalPlay} from "@/lib/play-app";
+import {AgeScreen} from "./age";
+import {installFeedback} from "./feedback";
+import {createRoot} from "react-dom/client";
+import "@fontsource-variable/fredoka";
+import "@fontsource-variable/nunito";
+import "@/app/globals.css";
+import "@/app/play.css";
+import "@/app/home.css";
+import "@/app/archive.css";
+import "@/app/rewards.css";
+import "@/app/cup.css";
+import "@/app/mobile.css";
+import "@/app/friends.css";
+import "@/app/dialogs.css";
+import "@/app/academy.css";
+import "@/app/premium.css";
+import "./game.css";
+import "./screens.css";
+import "./finish.css";
+import {Illustration,SwatchSymbols} from "./scenes";
+import {GameArt,type AppScene} from "@/components/app-art";
+import {InlineBanner} from "./inline";
+import {AppBanner} from "@/components/sponsor";
+import {OneMoveApp} from "@/components/one-move-app";
+import {GameHome} from "./home";
+import {loadProgress} from "@/lib/progress";
+
+// Share the public game link and the account origin. All assets use absolute paths.
+history.replaceState(null,"","/"+location.search+location.hash);
+const root=createRoot(document.getElementById("game")!);
+if(location.origin==="https://age.chessfive.invalid"){
+  root.render(<AgeScreen/>);
+}else{
+  if(isLocalPlay()) document.documentElement.dataset.localPlay="true";
+  const settings=loadProgress();
+  document.documentElement.dataset.still=String(settings.reducedMotion);
+  document.documentElement.lang=settings.language;
+  document.documentElement.dataset.muted=String(settings.muted);
+  installFeedback();
+  const renderArt=(scene:AppScene)=><Illustration {...scene}/>;
+  const renderBanner=(slot:string,paused:boolean)=><InlineBanner key={slot} slot={slot} paused={paused}/>;
+  root.render(
+    <GameArt.Provider value={renderArt}>
+      <SwatchSymbols/>
+      <AppBanner.Provider value={renderBanner}><OneMoveApp appHome={GameHome}/></AppBanner.Provider>
+    </GameArt.Provider>
+  );
+}
+
+// A gesture starts only on a sheet's handle. Chess moves, lists and form
+// controls retain their own scrolling and pointer capture.
+document.addEventListener("pointerdown",e=>{
+  if(!e.isPrimary||!(e.target instanceof Element)||e.target.closest("button"))return;
+  const heading=e.target.closest<HTMLElement>(".modal-heading");
+  const sheet=heading?.closest<HTMLElement>(".modal");
+  if(!heading||!sheet||sheet.querySelector(".study,.archive-tile,.archive-detail,.academy"))return;
+  heading.setPointerCapture(e.pointerId);
+  let dy=0;
+  const move=(event:PointerEvent)=>{
+    if(e.pointerId!==event.pointerId)return;
+    dy=Math.max(0,event.clientY-e.clientY);
+    sheet.style.translate="0 "+dy+"px";
+  };
+  const end=(event:PointerEvent)=>{
+    if(e.pointerId!==event.pointerId)return;
+    heading.removeEventListener("pointermove",move);
+    heading.removeEventListener("pointerup",end);
+    heading.removeEventListener("lostpointercapture",end);
+    if(event.type==="pointerup"&&dy>Math.min(96,sheet.offsetHeight*.24)){
+      heading.querySelector<HTMLButtonElement>(".modal-x")?.click();
+    }else{
+      sheet.style.translate="";
+      if(dy && document.documentElement.dataset.still!=="true"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        const settle=sheet.animate([{translate:"0 "+dy+"px"},{translate:"0 0"}],{duration:160,easing:"ease-out"});
+        settle.onfinish=()=>sheet.dispatchEvent(new Event("animationend"));
+      }
+    }
+  };
+  heading.addEventListener("pointermove",move);
+  heading.addEventListener("pointerup",end);
+  heading.addEventListener("lostpointercapture",end);
+});

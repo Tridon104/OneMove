@@ -23,7 +23,7 @@ function Castle({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   );
 }
 
-function Scenery() {
+export function Scenery() {
   return (
     <svg viewBox="0 0 680 340" preserveAspectRatio="none" className="scenery" aria-hidden="true">
       <g fill="#fff" opacity=".8" className="clouds">
@@ -57,7 +57,7 @@ function Scenery() {
   );
 }
 
-function Plinth() {
+export function Plinth() {
   return (
     <svg viewBox="0 0 340 142" aria-hidden="true" className="plinth">
       <ellipse cx="166" cy="106" rx="149" ry="30" fill="#147669" opacity=".24" />

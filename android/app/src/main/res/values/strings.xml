@@ -6,5 +6,7 @@
     <color name="mint">#ECFFF9</color>
     <color name="cloud">#F6FAFF</color>
     <string name="save_error">Could not save file</string>
-    <string name="retry">Try reconnecting</string>
+    <string name="retry">Try again</string>
+    <string name="launching">Preparing the board…</string>
+    <string name="launch_error">Could not open ChessFive</string>
 </resources>

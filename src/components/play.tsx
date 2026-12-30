@@ -1,4 +1,5 @@
 "use client";
+import {mobilePort} from "@/lib/mobile-ads";
 import {todays} from "@/lib/video-rewards";
 import {todayKey} from "@/lib/schedule";
 import {PuzzleReport} from "./report";
@@ -186,7 +187,11 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       playSound("bad", progress.muted);
       return;
     }
-    if (progress.haptics) navigator.vibrate?.(12);
+    if (progress.haptics) {
+      const port=mobilePort();
+      if(port)port.postMessage("tap");
+      else navigator.vibrate?.(12);
+    }
     const position = loadPuzzle(puzzle);
     position.move(move);
     const awards = draft.badges.slice(previousBadges);

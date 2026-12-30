@@ -1,3 +1,4 @@
+import {AppArt} from "./app-art";
 import { useState } from "react";
 import { History, Play, RotateCcw, Send, Swords, Timer } from "lucide-react";
 import { duelMargin, type Invite } from "@/lib/challenge";
@@ -38,7 +39,7 @@ export function Friends({progress,date,daily,play,cup,rematch}:Props) {
       <header>
         <div><span className="friend-tag"><Swords size={16}/>1 vs 1</span>
           <h2>{t("Sfida un amico","Challenge a friend")}</h2></div>
-        <DuelArt/>
+        <AppArt kind="meadow"/><DuelArt/>
       </header>
       <div className="friend-body">
         {score&&<div className="duel-modes" role="group" aria-label={t("Scegli la sfida","Choose a challenge")}>

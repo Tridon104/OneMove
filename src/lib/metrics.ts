@@ -1,3 +1,4 @@
+import {isLocalPlay} from "./play-app";
 import {campaign} from "./campaign";
 
 const todayKey=()=>new Date().toISOString().slice(0,10);
@@ -6,11 +7,13 @@ export const consentKey="cf-choice-v1";
 type Local={first:string;sent:string[];day:string;daily:string[];source:string;completedFirst?:boolean;dailyCohort?:boolean};
 
 export function choice(){
+  if(isLocalPlay())return null;
   try{return JSON.parse(localStorage.getItem(consentKey)||"null") as {enabled:boolean;at:string;meta?:boolean}|null;}
   catch{return null;}
 }
 
 export function consent(enabled:boolean,meta=false) {
+  if(isLocalPlay())return;
   try {
     localStorage.setItem(consentKey,JSON.stringify({enabled,meta:enabled&&meta,at:new Date().toISOString(),version:2}));
     if (!enabled) {

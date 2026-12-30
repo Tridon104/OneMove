@@ -1,3 +1,4 @@
+import {isLocalPlay,isPlayApp} from "@/lib/play-app";
 import {mobilePort} from "@/lib/mobile-ads";
 import {AdChoices} from "./sponsor";
 import {placement,adsterraEnabled} from "@/lib/advertising";
@@ -10,22 +11,33 @@ import {Report,useStatus} from "./report";
 export function Information({page,language}:{page:"privacy"|"terms"|"contact";language:Language}){
   const t=labels(language);
   const c=useStatus();
-  const address=page==="contact"?c?.support:c?.privacy;
+  const age=<p>{t("Android è disponibile dai 13 anni. Dai 13 ai 17 anni si gioca solo sul dispositivo. Le funzioni online sono riservate ai maggiorenni. La fascia d’età resta sul dispositivo per 365 giorni.","ChessFive for Android is for ages 13+. Ages 13–17 play only on this device. Online features are for adults only. The age group stays on this device for 365 days.")}</p>;
+  if(isLocalPlay())return <div className="cf-info">
+    <h3>{t("Gioco offline","Offline play")}</h3>
+    {age}
+    {page==="terms"&&<>
+      <p>{t("Risolvi cinque puzzle ogni giorno per continuare la serie. La sfida cambia alle 00:00 UTC. I premi non hanno valore in denaro.","Solve five puzzles a day to keep your streak. Puzzles refresh at 00:00 UTC. Rewards have no cash value.")}</p>
+      <p>{t("Si applica la legge italiana nel rispetto dei tuoi diritti inderogabili.","Italian law applies, subject to your mandatory rights.")}</p>
+    </>}
+    <p>{t("Niente account, pubblicità, statistiche online o email. Le preferenze e i progressi restano sul dispositivo. Per ricominciare vai su Impostazioni → Azzera progressi locali. Cancellando i dati dell’app in Android elimini anche le preferenze e la fascia d’età.","No accounts, ads, online analytics or emails. Settings and progress stay on this device. To start over, go to Settings → Reset local progress. Clearing app data in Android also removes your settings and age group.")}</p>
+    <p>{t("Titolare e assistenza","Data controller and support")} · Dario Barbagallo · info@chessfive.com</p>
+  </div>;
+  const address=(page==="contact"?c?.support:c?.privacy)??(mobilePort()?"info@chessfive.com":undefined);
   const contact=<>
     {c?.operator&&<p>{t("Gestore e titolare del trattamento","Operator and data controller")} · {c.operator}</p>}
     {address?<a className="action light" href={"mailto:"+address}>{address}</a>:<p>{t("Il recapito ufficiale è in corso di attivazione.","Our official email address is being set up.")}</p>}
   </>;
   if(page==="terms")return <div className="cf-info">
     <h3>{t("Regole di ChessFive","ChessFive rules")}</h3>
-    <p>{t("L’abbonamento facoltativo senza pubblicità costa 2,99 € al mese. Si rinnova automaticamente. Puoi disdire da Account → Gestisci abbonamento e usarlo fino alla fine del periodo pagato.","The optional ad-free plan costs €2.99 per month and renews automatically. Cancel in Account → Manage subscription and retain access until the end of your paid term.")}</p>
+    {!isPlayApp()&&<p>{t("L’abbonamento facoltativo senza pubblicità costa 2,99 € al mese. Si rinnova automaticamente. Puoi disdire da Account → Gestisci abbonamento e usarlo fino alla fine del periodo pagato.","The optional ad-free plan costs €2.99 per month and renews automatically. Cancel in Account → Manage subscription and retain access until the end of your paid term.")}</p>}
     {contact}
-    {c?.minimum&&<p>{t("Età minima","Minimum age")} · {c.minimum==="18"?t("18 anni","18 years"):c.minimum}</p>}
+    {isPlayApp()?age:c?.minimum&&<p>{t("Età minima","Minimum age")} · {c.minimum==="18"?t("18 anni","18 years"):c.minimum}</p>}
     <p>{t("Ogni giorno alle 00:00 UTC arrivano cinque quesiti. Risolvi tutti e cinque per continuare la serie. Dopo un errore o un aiuto mantieni gli XP base, ma perdi il bonus.","Five puzzles arrive at 00:00 UTC. Solve all five to keep your streak. Hints and mistakes remove the bonus but you keep base XP.")}</p>
-    <details><summary>{t("Rinnovo, disdetta e recesso","Renewal, cancellation and withdrawal")}</summary>
+    {!isPlayApp()&&<details><summary>{t("Rinnovo, disdetta e recesso","Renewal, cancellation and withdrawal")}</summary>
       <p>{t("Il gioco base resta gratuito. Premium richiede un account. Prima di confermare su Stripe verifica il totale e il venditore PreventiGO. Il pagamento si ripete ogni mese fino alla disdetta. Per evitare il prossimo addebito disattiva il rinnovo prima della scadenza e controlla la conferma su Stripe.","The base game is free. Premium requires an account. Check the total and the seller PreventiGO before confirming on Stripe. Payments repeat monthly until cancellation. To prevent your next charge, turn off renewal before it is due and check the confirmation on Stripe.")}</p>
       <p>{t("Alla scadenza mantieni progressi e premi guadagnati. Gli elementi riservati a Premium e l’uso dei colori personalizzati richiedono un abbonamento valido.","When the plan ends, you keep progress and earned rewards. Premium items and use of custom studio colours require a valid subscription.")}</p>
       <p>{t("Per assistenza su pagamenti, rimborsi o per esercitare il diritto di recesso scrivi al contatto indicato sopra con data di acquisto ed email dell’account. Non inviare dati della carta. Per i consumatori UE il termine ordinario di recesso per i servizi a distanza è di 14 giorni dalla conclusione del contratto, fatte salve le eccezioni di legge.","For payment help, refund requests or to exercise your right of withdrawal, contact us above with your account email and purchase date. Never send card details. For EU consumers the standard withdrawal period for distance service contracts is 14 days from conclusion, subject to statutory exceptions.")}</p>
-    </details>
+    </details>}
     <p>{t("In Coppa conta solo il primo tentativo ufficiale del giorno. Il tempo parte sul server e continua anche se chiudi la pagina. A parità di punti vince chi ha impiegato meno tempo. Puoi nascondere il risultato pubblico dalle impostazioni.","Only the first ranked Cup attempt each day counts. Server time keeps running if you close the page. Faster time breaks ties. Hide public scores in settings.")}</p>
     <p>{t("Usa uno pseudonimo rispettoso. Sono vietati motori, bot, identità multiple per aggirare i limiti e nomi offensivi. Possiamo bloccare nomi e correggere risultati irregolari. La classifica è ricreativa e non dà diritto a premi in denaro.","Use a respectful nickname. Engines, bots, evading limits with multiple identities and offensive names are prohibited. We may block names and correct unfair scores. Rankings are recreational with no cash prizes.")}</p>
     <p>{t("Il servizio può cambiare o essere interrotto per manutenzione. Tieni una copia dei progressi. Restano validi i diritti inderogabili previsti dalla legge.","The service may change or pause for maintenance. Keep a backup. Your mandatory statutory rights remain unaffected.")}</p>
@@ -34,6 +46,7 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
   if(page==="privacy")return <div className="cf-info">
     <h3>{t("Dati personali e cookie","Personal data and cookies")}</h3>
     {contact}
+    {isPlayApp()&&age}
     <details><summary>{t("Copia e ripristino dei dati","Back up and restore your data")}</summary><Transfer language={language}/></details>
     <p>{t("Per fornire il gioco richiesto salviamo progressi e preferenze nel browser. Restano qui finché li elimini. Usa “Copia e ripristino dei dati” per trasferirli.","To provide the game you request, we store progress and preferences in your browser until you clear them. Use “Back up and restore your data” to transfer your progress.")}</p>
     <p>{t("Hosting, distribuzione ed email di servizio","Hosting, delivery and service emails")} · Hostinger{c?.provider&&" · "+c.provider}</p>
@@ -50,7 +63,7 @@ export function Information({page,language}:{page:"privacy"|"terms"|"contact";la
         "With additional consent only, to measure campaigns we send Meta your IP address, user agent, page without query parameters, time and event type (demo solved, first challenge completed, registration, returns, challenges finished on days 1 and 7 and verified purchase with amount, currency and a pseudonymous deduplication reference) via API. We do not send email addresses, sign-in links or codes. Withdraw below.")} <a rel="noreferrer" href="https://www.facebook.com/privacy/policy/">Meta Privacy</a></p>}
       {adsterraEnabled&&<p>{t("Fuori dalle partite, solo se acconsenti, lo script Adsterra può accedere ai dati locali del browser e usare cookie e indirizzo IP per mostrare e misurare i banner. La scelta resta sul dispositivo per 180 giorni. Puoi cambiarla qui sotto.","Outside gameplay, only with your permission, the Adsterra script can access local browser data and use cookies and your IP address to show and measure banners. Your choice is saved on this device for 180 days. Change it below.")} <a href="https://adsterra.com/privacy-policy/" target="_blank" rel="noreferrer">Adsterra Privacy</a></p>}
       <Consent language={language} settings privacy/>
-      {!adsterraEnabled&&!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
+      {!isPlayApp()&&!adsterraEnabled&&!placement&&<p>{t("Gli annunci pubblicitari sono disattivati.","Advertising is disabled.")}</p>}
     </details>
     {mobilePort()&&<>
       <p>{t("Nell’app Android, Google AdMob può trattare indirizzo IP, identificatori del dispositivo, interazioni e dati diagnostici per fornire e misurare gli annunci. Puoi disattivarli senza interrompere il gioco. I premi richiedono la conferma di AdMob.",

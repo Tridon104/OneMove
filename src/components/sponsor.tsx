@@ -1,7 +1,7 @@
 "use client";
 import {mobilePort} from "@/lib/mobile-ads";
 import {isPlayApp} from "@/lib/play-app";
-import {createContext,useContext,useEffect,useRef,useState} from "react";
+import {type ReactNode,createContext,useContext,useEffect,useRef,useState} from "react";
 import Script from "next/script";
 import {Adsterra,type Slot} from "./adsterra";
 import {adsterraEnabled,consentScript,permitsAd,placement,type ConsentSignal} from "@/lib/advertising";
@@ -22,13 +22,17 @@ function GoogleConsent(){
 // underlying banner. Utility dialogs only pause it, preserving the creative.
 export const SponsorContext=createContext<{language:Language;paused:boolean;surface:Slot|"chapters"}|null>(null);
 
-function AndroidBanner({slot}:{slot:Slot}){
+export const AppBanner=createContext<((slot:string,paused:boolean)=>ReactNode)|null>(null);
+
+function AndroidBanner({slot,paused}:{slot:Slot;paused:boolean}){
+  const renderBanner=useContext(AppBanner);
   useEffect(()=>{
+    if(paused)return;
     const port=mobilePort();
     port?.postMessage("banner:"+slot);
     return ()=>port?.postMessage("banner:");
-  },[slot]);
-  return null;
+  },[slot,paused]);
+  return renderBanner?.(slot,paused)??null;
 }
 
 export function Sponsor({slot,paused=false}:{slot:Slot;paused?:boolean}){
@@ -37,7 +41,7 @@ export function Sponsor({slot,paused=false}:{slot:Slot;paused?:boolean}){
   if(!state||state.surface!==surface)return null;
   const {language}=state;
   const hidden=paused||state.paused;
-  if(isPlayApp())return hidden?null:<AndroidBanner slot={slot}/>;
+  if(isPlayApp())return <AndroidBanner slot={slot} paused={hidden}/>;
   return <>
     {adsterraEnabled&&<Adsterra language={language} paused={hidden} slot={slot}/>}
     {slot==="home"&&!hidden&&<><GoogleConsent/>{placement&&<HomeAd language={language}/>}</>}

@@ -1,11 +1,11 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="daily" android:shortcutShortLabel="@string/daily">
-        <intent android:action="com.chessfive.app.DAILY" android:targetPackage="com.chessfive.app" android:targetClass="com.chessfive.app.Launcher"/>
+        <intent android:action="com.chessfive.daily.DAILY" android:targetPackage="com.chessfive.daily" android:targetClass="com.chessfive.app.Launcher"/>
     </shortcut>
     <shortcut android:shortcutId="cup" android:shortcutShortLabel="@string/cup">
-        <intent android:action="com.chessfive.app.CUP" android:targetPackage="com.chessfive.app" android:targetClass="com.chessfive.app.Launcher"/>
+        <intent android:action="com.chessfive.daily.CUP" android:targetPackage="com.chessfive.daily" android:targetClass="com.chessfive.app.Launcher"/>
     </shortcut>
     <shortcut android:shortcutId="learn" android:shortcutShortLabel="@string/learn">
-        <intent android:action="com.chessfive.app.LEARN" android:targetPackage="com.chessfive.app" android:targetClass="com.chessfive.app.Launcher"/>
+        <intent android:action="com.chessfive.daily.LEARN" android:targetPackage="com.chessfive.daily" android:targetClass="com.chessfive.app.Launcher"/>
     </shortcut>
 </shortcuts>

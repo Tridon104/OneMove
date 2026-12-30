@@ -1,0 +1,6 @@
+<resources>
+    <style name="ChessFive" parent="GameBase">
+        <item name="android:windowSplashScreenBackground">#C3F1FF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/rook</item>
+    </style>
+</resources>

@@ -1,0 +1,31 @@
+// Keep the hot scroll path in memory. Persist once per gesture, navigation
+// or page hide. Programmatic scrolling can emit scrollend on every frame.
+export function rememberScroll(key:string,element?:HTMLElement){
+  const target=element??window;
+  let position=0;
+  try{position=Number(sessionStorage.getItem(key))||0;}catch{}
+  if(element)element.scrollTop=position;
+  else if(window.scrollY!==position)window.scrollTo({top:position,behavior:"instant"});
+  let saved=position;
+  let timer:number|undefined;
+  const read=()=>{
+    position=element?element.scrollTop:window.scrollY;
+    if(timer!==undefined)clearTimeout(timer);
+    timer=window.setTimeout(flush,180);
+  };
+  const flush=()=>{
+    clearTimeout(timer);
+    timer=undefined;
+    if(saved===position)return;
+    try{sessionStorage.setItem(key,String(position));saved=position;}catch{}
+  };
+  target.addEventListener("scroll",read,{passive:true});
+  document.addEventListener("visibilitychange",flush);
+  window.addEventListener("pagehide",flush);
+  return ()=>{
+    target.removeEventListener("scroll",read);
+    document.removeEventListener("visibilitychange",flush);
+    window.removeEventListener("pagehide",flush);
+    flush();
+  };
+}

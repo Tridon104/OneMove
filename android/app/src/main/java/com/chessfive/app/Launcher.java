@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
-import android.view.Gravity;
 import android.view.View;
 import android.webkit.*;
 import android.widget.*;
@@ -23,8 +22,14 @@ import java.util.Collections;
 
 public final class Launcher extends ComponentActivity {
     private static final String SITE="https://chessfive.com";
+    // Separate origins keep adult cookies, settings and saves out of local play.
+    private static final String LOCAL="https://local.chessfive.invalid";
+    private static final String GATE="https://age.chessfive.invalid";
+    private String origin;
+    private String mode;
     private WebView web;
     private GameAds ads;
+    private GameAudio sounds;
     private String start;
     private ValueCallback<Uri[]> choose;
     private byte[] export;
@@ -45,26 +50,32 @@ public final class Launcher extends ComponentActivity {
             } catch(Exception e) { Toast.makeText(this,R.string.save_error,Toast.LENGTH_SHORT).show(); }
         });
 
-    private static boolean trusted(Uri url) {
-        return url!=null && "https".equals(url.getScheme()) && "chessfive.com".equals(url.getEncodedAuthority());
+    private boolean trusted(Uri url) {
+        return url!=null && "https".equals(url.getScheme()) && origin.equals("https://"+url.getEncodedAuthority());
     }
 
     private String launchUrl() {
-        Uri.Builder game = Uri.parse(SITE+"/?app=android").buildUpon();
+        Uri.Builder game = Uri.parse(origin+"/_game/index.html?app=android").buildUpon();
+        if(GATE.equals(origin))return game.appendQueryParameter("mode",mode).build().toString();
         String action = getIntent().getAction();
-        if ("com.chessfive.app.DAILY".equals(action)) game.appendQueryParameter("start", "daily");
-        if ("com.chessfive.app.CUP".equals(action)) game.appendQueryParameter("view", "cup");
-        if ("com.chessfive.app.LEARN".equals(action)) game.appendQueryParameter("view", "chapters");
+        if ("com.chessfive.daily.DAILY".equals(action)) game.appendQueryParameter("start", "daily");
+        if (SITE.equals(origin) && "com.chessfive.daily.CUP".equals(action)) game.appendQueryParameter("view", "cup");
+        if ("com.chessfive.daily.LEARN".equals(action)) game.appendQueryParameter("view", "chapters");
         return game.build().toString();
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        android.content.SharedPreferences age=getSharedPreferences("audience", MODE_PRIVATE);
+        mode=age.getString("mode","ask");
+        if(System.currentTimeMillis()>=age.getLong("until",0))mode="ask";
+        origin="adult".equals(mode)?SITE:"teen".equals(mode)?LOCAL:GATE;
         start=launchUrl();
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.color.cloud);
+        root.setBackgroundColor(0xffc3f1ff);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             androidx.core.graphics.Insets edges=insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 |WindowInsetsCompat.Type.displayCutout()|WindowInsetsCompat.Type.ime());
@@ -72,12 +83,20 @@ public final class Launcher extends ComponentActivity {
             return insets;
         });
         web=new WebView(this);
-        root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setBackgroundColor(0xffc3f1ff);
+        FrameLayout stage=new FrameLayout(this);
+        stage.addView(web,-1,-1);
         FrameLayout slot=new FrameLayout(this);
         slot.setVisibility(View.INVISIBLE);
-        root.addView(slot,new LinearLayout.LayoutParams(-1,-2));
+        stage.addView(slot,new FrameLayout.LayoutParams(-1,-2));
+        LaunchScreen splash=new LaunchScreen(this,()->web.loadUrl(start));
+        stage.addView(splash,-1,-1);
+        root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
-        ads=new GameAds(this,slot);
+        if(SITE.equals(origin))ads=new GameAds(this,slot,web);
+        sounds=new GameAudio(this);
         WebSettings settings=web.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -86,24 +105,70 @@ public final class Launcher extends ComponentActivity {
         settings.setDomStorageEnabled(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public void onProgressChanged(WebView view,int value) {
+                if(splash.getVisibility()==View.VISIBLE)splash.progress(Math.min(value,80));
+            }
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> result,FileChooserParams params) {
-                if(view.getUrl()==null || !trusted(Uri.parse(view.getUrl())) || choose!=null)return false;
+                if(ads==null || view.getUrl()==null || !trusted(Uri.parse(view.getUrl())) || choose!=null)return false;
                 choose=result;
                 picker.launch(new String[]{"application/json","text/plain"});
                 return true;
             }
         });
-        Button retry=new Button(this);
-        retry.setText(R.string.retry);
-        retry.setVisibility(View.GONE);
-        retry.setOnClickListener(v->{retry.setVisibility(View.GONE);web.setVisibility(View.VISIBLE);web.loadUrl(start);});
-        LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(-2,-2);
-        button.gravity=Gravity.CENTER;
-        root.addView(retry,button);
+        splash.begin();
         web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest request) {
+                Uri uri=request.getUrl();
+                String path=uri.getEncodedPath();
+                if(!trusted(uri) || path==null || !path.startsWith("/_game/")){
+                    if(SITE.equals(origin) && trusted(uri) && path!=null && path.startsWith("/api/"))return null;
+                    return new WebResourceResponse("text/plain","UTF-8",403,"Offline",Collections.emptyMap(),null);
+                }
+                String name=path.substring(7);
+                if("GET".equals(request.getMethod()) && name.matches("(index[.]html|game[.](js|css)|[A-Za-z0-9._-]+[.]woff2)")){
+                    String mime=name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":
+                        name.endsWith(".woff2")?"font/woff2":"text/html";
+                    try {
+                        return new WebResourceResponse(mime,name.endsWith(".woff2")?null:"UTF-8",
+                            200,"OK",Collections.singletonMap("Cache-Control","no-store"),getAssets().open("game/"+name));
+                    }catch(java.io.IOException ignored){}
+                }
+                return new WebResourceResponse("text/plain","UTF-8",404,"Not found",Collections.emptyMap(),null);
+            }
+            @Override public void onPageFinished(WebView w,String url){
+                // Fallback for older WebViews without origin-bound messaging.
+                if(trusted(Uri.parse(url)))checkMounted(w,40);
+            }
+            private void checkMounted(WebView w,int remaining){
+                if(isDestroyed() || remaining<=0 || splash.getVisibility()!=View.VISIBLE)return;
+                w.evaluateJavascript("!!document.querySelector('#game main:not(.loading-shell),#game .modal')",value->{
+                    if("true".equals(value))splash.ready();
+                    else w.postDelayed(()->checkMounted(w,remaining-1),250);
+                });
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request) {
                 Uri url=request.getUrl();
-                if(trusted(url))return false;
+                if(GATE.equals(origin)){
+                    if("ask".equals(mode) && request.isForMainFrame() && trusted(url)
+                        && w.getUrl()!=null && trusted(Uri.parse(w.getUrl())) && url.getEncodedPath()!=null
+                        && url.getEncodedPath().matches("/choose/(adult|teen|blocked)")){
+                        mode=url.getLastPathSegment();
+                        // Recheck periodically. No date of birth or identifier leaves this device.
+                        age.edit().putString("mode",mode).putLong("until",System.currentTimeMillis()+365L*86400000).apply();
+                        recreate();
+                    }
+                    return true;
+                }
+                if(!SITE.equals(origin))return true;
+                if(!request.isForMainFrame() && trusted(url))return false;
+                // Sign-out, deletion and stale session recovery use location.replace.
+                // Keep those resets inside the installed game with a fresh JS context.
+                if(request.isForMainFrame() && trusted(url) && "/".equals(url.getEncodedPath())) {
+                    String target=SITE+"/_game/index.html?app=android";
+                    if("account".equals(url.getQueryParameter("view")))target+="&view=account";
+                    w.loadUrl(target);
+                    return true;
+                }
                 if(request.isForMainFrame() && ("https".equals(url.getScheme()) || "mailto".equals(url.getScheme()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW,url)); }
                     catch(android.content.ActivityNotFoundException ignored) {}
@@ -111,7 +176,7 @@ public final class Launcher extends ComponentActivity {
                 return true;
             }
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon) {
-                ads.reset();
+                if(ads!=null)ads.reset();
                 if(!trusted(Uri.parse(url))) w.stopLoading();
             }
             @Override public void onReceivedError(WebView w,WebResourceRequest request,WebResourceError error) {
@@ -121,19 +186,24 @@ public final class Launcher extends ComponentActivity {
                 if(request.isForMainFrame())failed();
             }
             private void failed() {
-                ads.reset();
-                web.setVisibility(View.INVISIBLE);
-                retry.setVisibility(View.VISIBLE);
+                if(ads!=null)ads.reset();
+                splash.error();
             }
         });
 
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(web,"ChessFiveMobile",Collections.singleton(SITE),
+            WebViewCompat.addWebMessageListener(web,"ChessFiveMobile",Collections.singleton(origin),
                 (view,message,origin,main,reply)->{
                     if(!main || !trusted(origin) || view.getUrl()==null || !trusted(Uri.parse(view.getUrl())))return;
                     String data=message.getData();
                     if(data==null)return;
-                    if(data.startsWith("banner:"))ads.banner(data.substring(7));
+                    if(data.equals("ready"))splash.ready();
+                    else if(data.equals("motion:on") || data.equals("motion:off"))splash.motion(data.endsWith(":on"));
+                    else if(data.startsWith("sfx:") && data.length()<16)sounds.play(data.substring(4));
+                    else if(data.equals("tap"))web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    else if(ads==null)return;
+                    else if(data.startsWith("banner:"))ads.banner(data.substring(7));
+                    else if(data.startsWith("position:") && data.length()<100)ads.position(data.substring(9));
                     else if(data.startsWith("reward:"))ads.reward(data.substring(7),reply);
                     else if(data.startsWith("cancel:"))ads.cancel(data.substring(7));
                     else if(data.equals("privacy"))ads.preferences();
@@ -145,7 +215,9 @@ public final class Launcher extends ComponentActivity {
         }
         getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){
             @Override public void handleOnBackPressed() {
-                if(web.canGoBack())web.goBack(); else finish();
+                web.evaluateJavascript("window.dispatchEvent(new Event('game-back',{cancelable:true}))",result->{
+                    if(!"false".equals(result) && !isDestroyed())moveTaskToBack(true);
+                });
             }
         });
         web.loadUrl(start);
@@ -162,7 +234,7 @@ public final class Launcher extends ComponentActivity {
         } catch(IllegalArgumentException e){ export=null; }
     }
 
-    @Override protected void onPause() { ads.pause();web.onPause();super.onPause(); }
-    @Override protected void onResume() { super.onResume();web.onResume();ads.resume(); }
-    @Override protected void onDestroy() { ads.destroy();web.destroy();super.onDestroy(); }
+    @Override protected void onPause() { sounds.pause();if(ads!=null)ads.pause();web.onPause();super.onPause(); }
+    @Override protected void onResume() { super.onResume();web.onResume();sounds.resume();if(ads!=null)ads.resume(); }
+    @Override protected void onDestroy() { sounds.destroy();if(ads!=null)ads.destroy();web.destroy();super.onDestroy(); }
 }
