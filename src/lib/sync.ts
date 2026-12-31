@@ -1,4 +1,4 @@
-import {tracks} from "./daily-level";
+import {tracks,seasons} from "./daily-level";
 import {weeklyXP} from "./daily-summary";
 import {kinds,mergeVideos} from "./video-rewards";
 import { z } from "zod";
@@ -9,7 +9,7 @@ const n=z.int().nonnegative();
 const id=z.string().max(100);
 const date=z.iso.date();
 const track=z.literal(tracks);
-const course=z.union([z.literal(2),z.literal(3),track]).optional();
+const course=z.union([z.literal(2),z.literal(3),track,z.literal(seasons)]).optional();
 const round=z.object({hits:n,ms:n,points:n.optional(),marks:z.array(z.boolean()).max(8)});
 const review=z.object({due:n, interval:n});
 const theme=z.enum([...THEMES,...LEVEL_BOARDS,...WELCOME_BOARDS].map(t=>t.id));
@@ -30,6 +30,7 @@ const schema=z.object({
     trial:z.object({id:theme,until:time}).optional()
   }).optional(),
   xp:n,streak:n,bestStreak:n,lastDailyDate:date.nullable(),freezeAvailable:z.boolean(),
+  coaching:z.object({date,count:n}).optional(),rematchDay:date.optional(),
   favourites:z.array(id).max(100).optional(),
   dailyTrack:track.optional(),daily:z.record(date,day),archiveDone:z.record(date,z.boolean()).optional(),cup:z.record(date,round),
   bestCombo:n,cleanSolves:n,bestCupWeek:n,bestCup:n,bestRush:n,chestsOpened:n,solves:n,mates:n,forks:n,
@@ -37,7 +38,7 @@ const schema=z.object({
   lessons:z.array(id).optional(),lessonReviews:z.record(id,review).optional(),
   unitResults:z.record(id,z.union([z.literal(1),z.literal(2)])).optional(),
   badges:z.array(id),unlockedThemes:z.array(theme),unlockedTitles:z.array(id),
-  activeTheme:theme,activeTitle:id,featured:id.nullable(),scarf:z.enum(["red","mint","violet","polar"]).optional(),
+  activeTheme:theme,activeTitle:id,featured:id.nullable(),scarf:z.enum(["red","mint","violet","polar","solar","ocean"]).optional(),
   skills:z.record(id,review.extend({attempts:n,clean:n})),
   duels:z.array(z.object({course,date,mine:round,friend:round})).max(30),
   journal:z.object({date,claimed:z.array(z.enum(["mates","clean","solved"])),solved:n,mates:n,clean:n}).nullable(),
@@ -62,6 +63,8 @@ function dailyXP(s:Pick<Progress,"daily">){return welcomeXP(welcomeDays(s).lengt
 export function mergeProgress(local:Progress, other:Save):Progress {
   const own=portable(local);
   const merged:Progress={...local,...(local.xp===0?other:{}),daily:{...other.daily,...own.daily},
+    coaching:[own.coaching,other.coaching].filter(v=>v!==undefined).sort((a,b)=>b.date.localeCompare(a.date)||b.count-a.count)[0],
+    rematchDay:[own.rematchDay,other.rematchDay].sort().reverse().find(Boolean),
     favourites:own.favourites??other.favourites,
     dailyTrack:own.dailyTrack??other.dailyTrack,
     videos:mergeVideos(own.videos,other.videos),

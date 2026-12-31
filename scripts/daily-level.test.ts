@@ -36,7 +36,7 @@ test("each level has 90 distinct puzzles across 18 days including the wrap",()=>
 
 test("old and new invites keep the course and reproduce the same boards",()=>{
   const round={marks:[true,true,true,true,false],hits:4,ms:44000};
-  for(const course of [undefined,2,3,...tracks] as const){
+  for(const course of [undefined,2,3,...tracks,9,10,11,12,13] as const){
     const token=inviteCode({kind:"daily",date,course,round});
     const result=readInvite(token,date);
     assert.ok(result);
@@ -53,7 +53,7 @@ test("only an untouched challenge can switch immediately, including on upgrade",
   p.daily[date]={marks:[],completed:false,chestOpened:false,course:3};
   p.resume={run:startRun("daily",dailyPuzzles(date),p,date),target:null,review:false};
   pickTrack(p,date,4);
-  assert.equal(dailyTrack(p,date),4);
+  assert.equal(dailyTrack(p,date),9);
   assert.equal(p.resume,undefined);
   p.daily[date]={marks:[],completed:false,chestOpened:false,course:4,assisted:true};
   pickTrack(p,date,5);
@@ -61,12 +61,12 @@ test("only an untouched challenge can switch immediately, including on upgrade",
   p.daily[date]={marks:["first"],completed:false,chestOpened:false,course:4};
   pickTrack(p,date,6);
   assert.equal(dailyTrack(p,date),4);
-  assert.equal(dailyTrack(p,day(1)),6);
+  assert.equal(dailyTrack(p,day(1)),11);
   p.daily[day(-1)]={...win(),course:undefined};
   const merged=mergeProgress(defaultProgress(),portable(p));
   assert.equal(dailyTrack(merged,day(-1)),1);
   assert.equal(dailyTrack(merged,date),4);
-  assert.equal(dailyTrack(merged,day(1)),6);
+  assert.equal(dailyTrack(merged,day(1)),11);
   assert.throws(()=>portable({...p,dailyTrack:9}));
 });
 

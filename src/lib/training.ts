@@ -1,6 +1,7 @@
-import type {Course} from "./daily-level";
+import {annualById,practiceSet} from "./annual";
+import {levelOf,type Course} from "./daily-level";
 import { PUZZLES, type PuzzleTheme } from "./puzzles";
-import { cupPuzzles, pastPositions, RATED_CUP_START, todayKey, trainingPuzzles } from "./schedule";
+import { cupPuzzles, dailyPuzzles, pastPositions, RATED_CUP_START, todayKey, trainingPuzzles } from "./schedule";
 
 export type Skills = Record<string, { attempts: number; clean: number; due: number; interval: number }>;
 
@@ -42,6 +43,21 @@ function ratedReviews(skills:Skills, date:string, side:Side, course:Course) {
 }
 
 export function smartCourse(skills: Skills, date: string, side: Side, course:Course=3) {
+  const track=levelOf(course);
+  if(track){
+    const today=Date.parse(date);
+    const skip=new Set(dailyPuzzles(date,course).map(p=>p.id));
+    const review=Object.entries(skills).filter(([id,s])=>!skip.has(id)&&s.due<=today)
+      .sort(([,a],[,b])=>a.interval-b.interval||a.due-b.due)
+      .flatMap(([id])=>{
+        const puzzle=annualById(id);
+        return puzzle&&(side==="any"||puzzle.fen.split(" ")[1]===side)?[puzzle]:[];
+      }).slice(0,5);
+    const seed=Math.floor(today/86400000)+Object.keys(skills).length;
+    const fresh=practiceSet(track,side,new Set([...skip,...Object.keys(skills)]),10,seed);
+    const fallback=fresh.length<10?practiceSet(track,side,skip,20,seed):[];
+    return [...new Map([...review,...fresh,...fallback].map(p=>[p.id,p])).values()].slice(0,10);
+  }
   const themes = (["hanging", "mate", "fork"] as const).map(theme => {
     const score = accuracy(skills, theme) ?? 50;
     const due = PUZZLES.filter(p => p.theme === theme && skills[p.id]?.due <= Date.parse(date) &&

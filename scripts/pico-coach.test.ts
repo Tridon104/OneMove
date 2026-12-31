@@ -29,8 +29,8 @@ test("Pico shows a legal sample reply and the piece actually lost",()=>{
 test("Focus uses actual motifs and skips today’s puzzles, respects side and limits",()=>{
   const p=defaultProgress();
   p.dailyTrack=6;
-  const blocked=[...dailyPuzzles(today,6),...cupPuzzles(today)];
-  const past=dailyPuzzles(yesterday,6);
+  const blocked=[...dailyPuzzles(today,11),...cupPuzzles(today)];
+  const past=dailyPuzzles(yesterday,11);
   for(const item of [...past,...blocked])noteAttempt(p.skills,item.id,false,yesterday);
   const stats=strengths(p.skills);
   assert.equal(stats.reduce((sum,r)=>sum+r.total,0),18);
@@ -88,7 +88,7 @@ test("Saved puzzles survive backup, respect local removal and enforce the cap",(
 test("A saved position cannot reveal an unfinished daily or Cup",()=>{
   const p=defaultProgress();
   p.dailyTrack=6;
-  const daily=dailyPuzzles(today,6)[0],cup=cupPuzzles(today)[0];
+  const daily=dailyPuzzles(today,11)[0],cup=cupPuzzles(today)[0];
   p.favourites=[daily.id,cup.id];
   assert.deepEqual(playableFavourites(p,today),[]);
   p.daily[today]=rough();

@@ -17,6 +17,7 @@ export type Run = {
   started: number; ms: number;
   lives: number;
   revived?: boolean;
+  drill?:"focus"|"rematch"|"extra"|"follow";
 };
 
 export function baseXp(puzzle: Puzzle) {
@@ -74,7 +75,13 @@ export function commitStep(progress: Progress, run: Run, solved: boolean): Run |
   const puzzle = puzzles[index];
   const clean = solved && !run.assisted;
   const combo = clean ? run.combo + 1 : 0;
-  const gain = solved ? baseXp(puzzle) + (clean ? 8 : 0) + Math.min(combo, 8) * 2 : 0;
+  if(solved&&mode==="training"&&run.drill==="focus"){
+    const count=progress.coaching?.date===date?progress.coaching.count:0;
+    progress.coaching={date,count:count+1};
+  }
+  const rematch=solved&&mode==="training"&&run.drill==="rematch"&&progress.rematchDay!==date;
+  if(rematch)progress.rematchDay=date;
+  const gain = solved ? (rematch?10:0) + baseXp(puzzle) + (clean ? 8 : 0) + Math.min(combo, 8) * 2 : 0;
   const mark = !solved ? "miss" : clean ? "first" : "retry";
   const next: Run = {
     ...run, ms: Math.max(100,Math.floor((Date.now()-run.started)/100)*100), marks: [...run.marks, mark], combo,

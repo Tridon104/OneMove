@@ -1,6 +1,7 @@
 import { cupBank } from "./cup-bank";
 import { dailyBank } from "./daily-bank";
-import {isTrack,tracks,type Course} from "./daily-level";
+import {annualFive} from "./annual";
+import {isTrack,isSeason,levelOf,tracks,type Course} from "./daily-level";
 import { ratedSet,tacticPuzzle } from "./tactics";
 import { advanced } from "./daily-positions";
 import { PUZZLES, type Puzzle, type PuzzleTheme } from "@/lib/puzzles";
@@ -50,6 +51,7 @@ function byTheme(theme: PuzzleTheme) {
 const DAILY_RATINGS = [300,500,1000,1500,2000] as const;
 
 export function dailyPuzzles(dateKey = todayKey(), course: Course = 3): Puzzle[] {
+  if(isSeason(course))return annualFive(dateKey,tracks[course-9]);
   if(isTrack(course)){
     // Five entries from a single rating band, reproducible for both friends.
     // Keep every rolling 18-day window unique, including the wrap.
@@ -82,7 +84,7 @@ export function pastPositions(date: string, seed: string, course:Course=3) {
   const start = Date.parse(date);
   const pool = Array.from({length:30}, (_,i) =>
     dailyPuzzles(todayKey(new Date(start - (i+1)*86400000)))).flat();
-  const excluded=new Set(isTrack(course)?dailyPuzzles(date,course).map(p=>p.id):[]);
+  const excluded=new Set(levelOf(course)?dailyPuzzles(date,course).map(p=>p.id):[]);
   return shuffle(pool.filter(p=>!excluded.has(p.id)), mulberry32(hashString(seed)));
 }
 

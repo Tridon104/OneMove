@@ -1,3 +1,5 @@
+import {annualById,practiceSet} from "./annual";
+import {levelOf,type Track} from "./daily-level";
 import {dailyBank} from "./daily-bank";
 import {cupBank} from "./cup-bank";
 import {tacticPuzzle,type Motif} from "./tactics";
@@ -24,10 +26,13 @@ export function motif(p:Puzzle):Motif{
 }
 
 // Index only on opening training. Keep unseen Cup positions out of practice.
-let index:Map<string,Puzzle>|undefined;
+const classic=new Map(PUZZLES.map(p=>[p.id,p]));
+let index:Map<string,typeof dailyBank[number]>|undefined;
 export function byPuzzleId(id:string){
-  index??=new Map([...PUZZLES,...dailyBank.map(tacticPuzzle),...cupBank.map(tacticPuzzle)].map(p=>[p.id,p]));
-  return index.get(id);
+  if(!id.startsWith("lichess-"))return classic.get(id);
+  index??=new Map([...dailyBank,...cupBank].map(row=>["lichess-"+row[0],row]));
+  const row=index.get(id);
+  return row?tacticPuzzle(row):annualById(id);
 }
 
 export function strengths(skills:Skills){
@@ -46,7 +51,7 @@ export function strengths(skills:Skills){
     (a.clean+1)/(a.total+2)-(b.clean+1)/(b.total+2)||b.total-a.total);
 }
 
-function protectedIds(progress:Progress,date:string){
+export function protectedIds(progress:Progress,date:string){
   return new Set([...dailyPuzzles(date,dailyTrack(progress,date)),...cupPuzzles(date)].map(p=>p.id));
 }
 
@@ -76,14 +81,15 @@ export function focusPlan(progress:Progress,date:string,side:"w"|"b"|"any"){
     const fresh=[...recent,...PUZZLES.filter(eligible)].filter(p=>same(p)&&!skills[p.id]&&distance(p)<=400)
       .sort((a,b)=>distance(a)-distance(b));
     const due=known.filter(p=>same(p)&&skills[p.id].due<=today);
-    const unique=new Map([...missed.slice(0,1),...fresh,...missed,...due].map(p=>[p.id,p]));
+    const extras=practiceSet(progress.dailyTrack??4,side,new Set([...excluded,...Object.keys(skills)]),3,Math.floor(today/86400000),row.key);
+    const unique=new Map([...missed.slice(0,1),...extras,...fresh,...missed,...due].map(p=>[p.id,p]));
     if(unique.size)return {stats,focus:row,puzzles:[...unique.values()].slice(0,3)};
   }
   return {stats,focus:null,puzzles:[]};
 }
 
 export function comeback(progress:Progress,date:string){
-  if(!progress.daily[date]?.completed)return;
+  if(!progress.daily[date]?.completed||progress.rematchDay===date)return;
   const previous=todayKey(new Date(Date.parse(date)-86400000));
   const record=progress.daily[previous];
   if(!record?.completed)return;
@@ -111,4 +117,47 @@ export function dailySkills(progress:Progress,days:string[]){
     });
   }
   return [...rows.values()].filter(r=>r.total>=2).sort((a,b)=>b.clean/b.total-a.clean/a.total||b.total-a.total);
+}
+
+export function dailyAdvice(progress:Progress,date:string){
+  const today=progress.daily[date];
+  if(!today?.completed)return;
+  const level=levelOf(today.course);
+  if(!level||level!==progress.dailyTrack)return;
+  const score=today.marks.filter(m=>m==="first").length;
+  if(score<=2)return "train";
+  if(score===3)return "stay";
+  const yesterday=progress.daily[todayKey(new Date(Date.parse(date)-86400000))];
+  if(score===5&&yesterday?.completed&&levelOf(yesterday.course)===level&&yesterday.marks.every(m=>m==="first"))return "extra";
+}
+export function bonusPractice(progress:Progress,date:string,source?:Puzzle){
+  const exclude=protectedIds(progress,date);
+  if(source)exclude.add(source.id);
+  const level=progress.dailyTrack??4;
+  const target=source?level:Math.min(8,level+1) as Track;
+  const choices=practiceSet(target,"any",exclude,32,Math.floor(Date.parse(date)/86400000),source?motif(source):undefined);
+  if(!source&&level===8)choices.sort((a,b)=>b.rating!-a.rating!);
+  return choices.find(p=>!progress.skills[p.id])??choices[0];
+}
+
+export function collections(progress:Progress,date:string,side:"w"|"b"|"any"){
+  const blocked=protectedIds(progress,date);
+  const fits=(p:Puzzle)=>side==="any"||p.fen.split(" ")[1]===side;
+  const saved=playableFavourites(progress,date).filter(fits);
+  const known=Object.entries(progress.skills).sort((a,b)=>b[1].due-a[1].due).flatMap(([id,skill])=>{
+    if(blocked.has(id)&&!progress.daily[date]?.completed)return [];
+    const puzzle=byPuzzleId(id);
+    return puzzle&&fits(puzzle)?[{puzzle,skill}]:[];
+  });
+  const retry=known.filter(({skill:s})=>s.attempts>s.clean&&s.interval===1).map(x=>x.puzzle);
+  const gems=known.filter(({skill:s,puzzle:p})=>s.clean>0&&["mateIn2","mateIn3","mateIn4","sacrifice","discoveredAttack","skewer","fork"].includes(motif(p))).map(x=>x.puzzle);
+  const recovered=new Map<string,Puzzle>();
+  for(const [key,record] of Object.entries(progress.daily).sort().reverse().slice(0,90)){
+    if(!record.completed||!record.marks.includes("retry"))continue;
+    dailyPuzzles(key,record.course??1).forEach((p,i)=>{
+      if(record.marks[i]==="retry"&&fits(p))recovered.set(p.id,p);
+    });
+  }
+  for(const {puzzle,skill} of known)if(skill.clean>0&&skill.clean<skill.attempts&&skill.interval>1)recovered.set(puzzle.id,puzzle);
+  return [saved,retry,gems,[...recovered.values()]];
 }

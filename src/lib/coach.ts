@@ -42,13 +42,11 @@ export function explainMiss(detail: Miss, language: Language) {
     case "draw":
       return t("Questa mossa porta alla patta. Cerca una continuazione vincente.", "This draws. Look for a winning continuation.");
     case "counter": {
-      const reply = detail.from + " → " + detail.to + (detail.promotion ? "=" + detail.promotion.toUpperCase() : "");
-      if (detail.check) return t(`L’avversario può dare scacco con ${reply}. Cerca una mossa più forte.`,
-        `Your opponent can give check with ${reply}. Look for a stronger move.`);
-      if (detail.captured) return t(`Con ${reply} l’avversario può catturare. Quale minaccia è più urgente?`,
-        `Your opponent can capture with ${reply}. Can you create a more urgent threat?`);
-      return t(`L’avversario può rispondere con ${reply}. Cerca una variante che forzi un vantaggio.`,
-        `Your opponent can reply with ${reply}. Find a line that forces an advantage.`);
+      if (detail.taken) return t("Con questa mossa "+article[detail.piece]+" può prendere "+article[detail.taken]+" in "+detail.to+".",
+        "Your opponent’s "+pieces.en[detail.piece]+" can take your "+pieces.en[detail.taken]+" on "+detail.to+".");
+      if (detail.check) return t("L’avversario può dare scacco.","Your opponent can give check.");
+      if (detail.captured) return t("L’avversario può recuperare materiale.","Your opponent can win material back.");
+      return t("L’avversario ha una risposta. Vuoi vederla?","Your opponent has a reply. Want to see it?");
     }
     case "noCapture":
       return t("Con questa mossa non catturi nulla. Cerca un pezzo senza difese.",
