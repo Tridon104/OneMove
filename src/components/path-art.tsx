@@ -13,11 +13,17 @@ const skies=[
 
 // Six small landscapes share the silhouettes used on the actual board.
 export function PathArt({level,piece}:{level:number;piece:PieceSymbol}){
-  const [sky,horizon,hill,shadow]=skies[level];
   const id=useId();
-  const night=level===3||level===5;
   return <span className="path-art" aria-hidden="true">
-    <svg viewBox="0 0 120 114" fill="none">
+    <PathDrawing level={level} id={id}/>
+    <span><ChessPiece type={piece} color="w"/></span>
+  </span>;
+}
+
+export function PathDrawing({level,id}:{level:number;id:string}){
+  const [sky,horizon,hill,shadow]=skies[level];
+  const night=level===3||level===5;
+  return <svg viewBox="0 0 120 114" fill="none">
       <defs><linearGradient id={id} x2="0" y2="1">
         <stop stopColor={sky}/><stop offset="1" stopColor={horizon}/>
       </linearGradient></defs>
@@ -42,7 +48,5 @@ export function PathArt({level,piece}:{level:number;piece:PieceSymbol}){
       </g>
       <ellipse cx="60" cy="86" rx="25" ry="6" fill="#0d294b" opacity=".38"/>
       {[[31,18,1],[95,66,.85],[18,87,.55],[76,12,.5]].map(([x,y,s])=><path key={x} transform={"translate("+x+" "+y+") scale("+s+")"} d="M0 -9L3 -2L9 0L3 3L0 9L-3 3L-9 0L-3 -2Z" fill="#ffcd3c" stroke="white" strokeWidth="1.5"/>)}
-    </svg>
-    <span><ChessPiece type={piece} color="w"/></span>
-  </span>;
+    </svg>;
 }

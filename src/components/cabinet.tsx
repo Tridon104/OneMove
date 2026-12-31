@@ -90,7 +90,7 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
           return (
             <button key={id} onClick={() => setSelected(id)} className={`panel badge-item ${has(id) ? "earned" : ""} ${pinned ? "featured" : ""}`}>
               {pinned && <Pin size={19} fill="currentColor" />}
-              <Medal id={id} />
+              <AppArt kind="badge" detail={id}><Medal id={id}/></AppArt>
               <strong>{info.name}</strong>
               {has(id) ? <span><Check size={16}/>{pinned ? t("In evidenza", "Featured") : t("Ottenuta","Earned")}</span> :
                 <span><LockKeyhole size={14} />{badgeCount(progress,id)} / {info.goal}</span>}

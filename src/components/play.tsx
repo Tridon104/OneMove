@@ -6,12 +6,13 @@ import {PuzzleReport} from "./report";
 
 import { AnimatedNumber } from "./animated-number";
 
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import type { Square } from "chess.js";
 import {RushLives} from "./art/round";
 import { ArrowRight, ChartNoAxesColumnIncreasing, CircleCheck, Flame, ChevronLeft, SkipForward, Trophy, ChevronRight, CircleHelp, Lightbulb, RotateCcw, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { hasContinuation } from "@/lib/solution-line";
 import { SolutionLine } from "./solution-line";
+import { GameArt } from "./app-art";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
@@ -47,7 +48,43 @@ type Feedback = {
   level?: string;
 };
 
+// A WebView may suppress the compatibility click immediately after a fast
+// drag. Give the regular click priority and recover only a stationary tap on
+// this exact button. Leaving the button or opening a dialog cancels recovery.
+function Advance({label,advance,size}:{label:string;advance:()=>void;size:number}){
+  const app=useContext(GameArt);
+  const tap=useRef<{id:number;x:number;y:number;time:number}|null>(null);
+  const pending=useRef<number|undefined>(undefined);
+  const reset=()=>{
+    tap.current=null;
+    clearTimeout(pending.current);
+    pending.current=undefined;
+  };
+  return <button className="action advance" onClick={()=>{reset();advance();}}
+    onPointerDown={e=>{
+      reset();
+      if(app&&e.isPrimary&&e.pointerType==="touch"){
+        tap.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp};
+      }
+    }}
+    onPointerCancel={reset}
+    onPointerMove={e=>{
+      const t=tap.current;
+      if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>9)reset();
+    }}
+    onPointerUp={e=>{
+      const t=tap.current;
+      tap.current=null;
+      const button=e.currentTarget,x=e.clientX,y=e.clientY;
+      if(!t||t.id!==e.pointerId||e.timeStamp-t.time>450||Math.hypot(x-t.x,y-t.y)>9)return;
+      pending.current=window.setTimeout(()=>{
+        if(button.isConnected&&!document.hidden&&button.contains(document.elementFromPoint(x,y)))button.click();
+      },85);
+    }}>{label}<ArrowRight size={size}/></button>;
+}
+
 export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }: Props) {
+  const inApp=!!useContext(GameArt);
   const [run, setRun] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [clue,setClue]=useState(-1);
@@ -251,7 +288,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           </span>}
           <div className="run-stats">
             <span title={t("XP della partita","Run XP")} aria-label={`${run.xp} XP ${t("partita","run")}`}>
-              <Zap fill="#ffb828" color="#e9940b" size={17}/><AnimatedNumber value={run.xp} still={progress.reducedMotion||rush}/> XP
+              <Zap fill="#ffb828" color="#e9940b" size={17}/>{inApp?run.xp:<AnimatedNumber value={run.xp} still={progress.reducedMotion||rush}/>} XP
             </span>
             {rush ? <span aria-label={t("Punti","Score")+" "+run.score}><Trophy size={16}/>{run.score}</span> :
               run.combo > 1 ? <span className="combo-pop" key={run.combo} aria-label={`Combo ×${run.combo}`}><Flame size={17}/>×{run.combo}</span> :
@@ -261,7 +298,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
 
         <div className="play-board">
           {replay ? <SolutionLine puzzle={puzzle} progress={progress}/> :
-            <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
+            <ChessBoard key={inApp?undefined:index} positionId={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
               selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)} hint={guide} themeId={progress.activeTheme}
               failedMove={feedback?.attempt} flash={won} locked={won} onSquare={onSquare}/>}
         </div>
@@ -286,7 +323,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
               {replay ? <><ChevronLeft size={18}/>{t("Torna","Back")}</> :
                 <span>{t("Perché funziona?","Why it works")}<small>{t("Vedi le prossime mosse","See the next moves")}</small></span>}
             </button>}
-            <button className="action advance" onClick={nextBoard}>{nextLabel}<ArrowRight size={20}/></button>
+            <Advance label={nextLabel} advance={nextBoard} size={20}/>
           </> : <>
             {canRetry && <button className={practice ? "action light retry-action" : "action retry-action"} onClick={retry}>
               <RotateCcw size={18}/>{t("Riprova","Try again")}
@@ -300,7 +337,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
             {mode === "daily" && <button className="action light skip" onClick={()=>setDialog("skip")}>
               {t("Salta","Skip")}<SkipForward size={17}/>
             </button>}
-            {practice && <button className="action advance" onClick={nextBoard}>{nextLabel}<ArrowRight size={18}/></button>}
+            {practice && <Advance label={nextLabel} advance={nextBoard} size={18}/>}
           </>}
         </div>
       </div>

@@ -1,7 +1,8 @@
+import {makeSprites} from "./sprites.mjs";
 import {makeSounds} from "./samples.mjs";
 import {build} from "esbuild";
 import {compile} from "@tailwindcss/node";
-import {mkdir,readFile,writeFile,rm} from "node:fs/promises";
+import {appendFile,mkdir,readFile,writeFile,rm} from "node:fs/promises";
 import {resolve,dirname,basename} from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -15,6 +16,7 @@ await mkdir(outdir,{recursive:true});
 const {metafile}=await build({
   metafile:true,
   entryPoints:["android/ui/game.tsx","android/ui/gate.tsx"],format:"esm",splitting:true,chunkNames:"chunk-[hash]",bundle:true,minify:true,outdir,
+  external:["./valley.webp","./hills.webp","./plinth.webp"],
   target:"chrome100",loader:{".woff2":"file",".module.css":"local-css"},
   define:{"process.env.NODE_ENV":'"production"',"process.env.NEXT_PUBLIC_ADSTERRA_ENABLED":"false","process.env":"{}"},
   alias:{"next/script":resolve("android/ui/disable-script.ts"),"next/link":resolve("android/ui/privacy-link.tsx")},
@@ -53,4 +55,5 @@ ${links.join("\n")}
 <script type="module" src="/_game/${entry}.js"></script></head><body><div id="game"></div></body></html>`);
 
 }
+await appendFile(outdir+"/game.css","\n"+await makeSprites(outdir));
 await makeSounds(resolve(outdir,"../sfx"));

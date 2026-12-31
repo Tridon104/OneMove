@@ -1,0 +1,38 @@
+/* Move the finished illustration as one layer. Animating SVG descendants
+   recalculates geometry on every frame, even when the board is motionless. */
+body #game svg[data-pico] *,body .modal svg[data-pico] *{animation:none}
+@keyframes float-pico{50%{transform:translate3d(0,-3px,0)}}
+@keyframes cheer-pico{45%{transform:translate3d(0,-7px,0) rotate(4deg)}}
+body .king-pico{animation:float-pico 3s ease-in-out infinite}
+body .play-session .response.correct .coach-bird{animation:cheer-pico .32s ease-out}
+body .play-session .response{transition:none;contain:layout style}
+body .play-session .game-progress .track>span{transition:transform .23s var(--ease)}
+body .play-session .run-stats{font-variant-numeric:tabular-nums}
+body .play-session .combo-pop{animation:reward-in .18s ease-out}
+body .play-session .action{transition:transform .12s ease-out}
+body .play-session [role=group]:has(>[data-square]){contain:layout paint style}
+body [data-square]{transition:none}
+body [data-square][aria-pressed=true] [data-man],body [data-travel]{will-change:transform}
+body [data-square][data-drag] [data-man]{transition:none}
+body [data-stone]{display:block;pointer-events:none}
+body [data-square] [data-stone]{flex:none}
+body .play-session .response.correct .move-gain:after{animation-duration:.46s}
+body .bottom-navigation button{transition:scale .12s ease-out}
+body .bottom-navigation button[aria-current] svg{animation:none}
+body .bottom-navigation::before{will-change:transform}
+body .cup-lobby .cup-art,body .sheet-art svg{filter:none}
+/* Keep the hit targets, banner and navigation stationary. Only the visible
+   hero and compact feedback panels should animate on a screen change. */
+@keyframes arrive-game{from{transform:translate3d(0,7px,0);opacity:.76}}
+body .game-home .valley,body .game-home .launchpad,body .summit,
+body .cup-page .cup-lobby,body .friends>.duel,body .play-session .game-bar{
+  animation:arrive-game .20s cubic-bezier(.16,.76,.26,1)
+}
+body .modal:not(:has(.study)){animation-duration:.20s}
+body .modal[data-leaving]{animation:none}
+body .play-session .track{contain:paint}
+body .cabinet .panel{transition:transform .14s ease-out}
+body .cabinet .panel:enabled:hover:not(:active){transform:none}
+div.scenery{background:url(./valley.webp) 0 0/100% 100% no-repeat}
+@media(min-width:581px){div.scenery{background-image:url(./hills.webp)}}
+div.plinth{aspect-ratio:340/142;background:url(./plinth.webp) 0 0/100% 100% no-repeat}

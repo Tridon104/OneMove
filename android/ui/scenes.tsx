@@ -1,15 +1,16 @@
 import {TileArt} from "./tiles";
-import {ChessPiece} from "@/components/chess-piece";
 import {QuestArt,ProfileArt,FriendsArt} from "./controls";
 import type {AppScene} from "@/components/app-art";
 import {Pico} from "@/components/art/pico";
-import {Scenery,Plinth} from "@/components/art/landscape";
 import {Chest} from "@/components/art/chest";
 import {BookArt,RushArt} from "@/components/art/modes";
 import {CupArt} from "@/components/art/cup";
 import {Icon} from "@/components/art/icon";
 import {CalendarArt} from "./home";
 import {todayKey} from "@/lib/schedule";
+
+function Scenery(){return <div className="scenery" aria-hidden="true"/>}
+function Plinth(){return <div className="plinth" aria-hidden="true"/>}
 
 // A stadium in the same valley as the daily chessboard.
 function Arena(){
@@ -46,25 +47,18 @@ function BadgeArt({kind}:{kind:string}){
   if(kind==="profile"||kind==="account"||kind==="settings"||kind==="info")return <Pico mood={kind==="profile"?"cheer":"wave"}/>;
   return <Icon name={kind==="xp"?"gem":kind==="streak"?"flame":kind==="lessons"?"target":"star"}/>;
 }
-// One definition for both pieces instead of duplicating every path on 50 boards.
-export function SwatchSymbols(){
-  return <svg width="0" height="0" style={{position:"absolute"}} aria-hidden="true">
-    <defs><symbol id="preview-men" viewBox="0 0 256 128">
-      <svg x="128" width="64" height="64"><ChessPiece type="p" color="b"/></svg>
-      <svg x="64" y="64" width="64" height="64"><ChessPiece type="n" color="w"/></svg>
-    </symbol></defs>
-  </svg>;
-}
-
 export function Illustration({kind,title,detail,light,dark}:AppScene){
   if(kind.startsWith("tile-"))return <TileArt kind={kind.slice(5)}/>;
+  if(kind==="course-path")return <span className="path-art" data-course-path={detail} aria-hidden="true"/>;
+  if(kind==="badge")return <span className="medal" data-medal={detail} aria-hidden="true"/>;
   if(kind==="swatch")return <div className="swatch" aria-hidden="true"
     style={{background:"conic-gradient("+dark+" 25%, "+light+" 0 50%, "+dark+" 0 75%, "+light+" 0) 0 0/50% 100%"}}>
-    <svg viewBox="0 0 256 128"><use href="#preview-men"/></svg>
+    <i data-stone="bp"/><i data-stone="wn"/>
   </div>;
   if(kind==="profile-icon")return <ProfileArt/>;
   if(kind==="friends-icon")return <FriendsArt/>;
   if(kind==="arena")return <Arena/>;
+  if(kind==="plinth")return <Plinth/>;
   if(kind==="meadow")return <Scenery/>;
   if(kind==="profile"||kind==="collection")return <div className="summit" data-art={kind}>
     <Scenery/>

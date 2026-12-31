@@ -241,6 +241,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const routeReady = useRef(false);
   const restoring = useRef(false);
   const currentUrl = useRef("");
+  const switchingAtTop=useRef(false);
   const [review, setReview] = useState(saved?.review ?? false);
   const [opponent, setOpponent] = useState<Invite | null>(saved?.target ?? null);
   const [linkRevision,setLinkRevision]=useState(0);
@@ -304,6 +305,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   function navigate(to: Screen) {
     if(isLocalPlay() && (to==="cup" || to==="friends" || to==="premium"))return;
     if(appHome && screen===to)window.scrollTo({top:0,behavior:progress.reducedMotion?"instant":"smooth"});
+    if(appHome && to!==screen)switchingAtTop.current=window.scrollY===0;
     setArchiveGame(false);
     setArchiveDate("");
     setCupPlaying(false);setCupInterrupted(false);
@@ -414,7 +416,9 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const serverSnapshot=raw==="__server__";
   useLayoutEffect(()=>{
     if(!date||serverSnapshot||game||cupPlaying)return;
-    return rememberScroll("one-move-page-scroll:"+screen);
+    const atTop=switchingAtTop.current;
+    switchingAtTop.current=false;
+    return rememberScroll("one-move-page-scroll:"+screen,undefined,atTop);
   },[screen,date,game,cupPlaying,serverSnapshot]);
 
   useEffect(() => {

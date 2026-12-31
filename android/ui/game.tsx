@@ -25,7 +25,8 @@ import "./paint.css";
 import "./bonus.css";
 import "./recap.css";
 import "./tiles.css";
-import {Illustration,SwatchSymbols} from "./scenes";
+import "./motion.css";
+import {Illustration} from "./scenes";
 import {GameArt,type AppScene} from "@/components/app-art";
 import {InlineBanner} from "./inline";
 import {AppBanner} from "@/components/sponsor";
@@ -49,7 +50,6 @@ const renderArt=(scene:AppScene)=><Illustration {...scene}/>;
 const renderBanner=(slot:string,paused:boolean)=><InlineBanner key={slot} slot={slot} paused={paused}/>;
 root.render(
   <GameArt.Provider value={renderArt}>
-    <SwatchSymbols/>
     <AppBanner.Provider value={renderBanner}>
       <AppColourEditor.Provider value={renderEditor}>
         <AppBonusFace.Provider value={renderFace}><OneMoveApp appHome={GameHome}/></AppBonusFace.Provider>

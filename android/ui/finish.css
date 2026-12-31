@@ -52,8 +52,10 @@ body .modal .quest:has(.claimed){background:#e5fbf4}
   body .modal .quest .quest-info strong{font-size:13px}
   body .modal .quest>svg:first-child{width:27px}
 }
-body .swatch{display:block;aspect-ratio:2}
-body .swatch>svg{display:block;height:100%;width:100%}
+body .swatch{display:block;position:relative;aspect-ratio:2}
+body .swatch i{position:absolute;width:25%;left:50%;top:0}
+body .swatch i+i{left:25%;top:50%}
+.medal[data-medal]{aspect-ratio:90/104}
 body .modal:has(.how-to) .action.light{justify-content:flex-start;gap:12px;padding:12px 15px;border:0;border-radius:18px;box-shadow:0 3px #dce8f0;text-align:left}
 body .modal:has(.how-to) .action.light svg:first-child{color:#00977d;flex:none}
 body .modal:has(.how-to) .action.light svg:last-child{color:#6b879f;margin-left:auto;flex:none}

@@ -39,7 +39,9 @@ final class GameAds {
         host = activity;
         slot = container;
         preferences = host.getSharedPreferences(BuildConfig.TEST_ADS ? "demo" : "production", 0);
-        game.setOnScrollChangeListener((view,x,y,oldX,oldY)->align());
+        game.setOnScrollChangeListener((view,x,y,oldX,oldY)->{
+            if(filled && !fixed && y!=oldY)align();
+        });
         game.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,oright,ob)->{
             if (r-l!=oright-ol || b-t!=ob-ot) {
                 center=0;

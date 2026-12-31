@@ -1,11 +1,13 @@
 // Keep the hot scroll path in memory. Persist once per gesture, navigation
 // or page hide. Programmatic scrolling can emit scrollend on every frame.
-export function rememberScroll(key:string,element?:HTMLElement){
+export function rememberScroll(key:string,element?:HTMLElement,atTop=false){
   const target=element??window;
   let position=0;
   try{position=Number(sessionStorage.getItem(key))||0;}catch{}
+  // Reading scrollY just after mounting a large tab forces synchronous
+  // layout. Navigation already sampled whether the old page was at rest.
   if(element)element.scrollTop=position;
-  else if(window.scrollY!==position)window.scrollTo({top:position,behavior:"instant"});
+  else if((!atTop || position) && window.scrollY!==position)window.scrollTo({top:position,behavior:"instant"});
   let saved=position;
   let timer:number|undefined;
   const read=()=>{

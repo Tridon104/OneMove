@@ -9,6 +9,7 @@ import {labels} from "@/lib/language";
 import {todayKey} from "@/lib/schedule";
 import {Pico} from "./art/pico";
 import {ChessPiece} from "./chess-piece";
+import {AppArt} from "./app-art";
 import {PathArt} from "./path-art";
 
 type Entry=typeof catalogue[number];
@@ -107,7 +108,7 @@ export function Academy({progress,band,chapter,open,openTest,chooseBand,chooseUn
           return <Fragment key={b.rating}>
             {i===3&&<Sponsor slot="learn"/>}
             <button data-band={i} onClick={()=>chooseBand(b)}>
-            <PathArt level={i} piece={pieces[i]}/>
+            <AppArt kind="course-path" detail={pieces[i]}><PathArt level={i} piece={pieces[i]}/></AppArt>
             <span className="tier-copy"><span><em>{b.rating}</em>{n===items.length&&<Check size={17}/>}</span><b>{levels[i]}</b>
               <small>{themes[i]}</small>
               <span><progress max={items.length} value={n} aria-label={levels[i]}/><strong>{n}/{items.length}</strong></span>

@@ -153,11 +153,14 @@ public final class Launcher extends ComponentActivity {
                     return new WebResourceResponse("text/plain","UTF-8",403,"Offline",Collections.emptyMap(),null);
                 }
                 String name=path.substring(7);
-                if("GET".equals(request.getMethod()) && name.matches("((index|gate)[.]html|(game|gate)[.](js|css)|chunk-[A-Za-z0-9_-]+[.]js|[A-Za-z0-9._-]+[.]woff2)")){
-                    String mime=name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":
+                boolean sprite=name.equals("pieces.webp") || name.equals("medals.webp")
+                        || name.equals("valley.webp") || name.equals("hills.webp") || name.equals("plinth.webp")
+                        || name.equals("paths.webp");
+                if("GET".equals(request.getMethod()) && (sprite || name.matches("((index|gate)[.]html|(game|gate)[.](js|css)|chunk-[A-Za-z0-9_-]+[.]js|[A-Za-z0-9._-]+[.]woff2)"))){
+                    String mime=sprite?"image/webp":name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":
                         name.endsWith(".woff2")?"font/woff2":"text/html";
                     try {
-                        return new WebResourceResponse(mime,name.endsWith(".woff2")?null:"UTF-8",
+                        return new WebResourceResponse(mime,sprite||name.endsWith(".woff2")?null:"UTF-8",
                             200,"OK",Collections.singletonMap("Cache-Control","no-store"),getAssets().open("game/"+name));
                     }catch(java.io.IOException ignored){}
                 }
@@ -232,7 +235,17 @@ public final class Launcher extends ComponentActivity {
                     else if(data.equals("language:it") || data.equals("language:en")){
                         getSharedPreferences("ui",0).edit().putString("language",data.substring(9)).apply();
                     }
-                    else if(data.equals("motion:on") || data.equals("motion:off"))splash.motion(data.endsWith(":on"));
+                    else if(data.equals("motion:on") || data.equals("motion:off")){
+                        boolean enabled=data.endsWith(":on");
+                        splash.motion(enabled);
+                        // Let Android choose the rate of active frames. Never
+                        // pin the whole window to a display mode while idle.
+                        if(android.os.Build.VERSION.SDK_INT>=35){
+                            web.setRequestedFrameRate(enabled && android.animation.ValueAnimator.areAnimatorsEnabled()
+                                    ? View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+                                    : View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT);
+                        }
+                    }
                     else if(data.startsWith("sfx:") && data.length()<16)sounds.play(data.substring(4));
                     else if(data.equals("tap"))web.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                     else if(ads==null)return;

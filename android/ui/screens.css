@@ -126,9 +126,8 @@ body .top nav.desktop-navigation{display:none}
 body .cup-prize,body .cup-stars,body .scenery .clouds,body .glint{animation:none}
 body :is(.summit-art,.sheet-scene,.game-home,.cabinet) [data-pico] *{animation-iteration-count:1}
 body .profile-tabs,body .standings .options{touch-action:manipulation}
-body .cabinet :is(.badge-item,.board-option,.title-option){content-visibility:auto;contain-intrinsic-block-size:auto 100px}
-body .cabinet .board-option{contain-intrinsic-block-size:auto 122px}
-body .cabinet .title-option{contain-intrinsic-block-size:auto 44px}
+/* Keep real row heights during a fling so the scroll range stays stable. */
+body .cabinet :is(.badge-item,.board-option,.title-option){contain:layout style}
 body .cup-ticket .cup-art,body .summit-art,body .duel-art{animation:none}
 body .game-links .games button:active,body .game-links .tournament:active,body .game-links .quest-link:active{translate:0 2px}
 @keyframes enter-screen{from{transform:translate3d(0,5px,0);opacity:.86}}

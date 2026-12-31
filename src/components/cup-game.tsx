@@ -1,7 +1,8 @@
 import {measure} from "@/lib/metrics";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useContext, useMemo, useState } from "react";
 import type { Square } from "chess.js";
 import { ChartNoAxesColumnIncreasing, Check, Flag, SkipForward, Timer, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import { GameArt } from "./app-art";
 import { ChessBoard } from "./chess-board";
 import { ChessPiece } from "./chess-piece";
 import { Pico } from "./art/pico";
@@ -50,6 +51,7 @@ export function CupGame({ start, progress, leave, finish }: {
   start: CupStart; progress: Progress; leave: () => void;
   finish: (round: CupRound, moves: string[]) => void;
 }) {
+  const inApp=!!useContext(GameArt);
   const course = useMemo(() => cupPuzzles(start.date), [start.date]);
   const [index, setIndex] = useState(0);
   const [moves, setMoves] = useState<Attempt[]>([]);
@@ -142,7 +144,7 @@ export function CupGame({ start, progress, leave, finish }: {
         </span></div>
       </div>
       <div className="play-board">
-        <ChessBoard key={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
+        <ChessBoard key={inApp?undefined:index} positionId={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
           selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)}
           themeId={progress.activeTheme} failedMove={feedback?.attempt} flash={feedback?.hit}
           locked={!!feedback} onSquare={onSquare}/>
