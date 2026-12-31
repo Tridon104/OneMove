@@ -1,3 +1,4 @@
+import type {Course} from "./daily-level";
 import { PUZZLES, type PuzzleTheme } from "./puzzles";
 import { cupPuzzles, pastPositions, RATED_CUP_START, todayKey, trainingPuzzles } from "./schedule";
 
@@ -21,16 +22,16 @@ export function accuracy(skills: Skills, theme: PuzzleTheme) {
 }
 
 type Side = "w" | "b" | "any";
-export function ratedPractice(skills:Skills, date:string, side:Side, level:1|2|3, seed:string) {
-  return pastPositions(date, seed)
+export function ratedPractice(skills:Skills, date:string, side:Side, level:1|2|3, seed:string, course:Course=3) {
+  return pastPositions(date, seed, course)
     .filter(p=>p.difficulty===level && (side==="any" || p.fen.split(" ")[1]===side))
     .sort((a,b)=>(skills[a.id]?.due??0)-(skills[b.id]?.due??0))
     .slice(0,5).sort((a,b)=>a.rating!-b.rating!);
 }
 
-function ratedReviews(skills:Skills, date:string, side:Side) {
+function ratedReviews(skills:Skills, date:string, side:Side, course:Course) {
   const today = Date.parse(date);
-  const pool = pastPositions(date,date);
+  const pool = pastPositions(date,date,course);
   for (let i=1; i<=30; i++) {
     const day = todayKey(new Date(today-i*86400000));
     if (day<RATED_CUP_START) break;
@@ -40,7 +41,7 @@ function ratedReviews(skills:Skills, date:string, side:Side) {
     .sort((a,b)=>skills[a.id].interval-skills[b.id].interval || skills[a.id].due-skills[b.id].due);
 }
 
-export function smartCourse(skills: Skills, date: string, side: "w" | "b" | "any") {
+export function smartCourse(skills: Skills, date: string, side: Side, course:Course=3) {
   const themes = (["hanging", "mate", "fork"] as const).map(theme => {
     const score = accuracy(skills, theme) ?? 50;
     const due = PUZZLES.filter(p => p.theme === theme && skills[p.id]?.due <= Date.parse(date) &&
@@ -52,9 +53,9 @@ export function smartCourse(skills: Skills, date: string, side: "w" | "b" | "any
   }).sort((a,b) => a.score - b.score || b.due.length - a.due.length);
   const order = themes[0].score >= 80 ? [0,1,2,2,1,0,2,1,0,2] : [0,1,0,2,0,1,0,2,1,0];
   const basics = order.map(i => themes[i].pool.shift()!);
-  const due = ratedReviews(skills,date,side);
+  const due = ratedReviews(skills,date,side,course);
   const priority = [...due,...basics.filter(p=>skills[p.id]?.due<=Date.parse(date))];
-  const fresh = pastPositions(date,date + Object.keys(skills).length)
+  const fresh = pastPositions(date,date + Object.keys(skills).length,course)
     .filter(p=>!skills[p.id] && (side==="any" || p.fen.split(" ")[1]===side))
     .slice(0,5).sort((a,b)=>a.rating!-b.rating!);
   return [...new Set([...priority,...fresh,...basics])].slice(0,10);

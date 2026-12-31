@@ -50,15 +50,25 @@ export function DailySummary({date,progress}:Props){
 
 export function Insights({date,progress}:Props){
   const lang=progress.language,t=labels(lang);
-  const {finished,clean,levels,mean}=period(progress,date,30);
-  const focus=levels.indexOf(Math.min(...levels));
+  const {finished,clean,days,mean}=period(progress,date,30);
+  const levels=Array.from({length:5},()=>({first:0,total:0}));
+  for(const {record} of days){
+    if(!record?.completed)continue;
+    record.marks.forEach((mark,i)=>{
+      const level=levels[record.course&&record.course>=4?record.course-4:i];
+      level.total++;
+      if(mark==="first")level.first++;
+    });
+  }
+  const rates=levels.map(level=>level.total?level.first/level.total:Infinity);
+  const focus=rates.indexOf(Math.min(...rates));
   return <section className="member-insights">
     <h2><TrendingUp size={21}/>{t("Analisi degli ultimi 30 giorni","Your last 30 days")}</h2>
     {!finished?<p>{t("Completa la prima sfida per scoprire dove allenarti.","Finish a daily challenge to discover where to practise.")}</p>:<>
       <p>{finished} {t("sfide","dailies")} · {Math.round(clean*20/finished)}% {t("al primo colpo","on first try")}{mean!==null&&" · "+t("Media ","Average ")+Math.floor(mean/60)+":"+String(mean%60).padStart(2,"0")}</p>
-      {levels.map((n,i)=><div key={i}><span>{dailyDifficulty(i,lang)}</span><progress max={finished} value={n} aria-label={dailyDifficulty(i,lang)}/><b>{n}/{finished}</b></div>)}
-      <p>{levels[focus]===finished?t("Tutte perfette! Prova la Coppa a tempo.","All perfect! Try the timed Cup."):
-        t("In archivio riprova il quesito ","In the archive, revisit puzzle ")+(focus+1)+" · "+dailyDifficulty(focus,lang)+". "+t("Qui hai usato più tentativi o aiuti.","You needed more attempts or hints here.")}</p>
+      {levels.map(({first,total},i)=>total>0&&<div key={i}><span>{dailyDifficulty(i,lang)}</span><progress max={total} value={first} aria-label={dailyDifficulty(i,lang)}/><b>{first}/{total}</b></div>)}
+      <p>{clean===finished*5?t("Tutte perfette! Prova la Coppa a tempo.","All perfect! Try the timed Cup."):
+        t("In archivio ripassa il livello ","In the archive, practise this level again · ")+dailyDifficulty(focus,lang)+". "+t("Qui hai usato più tentativi o aiuti.","You needed more attempts or hints here.")}</p>
     </>}
   </section>;
 }

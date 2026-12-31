@@ -1,6 +1,7 @@
 import { cupBank } from "./cup-bank";
 import { dailyBank } from "./daily-bank";
-import { ratedSet } from "./tactics";
+import {isTrack,tracks,type Course} from "./daily-level";
+import { ratedSet,tacticPuzzle } from "./tactics";
 import { advanced } from "./daily-positions";
 import { PUZZLES, type Puzzle, type PuzzleTheme } from "@/lib/puzzles";
 
@@ -48,7 +49,20 @@ function byTheme(theme: PuzzleTheme) {
 
 const DAILY_RATINGS = [300,500,1000,1500,2000] as const;
 
-export function dailyPuzzles(dateKey = todayKey(), course: 1 | 2 | 3 = 3): Puzzle[] {
+export function dailyPuzzles(dateKey = todayKey(), course: Course = 3): Puzzle[] {
+  if(isTrack(course)){
+    // Five entries from a single rating band, reproducible for both friends.
+    // Keep every rolling 18-day window unique, including the wrap.
+    // Order within each set varies independently of the legacy daily sets.
+    const count=dailyBank.length/5;
+    const day=Date.parse(dateKey+"T00:00:00Z")/86400000;
+    const offset=((day*5)%count+count)%count;
+    const order=shuffle(Array.from({length:count},(_,i)=>i),mulberry32(hashString("track:"+course)));
+    const rows=shuffle(order.slice(offset,offset+5),mulberry32(hashString(dateKey+":"+course)));
+    return rows.map(row=>({
+      ...tacticPuzzle(dailyBank[row*5+tracks.indexOf(course)]),track:course
+    }));
+  }
   if (course === 3) return ratedSet(dailyBank, dateKey, 5);
   const random = mulberry32(hashString(`one-move:${dateKey}`));
   const hanging = shuffle(byTheme("hanging"), random);
@@ -64,15 +78,16 @@ export function dailyPuzzles(dateKey = todayKey(), course: 1 | 2 | 3 = 3): Puzzl
 }
 
 // Keep today's five out of practice, including across the 90-day wrap.
-export function pastPositions(date: string, seed: string) {
+export function pastPositions(date: string, seed: string, course:Course=3) {
   const start = Date.parse(date);
   const pool = Array.from({length:30}, (_,i) =>
     dailyPuzzles(todayKey(new Date(start - (i+1)*86400000)))).flat();
-  return shuffle(pool, mulberry32(hashString(seed)));
+  const excluded=new Set(isTrack(course)?dailyPuzzles(date,course).map(p=>p.id):[]);
+  return shuffle(pool.filter(p=>!excluded.has(p.id)), mulberry32(hashString(seed)));
 }
 
-export function rushPuzzles(seedKey: string, date = todayKey()): Puzzle[] {
-  const pool = pastPositions(date, "rush:" + seedKey);
+export function rushPuzzles(seedKey: string, date = todayKey(), course:Course=3): Puzzle[] {
+  const pool = pastPositions(date, "rush:" + seedKey, course);
   return [1,2,3].flatMap(level => pool.filter(p=>p.difficulty===level)
     .slice(0,level===1 ? 10 : 15).sort((a,b)=>a.rating!-b.rating!));
 }

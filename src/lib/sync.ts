@@ -1,3 +1,4 @@
+import {tracks} from "./daily-level";
 import {weeklyXP} from "./daily-summary";
 import {kinds,mergeVideos} from "./video-rewards";
 import { z } from "zod";
@@ -7,7 +8,8 @@ import { WELCOME_BOARDS,LEVEL_BOARDS, THEMES } from "./rewards";
 const n=z.int().nonnegative();
 const id=z.string().max(100);
 const date=z.iso.date();
-const course=z.union([z.literal(2),z.literal(3)]).optional();
+const track=z.literal(tracks);
+const course=z.union([z.literal(2),z.literal(3),track]).optional();
 const round=z.object({hits:n,ms:n,points:n.optional(),marks:z.array(z.boolean()).max(8)});
 const review=z.object({due:n, interval:n});
 const theme=z.enum([...THEMES,...LEVEL_BOARDS,...WELCOME_BOARDS].map(t=>t.id));
@@ -28,7 +30,7 @@ const schema=z.object({
     trial:z.object({id:theme,until:time}).optional()
   }).optional(),
   xp:n,streak:n,bestStreak:n,lastDailyDate:date.nullable(),freezeAvailable:z.boolean(),
-  daily:z.record(date,day),archiveDone:z.record(date,z.boolean()).optional(),cup:z.record(date,round),
+  dailyTrack:track.optional(),daily:z.record(date,day),archiveDone:z.record(date,z.boolean()).optional(),cup:z.record(date,round),
   bestCombo:n,cleanSolves:n,bestCupWeek:n,bestCup:n,bestRush:n,chestsOpened:n,solves:n,mates:n,forks:n,
   hanging:n,perfectDailies:n,rushesPlayed:n,seenTutorial:z.boolean(),
   lessons:z.array(id).optional(),lessonReviews:z.record(id,review).optional(),
@@ -59,6 +61,7 @@ function dailyXP(s:Pick<Progress,"daily">){return welcomeXP(welcomeDays(s).lengt
 export function mergeProgress(local:Progress, other:Save):Progress {
   const own=portable(local);
   const merged:Progress={...local,...(local.xp===0?other:{}),daily:{...other.daily,...own.daily},
+    dailyTrack:own.dailyTrack??other.dailyTrack,
     videos:mergeVideos(own.videos,other.videos),
     cup:{...other.cup,...own.cup},archiveDone:{...other.archiveDone,...own.archiveDone},
     badges:union(own.badges,other.badges),unlockedThemes:union(own.unlockedThemes,other.unlockedThemes),
@@ -86,6 +89,9 @@ export function mergeProgress(local:Progress, other:Save):Progress {
   else if(a&&b&&a.date===b.date)merged.journal={...a,claimed:union(a.claimed,b.claimed),clean:Math.max(a.clean,b.clean),solved:Math.max(a.solved,b.solved),mates:Math.max(a.mates,b.mates)};
   welcomeItems(merged);
   merged.xp=Math.max(own.xp-dailyXP(own),other.xp-dailyXP(other),0)+dailyXP(merged);
-  if(merged.resume?.run.mode==="daily"&&merged.daily[merged.resume.run.date]?.marks.length>merged.resume.run.index)delete merged.resume;
+  if(merged.resume?.run.mode==="daily"){
+    const run=merged.resume.run,day=merged.daily[run.date];
+    if(day && (day.marks.length>run.index || day.course!==own.daily[run.date]?.course))delete merged.resume;
+  }
   return merged;
 }

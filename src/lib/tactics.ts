@@ -41,12 +41,14 @@ export function ratedSet(rows: TacticRow[], date: string, size: number): Puzzle[
   const slot = day<launch ? ((day%legacy)+legacy)%legacy :
     elapsed<count-legacy ? legacy+elapsed : (launch+elapsed-(count-legacy))%legacy;
   const offset=slot*size;
-  return rows.slice(offset, offset + size).map(([id, fen, rating, motif, last, line, replies]) => {
-    const theme: PuzzleTheme = motif === "mateIn1" ? "mate" : "tactic";
-    return {
-      id: "lichess-" + id, fen, rating, solution: line.slice(0, 4), theme,
-      difficulty: rating < 1100 ? 1 : rating < 1700 ? 2 : 3,
-      tactic: { motif, last, line, replies },
-    };
-  });
+  return rows.slice(offset, offset + size).map(tacticPuzzle);
+}
+
+export function tacticPuzzle([id, fen, rating, motif, last, line, replies]:TacticRow):Puzzle {
+  const theme: PuzzleTheme = motif === "mateIn1" ? "mate" : "tactic";
+  return {
+    id: "lichess-" + id, fen, rating, solution: line.slice(0, 4), theme,
+    difficulty: rating < 1100 ? 1 : rating < 1700 ? 2 : 3,
+    tactic: { motif, last, line, replies },
+  };
 }

@@ -19,7 +19,7 @@ export function DailyReview({run,progress,close,solve}:{
   const t = labels(progress.language);
   const review = t("Ripasso della sfida","Daily review");
   const pending = run.marks.includes("study");
-  const puzzleTitle = (i:number) => `Puzzle ${i+1} · ${dailyDifficulty(i,progress.language)}`;
+  const puzzleTitle = (i:number) => `Puzzle ${i+1} · ${dailyDifficulty(run.puzzles[i].track!==undefined?run.puzzles[i].track-4:i,progress.language)}`;
   if (index === undefined) return <Modal title={review} closeLabel={t("Chiudi","Close")} onClose={close}>
     <p>{pending
       ? t("Risolvi i puzzle saltati per completare la sfida.","Solve the skipped puzzles to finish your daily challenge.")

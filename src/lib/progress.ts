@@ -13,7 +13,7 @@ import { todayKey, yesterdayKey, RATED_CUP_START, cupPuzzles } from "@/lib/sched
 export type DailyMark = "first" | "retry" | "miss" | "study";
 
 export type DailyRecord = {
-  course?: 2 | 3;
+  course?: 2 | 3 | import('./daily-level').Track;
   marks: DailyMark[];
   completed: boolean;
   chestOpened: boolean;
@@ -28,7 +28,8 @@ export type DailyRecord = {
 export type Progress = {
   videos?:import("./video-rewards").Videos;
   resume?: {run:Run; target:Invite|null; review:boolean; archiveDay?:string};
-  duels: {course?:2 | 3; date:string; mine:CupRound; friend:CupRound}[];
+  dailyTrack?: import('./daily-level').Track;
+  duels: {course?:DailyRecord['course']; date:string; mine:CupRound; friend:CupRound}[];
   scarf?: "red" | "mint" | "violet" | "polar";
   analytics?: boolean;
   lessons?: string[];

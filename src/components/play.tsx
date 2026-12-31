@@ -284,7 +284,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           {(mode === "daily" || archiveDate || puzzle.rating) && <span className="difficulty"
             title={t("Difficoltà del puzzle","Puzzle difficulty")}>
             <ChartNoAxesColumnIncreasing size={17} strokeWidth={3}/>
-            {mode === "daily" || archiveDate ? dailyDifficulty(index, lang) : puzzle.rating}
+            {mode === "daily" || archiveDate ? dailyDifficulty(puzzle.track ? puzzle.track-4 : index, lang) : puzzle.rating}
           </span>}
           <div className="run-stats">
             <span title={t("XP della partita","Run XP")} aria-label={`${run.xp} XP ${t("partita","run")}`}>

@@ -4,6 +4,7 @@ import {Sponsor} from "./sponsor";
 import {Fragment,useEffect, useMemo, useRef, useState} from "react";
 import {ArrowLeft, CalendarDays, Check, ChevronRight, Clock3, Play, Search} from "lucide-react";
 import {measure} from "@/lib/metrics";
+import {dailyTrack,isTrack,type Course} from "@/lib/daily-level";
 import {dailyPuzzles} from "@/lib/schedule";
 import type {Motif} from "@/lib/tactics";
 import {labels, dailyDifficulty, type Language} from "@/lib/language";
@@ -30,7 +31,7 @@ function topic(p: Puzzle, language:Language) {
   return t(...topics.hangingPiece);
 }
 
-export function archiveCourse(progress:Progress,day:string):1|2|3 {
+export function archiveCourse(progress:Progress,day:string):Course {
   return progress.daily[day] ? progress.daily[day].course??1 : 3;
 }
 
@@ -49,7 +50,7 @@ function challenges(progress:Progress,date:string) {
     const practiced=!!progress.archiveDone?.[key];
     const done=!!record?.completed||practiced;
     const ongoing=!done && !!record?.marks.length;
-    const puzzles=dailyPuzzles(key,archiveCourse(progress,key));
+    const puzzles=dailyPuzzles(key,key===date?dailyTrack(progress,date):archiveCourse(progress,key));
     const themes=[...new Set(puzzles.map(p=>topic(p,lang)))];
     const status=record?.completed?t("Completata","Done"):practiced?t("Allenata","Practised"):
       ongoing?t("In corso","In progress"):t("Da fare","To do");
@@ -76,7 +77,7 @@ export function Archive({progress,date,day,select,play}:Props) {
     const params=new URLSearchParams(location.search);
     const index=Number(params.get("position"))-1;
     const course=Number(params.get("course"));
-    if(day&&day<date&&Number.isInteger(index)&&index>=0&&index<5)return {day,index,puzzle:dailyPuzzles(day,course===1||course===2?course:3)[index]};
+    if(day&&day<date&&Number.isInteger(index)&&index>=0&&index<5)return {day,index,puzzle:dailyPuzzles(day,course===1||course===2||isTrack(course)?course:3)[index]};
   });
   async function send(index:number){
     const url=location.origin+"/?view=archive&day="+day+"&course="+archiveCourse(progress,day)+"&position="+(index+1);
@@ -120,12 +121,12 @@ export function Archive({progress,date,day,select,play}:Props) {
     <div className="archive-levels">
       <h4>{t("5 puzzle","5 puzzles")}{selected.puzzles.every(p=>p.rating)&&<span>Rating</span>}</h4>
       {selected.puzzles.map((p,i)=><div key={p.id}>
-        <b>{i+1}</b>{dailyDifficulty(i,progress.language)}<span>{p.rating}</span>
+        <b>{i+1}</b>{dailyDifficulty(p.track?p.track-4:i,progress.language)}<span>{p.rating}</span>
       </div>)}
     </div>
     {selected.key!==date&&<details className="archive-themes">
       <summary>{t("Sfida un amico su una posizione","Share one puzzle with a friend")}</summary>
-      <div>{selected.puzzles.map((p,i)=><button className="plain-btn" key={p.id} onClick={()=>send(i)}>{i+1} · {dailyDifficulty(i,progress.language)}</button>)}</div>
+      <div>{selected.puzzles.map((p,i)=><button className="plain-btn" key={p.id} onClick={()=>send(i)}>{i+1} · {dailyDifficulty(p.track?p.track-4:i,progress.language)}</button>)}</div>
       {shared&&<p role="status" style={{overflowWrap:"anywhere"}}>{shared}</p>}
     </details>}
     <details className="archive-themes">

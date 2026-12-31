@@ -11,6 +11,7 @@ export type Puzzle = {
   explain?: string;
   difficulty: 1 | 2 | 3;
   rating?: number;
+  track?: import('./daily-level').Track;
   tactic?: { motif: Motif; last: string; line: string; replies: string };
 };
 
