@@ -15,7 +15,7 @@ function testTarget(){
 export function eligibleForPlay(email?:string){
   const test=testTarget();
   if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined)
-    return !!test && !!email && test===createHash("sha256").update(email.toLowerCase()).digest("hex") && process.env.PLAY_BILLING_ENABLED!=="false";
+    return !!test && !!email && test===createHash("sha256").update(email.trim().toLowerCase()).digest("hex") && process.env.PLAY_BILLING_ENABLED!=="false";
   return process.env.PLAY_BILLING_ENABLED==="true";
 }
 function config(){
@@ -51,7 +51,7 @@ type RecordV2={
   testPurchase?:Record<string,never>;
   externalAccountIdentifiers?:{obfuscatedExternalAccountId?:string};
   subscriptionState?:string;acknowledgementState?:string;
-  lineItems?:{productId:string;expiryTime:string;offerDetails?:{basePlanId:string};autoRenewingPlan?:{autoRenewEnabled:boolean}}[];
+  lineItems?:{latestSuccessfulOrderId?:string;productId:string;expiryTime:string;offerDetails?:{basePlanId:string};autoRenewingPlan?:{autoRenewEnabled:boolean}}[];
 };
 export function entitlement(record:RecordV2,player:string,now:number){
   if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined &&
@@ -83,7 +83,7 @@ export async function playPlan(db:Client,player:string,purchase?:string,email?:s
   const row=(await db.execute({sql:"SELECT * FROM play_pass WHERE player=?",args:[player]})).rows[0];
   if(!row&&!purchase)return;
   const now=Date.now();
-  if(!purchase&&Number(row.checked)>now-900000&&Number(row.expiry)>now)return row.plan==="active"?"active":"ending";
+  if(!purchase&&Number(row.checked)>now-(testTarget()?30000:900000)&&Number(row.expiry)>now)return row.plan==="active"?"active":"ending";
   try{
     const cfg=config();
     if(!cfg)throw Error();
@@ -106,6 +106,11 @@ export async function playPlan(db:Client,player:string,purchase?:string,email?:s
       await db.execute({sql:"INSERT INTO play_pass SELECT player,?,?,?,? FROM account WHERE player=? ON CONFLICT(player) DO UPDATE SET receipt=excluded.receipt,plan=excluded.plan,expiry=excluded.expiry,checked=excluded.checked WHERE play_pass.checked<=excluded.checked",
         args:[seal(raw,player,cfg.key),state.plan,state.until,now,player]});
     }
+    // A verified order is a count, never an estimate of the payout.
+    const order=record.lineItems?.find(i=>i.productId===product&&i.offerDetails?.basePlanId===base)?.latestSuccessfulOrderId;
+    if(state.until&&typeof order==="string"&&order)
+      await db.execute({sql:"INSERT OR IGNORE INTO play_orders VALUES (?,date('now'),?)",
+        args:[createHash("sha256").update(order).digest("hex"),record.testPurchase?1:0]}).catch(()=>{});
     return state.plan;
   }catch{return "unknown" as const;}
 }

@@ -1,3 +1,4 @@
+import {parseLedger,fields} from "@/lib/android-money";
 import {finances,syncRevenue,report} from "@/server/economics";
 import {mailLimits} from "@/server/mail-quota";
 import {privateKey} from "@/server/private-key";
@@ -6,9 +7,15 @@ import {cupStore} from "@/server/cup-store";
 
 export async function POST(req:Request){
   if(!authorized(req,privateKey("ADMIN_SECRET")))return new Response(null,{status:403});
-  const body=await jsonBody(req).catch(()=>null);
+  const body=await jsonBody(req,128000).catch(()=>null);
   if(!body)return new Response(null,{status:400});
   const db=(await cupStore()).db;
+  if(body.action==="ledger"){
+    let rows;
+    try{rows=parseLedger(String(body.report),new Date().toISOString().slice(0,10));}
+    catch{return new Response(null,{status:400});}
+    await db.batch(rows.map(r=>({sql:"INSERT OR REPLACE INTO android_ledger VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",args:[r.day,r.source,...fields.map(k=>r[k])]})),"write");
+  }
   if(body.action==="syncRevenue")await syncRevenue(db);
   if(body.action==="report"){
     const input=report.safeParse(body.report);
@@ -34,5 +41,10 @@ export async function POST(req:Request){
     "SELECT day,event,total FROM daily_metric WHERE day>=date('now','-30 days') ORDER BY day DESC,event",
     {sql:"SELECT COUNT(*) AS used FROM mail_delivery WHERE at>?",args:[Date.now()-86400000]},
   ],"read");
-  return Response.json({money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+  const [ledger,orders,android]=await db.batch([
+    "SELECT * FROM android_ledger WHERE day>=date('now','-89 days') ORDER BY day DESC,source",
+    "SELECT day,test,count(*) n FROM play_orders WHERE day>=date('now','-89 days') GROUP BY day,test",
+    "SELECT day,source,event,SUM(total) n FROM funnel WHERE day>=date('now','-89 days') AND source GLOB 'play[-/]*' AND event IN ('active','firstDailyFinish','playCheckout','playActivated','premiumView') GROUP BY day,source,event"
+  ],"read");
+  return Response.json({ledger:ledger.rows,orders:orders.rows,android:android.rows,money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
 }

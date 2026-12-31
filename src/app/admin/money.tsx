@@ -28,7 +28,7 @@ export function Money({data,today,save}:{data:MoneyData;today:string;save:(row?:
     wait(false);tell(ok?row?"Rendiconto salvato.":"Verifica eseguita. Controlla la copertura qui sotto.":"Operazione non riuscita.");
   }
   return <section>
-    <h2>Ricavi · ultimi 90 giorni</h2>
+    <h2>Web · Stripe e Adsterra · ultimi 90 giorni</h2>
     <p>Filtri per giorno dell’operazione in UTC. I costi inseriti qui servono al confronto e non vengono salvati.</p>
     <div className="acq-filter" onChange={e=>{if((e.target as HTMLInputElement).name!=="cost")spend("");}}>
       <label>Campagna<select value={source} onChange={e=>select(e.target.value)}>

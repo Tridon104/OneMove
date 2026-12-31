@@ -1,11 +1,12 @@
 "use client";
+import {AndroidMoney,type AndroidData} from "./android-money";
 import {Money} from "./money";
 import type {MoneyData,AdReport} from "@/lib/economics";
 import {acquisition} from "@/lib/acquisition";
 import {useState} from "react";
 
 type Report={id:string;type:string;created:number;context:string;note:string;release:string};
-type Data={
+type Data=AndroidData&{
   today:string;money:MoneyData;
   mail?:{used:number;login:number;reminder:number};
   funnel:{cohort:string;source:string;event:string;n:number}[];
@@ -28,13 +29,13 @@ export function Dashboard(){
   const [cost,setCost]=useState("");
   const [from,setFrom]=useState("");
   const [to,setTo]=useState("");
-  async function load(action="view",id?:string,report?:AdReport){
+  async function load(action="view",id?:string,report?:AdReport|string){
     if(id&&!confirm(action==="rename"?"Rimuovere il nome e impedirne il riutilizzo?":"Eliminare la segnalazione?"))return;
     try{
       const r=await fetch("/api/admin",{method:"POST",headers:{authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({action,id,report}),credentials:"omit",cache:"no-store"});
       if(!r.ok)throw Error();
       setData(await r.json());setError(false);return true;
-    }catch{setData(undefined);setError(true);return false;}
+    }catch{if(action!=="ledger")setData(undefined);setError(true);return false;}
   }
   const sources=[...new Set(data?.funnel.map(f=>f.source))];
   const selected=(data?.funnel??[]).filter(f=>(!source||f.source===source)&&(!from||f.cohort>=from)&&(!to||f.cohort<=to));
@@ -54,6 +55,7 @@ export function Dashboard(){
       {error&&<p role="alert">Accesso negato o servizio non disponibile.</p>}
     </form>
     {data&&<>
+      <AndroidMoney data={data} save={async csv=>!!await load("ledger",undefined,csv)}/>
       <Money data={data.money} today={data.today} save={async row=>!!await load(row?"report":"syncRevenue",undefined,row)}/>
       <section>
         <h2>Acquisizione</h2>
