@@ -82,6 +82,8 @@ try{
         await el(".advance").tap();
       }
       await el(".modal .summary").waitFor();
+      assert.equal(await el(".summary .reward-button").count(),1);
+      await shot("results");
       await page.evaluate(()=>{
         const key="one-move-progress-v1",p=JSON.parse(localStorage[key]);
         for(let i=1;i<=2;i++)p.daily[new Date(Date.now()-86400000*i).toISOString().slice(0,10)]={course:7,marks:Array(5).fill("first"),completed:true,chestOpened:true};
@@ -89,6 +91,10 @@ try{
       });
       await page.goto(main);
       await el(".cf-promote").waitFor();
+      assert.equal(await el(".launchpad .reward-button").count(),1);
+      assert.equal(await el(".stones button").count(),0);
+      assert.ok(await page.evaluate(()=>document.querySelector(".cf-promote").getBoundingClientRect().top>
+        document.querySelector(".reward-button").getBoundingClientRect().bottom));
       await shot("promote");
       await el(".cf-promote").tap();
       assert.ok(await el("[data-level='5'][aria-pressed=true]").count());
@@ -98,6 +104,21 @@ try{
       assert.equal(state.dailyTrack,8);
       assert.equal(state.daily[run.date].course,7);
       assert.equal(state.daily[run.date].completed,true);
+      await el(".modal").waitFor({state:"hidden"});
+      await el(".launchpad .reward-button").tap();
+      await el(".treasure-stage").waitFor();
+      const saved=()=>page.evaluate(()=>JSON.parse(localStorage["one-move-progress-v1"]));
+      const claimed=await saved();
+      assert.equal(claimed.chestsOpened,state.chestsOpened+1);
+      assert.ok(claimed.daily[run.date].chestOpened);
+      await page.goto(main);
+      await el(".daily .start").waitFor();
+      assert.equal(await el(".launchpad .reward-button").count(),0);
+      await el(".daily .start").tap();
+      await el(".modal .summary").waitFor();
+      assert.equal(await el(".summary .reward-button").count(),0);
+      assert.equal((await saved()).chestsOpened,claimed.chestsOpened);
+      assert.equal((await saved()).xp,claimed.xp);
     }
     assert.deepEqual(errors,[]);
     console.log("Privacy, selection, home change and level-specific play passed",lang,width);

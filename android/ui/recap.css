@@ -30,17 +30,29 @@ body .result-breakdown {padding:10px 4px 11px;background:white;border:0}
 body .result-breakdown dt {font-size:12px}
 body .result-breakdown dd {font-size:18px}
 .reward-button {
-  --edge:#dc8d16;
-  display:flex;align-items:center;text-align:left;gap:12px;width:calc(100% - 20px);
-  margin:0 10px 13px;padding:4px 12px;border-radius:17px;color:#582d0c;
-  background:radial-gradient(circle at 16% 50%,#fff5b8,transparent 32%),linear-gradient(115deg,#ffd259,#ffbd32);
-  border:1px solid #ffc03e;box-shadow:0 3px var(--edge),inset 0 2px #fff5;
+  --edge:#dc8817;
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;text-align:left;gap:clamp(7px,3vw,16px);
+  width:100%;min-height:70px;padding:5px 13px 5px 8px;border-radius:20px;
+  color:#542908;background:linear-gradient(115deg,#ffdf71,#ffc137 70%,#ffb32b);
+  border:1px solid #f5ac25;box-shadow:0 4px var(--edge),inset 0 2px #fff8,inset 0 -3px #ff9f1850;
   transition:translate .12s,box-shadow .12s
 }
-.reward-button .chest {width:clamp(49px,15vw,62px);height:auto;transform:rotate(-7deg);animation:none}
-.reward-button span {display:grid;gap:1px;font:630 clamp(18px,5.6vw,23px)/1.1 var(--display)}
-.reward-button small {font:900 11px var(--body,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#804410}
-.reward-button>svg:last-child {width:30px;height:30px;border-radius:50%;background:#fffa;padding:5px;stroke-width:3.3;margin-left:auto}
+.reward-button::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-conic-gradient(from 6deg at 14% 55%,#fff5ac99 0 11deg,transparent 11deg 23deg);
+  mask-image:linear-gradient(90deg,black,transparent 48%)
+}
+.summary .reward-button {width:calc(100% - 20px);margin:0 10px 14px}
+.reward-art{flex:none;position:relative;width:clamp(58px,18vw,75px);padding:0 4px}
+.reward-art::before,.reward-art::after{content:"";position:absolute;width:14px;aspect-ratio:1;background:#fff;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%)}
+.reward-art::before{top:0;left:1px}
+.reward-art::after{right:0;bottom:15%;width:11px}
+.reward-button .chest {width:100%;height:auto;transform:rotate(-6deg);animation:none}
+.reward-caption {display:grid;gap:2px;font:640 clamp(19px,5.6vw,23px)/1.08 var(--display)}
+.reward-caption small {font:950 11px/1.2 'Nunito Variable',sans-serif;letter-spacing:.045em;text-transform:uppercase;color:#7a400c}
+.reward-button>svg:last-child {width:31px;height:31px;flex:none;border-radius:50%;background:#fff4bb;padding:5px;stroke-width:3.2;margin-left:auto;box-shadow:0 2px #cd730c55}
+.game-home .reward-button:active{translate:0 3px;box-shadow:0 1px var(--edge)}
 body .modal .result-actions {gap:9px}
 body .modal .result-actions button {
   --edge:#d0c6f6;

@@ -1,6 +1,6 @@
 # ChessFive Android
 
-La versione 1.10.0 ha codice 14 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+La versione 1.10.1 ha codice 15 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
 
 ## Primo avvio e livello della sfida
 

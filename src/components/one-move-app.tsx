@@ -32,6 +32,7 @@ import { Modal } from "./modal";
 import {BookArt} from "./art/modes";
 import {SendArt} from "./art/round";
 import {CupArt} from "./art/cup";
+import {DailyReward} from "./daily-reward";
 import { Chest } from "./art/chest";
 import { Treasure, claimChest } from "./treasure";
 import { RoundSummary } from "./round-summary";
@@ -646,9 +647,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
       {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}
       {panel === "result" && result && <>
         <RoundSummary run={result} language={language}>
-          {appHome&&chestReady&&dailyScore&&<button className="open-chest reward-button" onClick={chest}>
-            <Chest/><span><small>{t("Premio giornaliero","Daily reward")}</small>{t("Apri il forziere","Open chest")}</span><ChevronRight/>
-          </button>}
+          {appHome&&chestReady&&dailyScore&&<DailyReward language={language} onOpen={chest}/>}
         </RoundSummary>
         {dailyScore ? <>
           {opponent && <div className="challenge-ribbon">

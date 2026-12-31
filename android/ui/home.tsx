@@ -8,6 +8,7 @@ import {journalFor,MISSIONS} from "@/lib/missions";
 import {seasonDays} from "@/lib/progress";
 import {type Home,Missions,Profile} from "@/components/home";
 import {Landscape} from "@/components/art/landscape";
+import {DailyReward} from "@/components/daily-reward";
 import {Chest} from "@/components/art/chest";
 import {BookArt,RushArt} from "@/components/art/modes";
 import {CupArt} from "@/components/art/cup";
@@ -68,16 +69,17 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
       </div>
       <div className="launchpad">
         <LevelControl progress={progress} date={date} open={levels} setOpen={setLevels}>
-        <div className="stones" aria-label={t("Progresso","Progress")}>
-          {Array.from({length:5},(_,i)=><span key={i} data-state={steps[i]==="study"?"study":steps[i]?"won":i===steps.length?"now":"later"}
-            aria-label={t("Puzzle ","Puzzle ")+(i+1)+(steps[i]==="study"?t(" da ripassare"," to review"):steps[i]?t(" risolto"," solved"):"")}>
-            {steps[i]==="study"?<BookOpen size={16}/>:steps[i]?<Check size={19}/>:i+1}</span>)}
-          <button onClick={chest} aria-label={t("Forziere del giorno","Daily chest")}><Chest open={!!today?.chestOpened}/></button>
-        </div>
-        <button className="action start" onClick={ready?chest:daily}>
-          {ready?<Chest/>:<Play fill="currentColor"/>}
-          {ready?t("Apri il forziere","Open chest"):done?t("Vedi risultati","See results"):steps.length===5?t("Ripassa","Review"):steps.length?t("Riprendi","Resume")+" "+(steps.length+1)+"/5":t("Gioca ora","Play now")}
-        </button>
+          <div className="stones" aria-label={t("Progresso","Progress")}>
+            {Array.from({length:5},(_,i)=><span key={i} data-state={steps[i]==="study"?"study":steps[i]?"won":i===steps.length?"now":"later"}
+              aria-label={t("Puzzle ","Puzzle ")+(i+1)+(steps[i]==="study"?t(" da ripassare"," to review"):steps[i]?t(" risolto"," solved"):"")}>
+              {steps[i]==="study"?<BookOpen size={16}/>:steps[i]?<Check size={19}/>:i+1}</span>)}
+            {!ready&&<button onClick={chest} aria-label={t("Forziere del giorno","Daily chest")}><Chest open={!!today?.chestOpened}/></button>}
+          </div>
+          {ready?<DailyReward language={lang} onOpen={chest}/>:
+            <button className="action start" onClick={daily}>
+              <Play fill="currentColor"/>
+              {done?t("Vedi risultati","See results"):steps.length===5?t("Ripassa","Review"):steps.length?t("Riprendi","Resume")+" "+(steps.length+1)+"/5":t("Gioca ora","Play now")}
+            </button>}
         </LevelControl>
       </div>
     </section>
