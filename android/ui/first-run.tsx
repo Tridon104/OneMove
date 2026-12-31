@@ -1,6 +1,7 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {ArrowRight,Check,ChevronRight,ShieldCheck,SlidersHorizontal} from "lucide-react";
-import {LevelCrest,bands} from "./level-crest";
+import {SkillBadge as LevelCrest} from "./skill-badge";
+import {bands} from "./level-crest";
 import {Brand} from "@/components/brand";
 import {Pico} from "@/components/art/pico";
 import {Modal} from "@/components/modal";
@@ -10,7 +11,7 @@ import {mobilePort} from "@/lib/mobile-ads";
 import {isLocalPlay} from "@/lib/play-app";
 import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
 import {todayKey} from "@/lib/schedule";
-import {isTrack,lockedDaily,pickTrack,suggestedTrack,easierTrack,tracks,type Track} from "@/lib/daily-level";
+import {isTrack,levelOf,lockedDaily,pickTrack,suggestedTrack,easierTrack,tracks,type Track} from "@/lib/daily-level";
 
 const name=(track:Track,lang:Language)=>dailyDifficulty(track-4,lang);
 function save(track:Track){
@@ -20,10 +21,10 @@ function save(track:Track){
 }
 function Levels({lang,initial,locked,done}:{lang:Language;initial?:Track;locked:boolean;done:()=>void}){
   const t=labels(lang);
-  const [picked,pick]=useState(initial);
+  const [picked,pick]=useState<Track>(initial??4);
   return <div className="cf-levels">
     <p>{locked?t("Il nuovo livello parte domani.","Your new level starts tomorrow."):
-      t("Scegli la fascia per i 5 puzzle di oggi.","Pick a level for today’s 5 puzzles.")}<br/>{t("L’Elo è una stima della difficoltà.","Elo estimates puzzle difficulty.")}</p>
+      t("Scegli la difficoltà dei 5 puzzle di oggi.","Pick a level for today’s 5 puzzles.")}<br/>{t("Se inizi ora, prova Base.","New to chess? Start with Starter.")}</p>
     <div role="group" aria-label={t("Difficoltà","Difficulty")}>
       {tracks.map((track,i)=><button type="button" key={track} aria-pressed={picked===track} data-level={i+1} onClick={()=>pick(track)}>
         <LevelCrest track={track}/>
@@ -107,11 +108,12 @@ export function LevelControl({progress,date,open,setOpen,children}:{children:Rea
   const today=progress.daily[date],locked=lockedDaily(today);
   const next=suggestedTrack(progress,date)??easierTrack(progress,date);
   const [upgrade,offer]=useState(false);
-  const pending=locked&&today.course!==current;
+  const active=levelOf(today?.course);
+  const pending=locked&&active!==current;
   return <>
     <button className="cf-track" aria-haspopup="dialog" onClick={()=>{offer(false);setOpen(true);}}>
-      <LevelCrest track={pending&&isTrack(today.course)?today.course:current}/>
-      <span>{pending&&isTrack(today.course)&&<small>{t("Oggi","Today")} · {name(today.course,lang)}</small>}
+      <LevelCrest track={pending&&active?active:current}/>
+      <span>{pending&&active&&<small>{t("Oggi","Today")} · {name(active,lang)}</small>}
         {pending?t("Da domani","Tomorrow"):t("Livello","Level")} · <b>{name(current,lang)}</b></span>
       <strong>{t("Cambia","Change")}<ChevronRight size={17}/></strong>
     </button>
@@ -119,7 +121,7 @@ export function LevelControl({progress,date,open,setOpen,children}:{children:Rea
     {next&&<button className="cf-promote" aria-haspopup="dialog" onClick={()=>{offer(true);setOpen(true);}}>
       <LevelCrest track={next}/>
       <span>
-        <small>{next<current?t("Vuoi una sfida più tranquilla?","Ready for a gentler pace?"):t("3 giorni di fila · 4/5 o più al primo colpo","3 days in a row · 4+ on the first try")}</small>
+        <small>{next<current?t("Vuoi una sfida più tranquilla?","Ready for a gentler pace?"):t("3 vittorie di fila","3 wins in a row")}</small>
         <b>{t("Prova il livello ","Try ")}{name(next,lang)}</b>
         <em>{bands[next].range} Elo</em>
       </span>

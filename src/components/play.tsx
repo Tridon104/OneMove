@@ -320,7 +320,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           <div className="move-message" role="status" aria-atomic="true">
             <h1>{feedback?.counter ? lost ? heading : "Pico Coach" : heading}</h1>
             {feedback?.counter && <button className="pico-show" onClick={()=>setPreview(true)}>
-              {t("Mostrami","Show me")}<ChevronRight size={16} strokeWidth={3}/>
+              {t("Mostrami perché","Show me why")}<ChevronRight size={16} strokeWidth={3}/>
             </button>}
             <p>{info.replace(/([a-h][1-8]) → ([a-h][1-8])/g, "$1\u00a0→\u00a0$2")}</p>
           </div>
@@ -359,6 +359,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
           </>}
         </div>
       </div>
+      {preview&&feedback?.attempt&&<div className="coach-report"><PuzzleReport language={lang} context={[mode,archiveDate||run.date,index+1,puzzle.id,feedback.attempt.from+feedback.attempt.to].join(" ")}/></div>}
       {dialog==="reward" && feedback && <Modal title={t("XP guadagnati","XP earned")} closeLabel={closeLabel} onClose={()=>setDialog(null)}>
         <SavePuzzle progress={progress} puzzle={puzzle}/>
         {feedback.move && <strong>{feedback.move.from} → {feedback.move.to} · {heading}</strong>}

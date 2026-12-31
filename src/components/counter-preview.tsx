@@ -30,6 +30,7 @@ export function CounterPreview({attempt,reply,side,progress,paused,mateInOne}:{
   return <>
     <ChessBoard language={progress.language} fen={theirs?reply.after:reply.before} orientation={side}
       themeId={progress.activeTheme} selected={null} lastMove={theirs?reply:attempt}
+      references={theirs?[reply.to]:[attempt.to]} focusedReference={theirs?reply.to:attempt.to}
       lessonArrows={[]} locked onSquare={()=>{}}/>
     <div className="solution-line pico-counter" role="group" aria-label="Pico Coach">
       <button className="icon-btn" disabled={!theirs} onClick={()=>show("mine")} aria-label={t("La tua mossa","Your move")}><ChevronLeft/></button>
@@ -37,7 +38,7 @@ export function CounterPreview({attempt,reply,side,progress,paused,mateInOne}:{
         <small>{theirs?t("Possibile risposta","Possible reply"):t("La tua mossa","Your move")} · {theirs?2:1}/2</small>
         <b>{theirs?reply.from:attempt.from} {theirs&&reply.captured?"×":"→"} {theirs?reply.to:attempt.to}</b>
       </div>
-      <button className="icon-btn line-next" disabled={theirs} onClick={()=>show("theirs")} aria-label={t("Vedi la risposta","See reply")}><ChevronRight/></button>
+      <button className="icon-btn line-next" disabled={theirs} onClick={()=>{show("theirs");if(!muted)pieceSound(reply.captured?"capture":"move");}} aria-label={t("Vedi la risposta","See reply")}><ChevronRight/></button>
       <div className="line-note" role="status"><span><Pico mood="think"/></span>
         {theirs?counterCaption(reply,progress.language,mateInOne):t("Come può rispondere l’avversario?","How could your opponent respond?")}</div>
     </div>

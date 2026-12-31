@@ -368,3 +368,47 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .pico-saved summary {padding-block:12px;cursor:pointer}
 .pico-saved button {display:flex;align-items:center;text-align:left;width:100%;min-height:44px;gap:8px;border-top:1px solid #f6e2b9;font-size:15px}
 .pico-saved button svg:last-child {margin-left:auto}
+
+/* Coaching, weekly progress and the personal puzzle shelf */
+[data-scarf=solar]{--scarf:hue-rotate(51deg) saturate(1.6) brightness(1.36)}
+[data-scarf=ocean]{--scarf:hue-rotate(197deg) saturate(1.6) brightness(.87)}
+.practice-smart,.pico-again,.coach-week>div{display:flex;align-items:center;text-align:left;gap:12px}
+.practice-smart{padding:9px 13px;background:linear-gradient(115deg,#8065e9,#5144b8);color:white;box-shadow:0 4px #392d91;border-radius:20px;font:600 19px/1.18 var(--display)}
+.practice-smart svg:first-child{width:53px;height:46px;flex:none}
+.practice-smart svg:last-child{margin-left:auto;flex:none}
+.practice-smart small,.pico-again small{display:block;font:800 14px/1.3 "Nunito Variable",sans-serif}
+.practice-menu .choice>span{text-align:left;flex:1}
+.practice-menu .choice>span small{display:block;font:800 13px "Nunito Variable",sans-serif;color:#526b83}
+.practice-menu .choice>svg:first-child{width:34px}
+.practice-levels .action svg{width:50px;height:46px}
+.pico-plan details summary,.pico-saved summary{display:flex;align-items:center;gap:8px;list-style:none;font:570 16px var(--display);min-height:48px}
+.pico-plan details summary small{margin-left:auto;color:#536789;font:800 12px "Nunito Variable",sans-serif}
+.pico-plan details summary svg,.pico-saved summary svg:last-child{margin-left:auto;flex:none}
+.pico-plan details summary svg{margin-left:0}
+.pico-plan details[open] summary svg,.pico-saved[open] summary svg:last-child{rotate:180deg}
+.pico-plan [data-rate=fair] progress::-webkit-progress-value{background:#ffbf40}
+.pico-plan [data-rate=low] progress::-webkit-progress-value{background:#f97966}
+.pico-plan details div small{display:block;color:#546a86;font-size:12px}
+.pico-saved .pico-folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:8px}
+.pico-saved .pico-folders button{padding:6px;border-radius:12px;border:1px solid #e8dfcd;font-size:13px;font-weight:850;gap:5px;line-height:1.15;background:#fff}
+.pico-saved .pico-folders button[aria-pressed=true]{background:#e2fff4;border-color:#00b88f;color:#006658}
+.pico-folders b{margin-left:auto}
+.pico-saved button svg:first-child{width:25px;height:25px;flex:none}
+.pico-saved p{font-size:14px;padding:4px 0 12px}
+.coach-end:empty{display:none}
+.coach-end{display:grid;gap:10px}
+.coach-end p{text-align:center;font-weight:800;font-size:15px}
+.pico-again svg:first-child{width:34px;height:34px;flex:none}
+.coach-week{background:linear-gradient(130deg,#d9f9ee,#dcf1ff);border-radius:20px;padding:12px;color:#164466}
+.coach-week>div svg{width:56px;flex:none}
+.coach-week>div b{display:block;font:630 21px var(--display)}
+.coach-week small{display:block;font:850 13px/1.3 "Nunito Variable",sans-serif}
+.coach-week ol{display:grid;grid-template-columns:repeat(7,1fr);margin:7px 0;padding:0;gap:5px}
+.coach-week li{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font:600 15px var(--display)}
+.coach-week li i{width:72%;border-radius:7px;background:#a5cddd}
+.coach-week li i[data-active=true]{background:linear-gradient(#13cd9a,#008c7d);box-shadow:0 2px #007065}
+.coach-week-skills{padding:12px;background:#fff1cc;border-radius:15px;font-weight:800;color:#67470e}
+.premium-native p{font-weight:760;text-align:center;margin:8px auto 15px}
+.practice-menu .practice-levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:14px}
+.practice-menu .practice-levels button{grid-column:span 2;min-width:0}
+.practice-menu .practice-levels button:nth-child(n+4){grid-column:span 3}

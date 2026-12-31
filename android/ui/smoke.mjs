@@ -138,9 +138,8 @@ try{
   await positioned("home");
   for(const [index,slot] of [[1,"learn"],[2,"archive"]]){
     await page.locator(".games button").nth(index).tap();
-    await fill(slot);
-    await space.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
-    await positioned(slot);
+    await page.locator(".modal").waitFor();
+    assert.equal(await page.evaluate(id=>window.sent.includes("banner:"+id),slot),false);
     await back();
     await page.locator(".modal").waitFor({state:"hidden"});
     await space.waitFor({state:"detached"});

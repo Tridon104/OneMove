@@ -52,10 +52,10 @@ try{
     await el(".cf-levels").waitFor();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage["cf-choice-v1"]).enabled),allow===true);
     assert.deepEqual(await page.evaluate(()=>window.sent.filter(m=>m.startsWith("first-ads:"))),[allow===false?"first-ads:no":"first-ads:yes"]);
-    assert.ok(await el(".cf-levels .action").isDisabled());
+    assert.equal(await el("[data-level='1']").getAttribute("aria-pressed"),"true");
     assert.equal(await el(".cf-levels .cf-crest").count(),5);
     assert.deepEqual(await el("[data-level] small").allTextContents(),
-      ["700–900 Elo","1050–1250 Elo","1400–1600 Elo","1750–1950 Elo","2100–2300 Elo"]);
+      ["0–799 Elo","800–1249 Elo","1250–1649 Elo","1650–2049 Elo","2050+ Elo"]);
     await el("[data-level='3']").tap();
     await shot("level");
     await el(".cf-levels .action").tap();
@@ -73,7 +73,7 @@ try{
     await el(".play-board").waitFor();
     const run=await page.evaluate(()=>JSON.parse(localStorage["one-move-progress-v1"]).resume.run);
     assert.equal(run.puzzles.length,5);
-    assert.ok(run.puzzles.every(p=>p.track===7&&p.rating>1700&&p.rating<2000));
+    assert.ok(run.puzzles.every(p=>p.track===7&&p.rating>=1650&&p.rating<2050));
     if(width===375){
       for(const puzzle of run.puzzles){
         assert.equal(await el(".difficulty").innerText(),"Difficile");
@@ -102,7 +102,7 @@ try{
       await el(".cf-promote").waitFor({state:"detached"});
       const state=await page.evaluate(()=>JSON.parse(localStorage["one-move-progress-v1"]));
       assert.equal(state.dailyTrack,8);
-      assert.equal(state.daily[run.date].course,7);
+      assert.equal(state.daily[run.date].course,12);
       assert.equal(state.daily[run.date].completed,true);
       await el(".modal").waitFor({state:"hidden"});
       await el(".launchpad .reward-button").tap();

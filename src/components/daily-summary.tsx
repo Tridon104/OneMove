@@ -1,8 +1,10 @@
+import {Pico} from "./art/pico";
 import {useState} from "react";
 import {mobilePort} from "@/lib/mobile-ads";
 import {isLocalPlay} from "@/lib/play-app";
 import {dailySkills,names} from "@/lib/focus";
 import {CalendarDays,Share2,Check,ChevronRight,Star,TrendingUp} from "lucide-react";
+import {levelOf} from "@/lib/daily-level";
 import {period} from "@/lib/daily-summary";
 import {labels,dailyDifficulty} from "@/lib/language";
 import type {Progress} from "@/lib/progress";
@@ -18,15 +20,25 @@ export function WeekLink({date,progress,open}:Props&{open:()=>void}){
     <small>{week.finished}/7 {t("sfide completate","completed challenges")} · {t("Vedi 30 giorni","View 30 days")}</small>
   </button>;
 }
-export function DailySummary({date,progress}:Props){
+export function DailySummary({date,progress,premium=false}:Props&{premium?:boolean}){
   const lang=progress.language,t=labels(lang);
   const week=period(progress,date,7),prev=period(progress,date,7,7),month=period(progress,date,30);
-  const best=dailySkills(progress,week.days.map(d=>d.day))[0];
+  const skills=dailySkills(progress,week.days.map(d=>d.day));
+  const best=skills[0];
+  const streak=week.days.reduce(({longest,current},day)=>{
+    const run=day.record?.completed?current+1:0;
+    return {longest:Math.max(longest,run),current:run};
+  },{longest:0,current:0}).longest;
+  const weekday=new Intl.DateTimeFormat(lang,{timeZone:"UTC",weekday:"short"});
+  const compare=prev.finished&&week.finished?Math.round((week.clean/week.finished-prev.clean/prev.finished)*20):null;
+  const change=compare===null?"":(compare>0?"+":"")+compare+" pp";
   const [copy,setCopy]=useState("");
   const rate=week.finished?Math.round(20*week.clean/week.finished):0;
   async function share(){
     const text=["ChessFive · "+t("Ultimi 7 giorni","Last 7 days"),
       week.finished+"/7 "+t("sfide","dailies")+" · "+week.clean+"/"+week.finished*5+" "+t("al primo colpo","on first try"),
+      rate+"% · "+streak+t(" giorni di fila"," days in a row"),
+      ...change?[change+t(" rispetto alla settimana scorsa"," vs last week")]:[],
       ...best&&best.clean?[t(...names[best.key])+" · "+best.clean+"/"+best.total]:[],
       "https://chessfive.com/"].join("\n");
     const port=mobilePort();
@@ -42,9 +54,19 @@ export function DailySummary({date,progress}:Props){
   const start=(first.getUTCDay()+6)%7;
   const short=new Intl.DateTimeFormat(lang,{timeZone:"UTC",day:"numeric",month:"short"});
   const days=t("L M M G V S D","M T W T F S S").split(" ");
-  const compare=prev.finished&&week.finished?Math.round((week.clean/week.finished-prev.clean/prev.finished)*20):null;
   return <div className="cf-days">
-    <h3>{t("Ultimi 7 giorni","Last 7 days")}</h3>
+    <section className="coach-week">
+      <div><Pico mood="cheer"/><span><b>{t("La tua settimana","Your week")}</b>
+        <small>{week.finished*5} {t("puzzle completati","puzzles completed")} · {streak} {t("giorni di fila","days in a row")}</small></span></div>
+      <ol>{week.days.map(({day,record,clean})=><li key={day}>
+        <strong>{record?.completed?clean:"–"}</strong>
+        <i style={{height:record?.completed?4+clean*7:2}} data-active={!!record?.completed}/>
+        <small>{weekday.format(new Date(day))}</small>
+      </li>)}</ol>
+      <small>{t("Soluzioni al primo tentativo su 5","First-try solves out of 5")}</small>
+    </section>
+    {premium&&skills.length>0&&<details className="coach-week-skills"><summary>{t("Tecniche della settimana","This week’s techniques")} · Premium</summary>
+      {skills.map(r=><p key={r.key}>{t(...names[r.key])} · {r.clean}/{r.total} · {Math.round(r.clean*100/r.total)}%</p>)}</details>}
     <div className="week-figures">
       <span><b>{week.finished}/7</b>{t("Sfide","Dailies")}</span>
       <span><b>{week.finished?week.clean+"/"+(week.finished*5):"–"}</b>{t("Al primo colpo","First try")}</span>
@@ -84,7 +106,7 @@ export function Insights({date,progress}:Props){
   for(const {record} of days){
     if(!record?.completed)continue;
     record.marks.forEach((mark,i)=>{
-      const level=levels[record.course&&record.course>=4?record.course-4:i];
+      const level=levels[(levelOf(record.course)??(4+i))-4];
       level.total++;
       if(mark==="first")level.first++;
     });

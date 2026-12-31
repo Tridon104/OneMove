@@ -41,7 +41,7 @@ export function Sponsor({slot,paused=false}:{slot:Slot;paused?:boolean}){
   if(!state||state.surface!==surface)return null;
   const {language}=state;
   const hidden=paused||state.paused;
-  if(isPlayApp())return <AndroidBanner slot={slot} paused={hidden}/>;
+  if(isPlayApp())return ["archive","learn","cup"].includes(slot)?null:<AndroidBanner slot={slot} paused={hidden}/>;
   return <>
     {adsterraEnabled&&<Adsterra language={language} paused={hidden} slot={slot}/>}
     {slot==="home"&&!hidden&&<><GoogleConsent/>{placement&&<HomeAd language={language}/>}</>}

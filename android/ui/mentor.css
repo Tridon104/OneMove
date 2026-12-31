@@ -1,0 +1,78 @@
+/* Dedicated surfaces for personal practice. Artwork and hit targets share a layer. */
+body .bottom-navigation:has(.premium-tab){grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:7px}
+body .bottom-navigation:has(.premium-tab)::before{left:7px;width:calc((100% - 30px)/5)}
+body .bottom-navigation:has(button:nth-child(5)[aria-current])::before{transform:translateX(calc(400% + 16px))}
+body .bottom-navigation:has(.premium-tab) button{font-size:clamp(11px,3.55vw,14px);border-radius:16px}
+body .bottom-navigation .premium-tab{color:#8f5106}
+body .bottom-navigation:has(.premium-tab[aria-current])::before{background:#fff0c1}
+body .summit~.mentor-card,body .summit~.premium-link{width:92%;margin-inline:auto}
+body .summit~.mentor-card{margin-block:14px 0}
+body .summit~.premium-link{margin-block:14px 0}
+body .mentor-card{
+  position:relative;isolation:isolate;overflow:hidden;padding:10px 12px 10px 6px;
+  min-height:94px;gap:10px;border:0;border-radius:22px;box-shadow:0 4px #2b3e92;
+  color:#fff;background:radial-gradient(ellipse at 2% 22%,#4bbaff 0%,transparent 42%),linear-gradient(120deg,#2187dd,#4c4fc4 76%,#4846ae);
+  font:625 clamp(19px,5.6vw,25px)/1.07 var(--display);
+}
+body .mentor-card::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 75% 64% at -15% 124%,#99f7d8 0 77%,transparent 78%),
+    radial-gradient(ellipse 60% 51% at 0% 112%,#46ccaa 0 75%,transparent 76%),
+    radial-gradient(ellipse 41% 115% at 94% -49%,#ffffff15 0 65%,transparent 66%),
+    radial-gradient(circle at 5% 25%,#fff 1px,transparent 2px),radial-gradient(circle at 26% 17%,#fff 1px,transparent 2px)}
+body .mentor-card>span:first-child{width:clamp(66px,21vw,94px);align-self:center;position:relative}
+body .mentor-card>span:first-child::after{content:"";position:absolute;left:1%;top:29%;background:#fff49b;width:17px;height:22px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+body .mentor-card>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+body .mentor-card small{font-size:14px;font-weight:800;color:#edfbff;line-height:1.22;margin:3px 0}
+body .mentor-card em{display:flex;width:fit-content;font:600 14px/1.25 var(--display);padding:5px 10px;border-radius:12px;color:#603711;background:linear-gradient(#fff4a8,#ffcb4b);box-shadow:0 2px #ee9d35;margin:7px 0 3px}
+body .mentor-card>svg:last-child,.practice-smart>svg:last-child{width:31px;height:31px;border-radius:50%;background:#ffffff28;padding:5px;stroke-width:3}
+body .pico-plan{border:0;border-radius:22px;background:#fff;box-shadow:0 3px #dce5f2}
+body .pico-plan>.mentor-card{border-radius:22px 22px 16px 16px;box-shadow:0 3px #2d3f92}
+body .pico-plan details{padding:2px 14px 1px}
+body .pico-plan details div{grid-template-columns:1fr 26% 42px;gap:8px}
+body .pico-plan details b{text-align:right}
+body .practice-menu{gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+body .practice-menu .options{background:#e5edf6;padding:4px;border-radius:16px}
+body .practice-menu .options button{min-height:41px;border-radius:13px;font:590 16px var(--display)}
+body .practice-menu .options button[aria-pressed=true]{color:#006956;background:white;box-shadow:0 3px 7px #31567b21}
+body .practice-menu .pico-saved{background:white;box-shadow:0 3px #dee8f2;color:#23486c}
+body .practice-menu .pico-saved summary>svg:first-child{fill:#ffda5c;stroke:#d7870a}
+body .practice-menu .pico-saved summary{padding:6px 0}
+body .practice-smart{background:radial-gradient(ellipse 55% 135% at 15% 153%,#aaefff52 60%,transparent 61%),linear-gradient(112deg,#08b296,#008970);box-shadow:0 4px #006a59;padding:10px 12px}
+body .practice-smart svg:first-child{width:58px;height:50px}
+body .practice-menu h3{margin:8px 0 0;font:610 20px/1 var(--display)}
+body .practice-levels{gap:9px}
+body .practice-levels .action{border-radius:20px;box-shadow:0 4px var(--base);background:linear-gradient(150deg,var(--light),var(--deep));color:var(--ink);border:0;gap:2px;padding:7px 1px 11px;font:615 clamp(15px,4.7vw,19px) var(--display)}
+body .practice-levels small{font:850 12px 'Nunito Variable',sans-serif;color:inherit}
+body .practice-levels .action:nth-child(1){--light:#e0fff3;--deep:#a5efda;--ink:#055c50;--base:#70d1bb}
+body .practice-levels .action:nth-child(2){--light:#ffefc7;--deep:#ffdb83;--ink:#714214;--base:#efb356}
+body .practice-levels .action:nth-child(3){--light:#efe5ff;--deep:#d7c6ff;--ink:#4e3284;--base:#b29ae9}
+body .practice-levels .action svg{width:56px;height:52px}
+body .practice-menu .choice{padding:8px 13px 8px 8px;gap:12px;border:0;box-shadow:0 3px #dce5ef;border-radius:19px;color:#193e60}
+.coach-token{display:grid;place-items:center;isolation:isolate;position:relative;flex:0 0 54px;aspect-ratio:1;border-radius:16px;background:linear-gradient(#b6eaff,#79bbf9);overflow:hidden}
+.coach-token[data-kind=theme-mate]{background:linear-gradient(#ffeb9f,#ffbd45)}
+.coach-token[data-kind=theme-fork]{background:linear-gradient(#e9d8ff,#b69aff)}
+.coach-token:before{content:"";position:absolute;width:110%;height:34%;bottom:0;left:-5%;background:conic-gradient(#fff8 25%,#44339645 0 50%,#fff8 0 75%,#44339645 0) 0 0/24px 18px;transform:skewX(-19deg)}
+.coach-token i{position:relative;width:76%;aspect-ratio:1;margin-top:-3px}
+body .pico-again{background:linear-gradient(125deg,#fff3ca,#ffe5a7);border:0;border-radius:18px;box-shadow:0 3px #f4c778}
+body .response .pico-show{background:#fff;min-height:39px;font-size:clamp(13px,3.9vw,16px);color:#893653}
+body .play-board:has(.pico-counter) [data-reference=focus]::before{border-color:#ffe36d;box-shadow:0 0 0 2px #964414;inset:4%}
+body .pico-counter .line-note{background:linear-gradient(125deg,#e1f8ff,#f0ecff);border-radius:17px;padding:8px 10px}
+body .pico-counter .line-note>span{flex-basis:50px}
+body .modal:has(.practice-menu) .sheet-scene{background:linear-gradient(#b7f1ff,#93d1ff)}
+body .modal:has(.practice-menu) .sheet-art{width:88px;bottom:-6px}
+@media(max-width:350px){
+  body .practice-menu{gap:12px}
+  body .mentor-card{padding-inline:5px 9px;gap:6px}
+  body .mentor-card small{font-size:13px}
+  body .mentor-card>svg:last-child{width:26px;height:26px}
+  body .mentor-card em{font-size:13px;padding:5px 7px}
+  body .practice-levels{gap:6px}
+  body .response .pico-show{font-size:13px;padding-left:7px}
+}
+body .practice-menu .choice>span.coach-token{flex:0 0 56px;width:56px;height:56px}
+body .practice-menu .choice>span:nth-child(2){min-width:0}
+body .premium-native .plain-btn{margin:10px auto}
+body .coach-report{font-size:13px;color:#516982;text-align:center;padding:5px 0}
+body .practice-levels .action:nth-child(2){--light:#daf7ff;--deep:#a5dbff;--ink:#155287;--base:#76bdec}
+body .practice-levels .action:nth-child(4){--light:#ffeed3;--deep:#ffc07a;--ink:#7c340e;--base:#f09c4d}
+body .practice-levels .action:nth-child(5){--light:#ffeebe;--deep:#ffda7c;--ink:#713e05;--base:#efac31}

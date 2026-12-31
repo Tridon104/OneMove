@@ -30,7 +30,7 @@ try{
   const nav=el(".bottom-navigation button");
   await el(".game-home .valley").waitFor();
   await shot("home");
-  await nav.nth(3).tap();
+  await nav.last().tap();
   const sprite=async(selector,file)=>{
     const icon=el(selector).first();
     await icon.waitFor({state:"attached"});

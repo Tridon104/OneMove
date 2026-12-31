@@ -1,7 +1,7 @@
-import {dailyTrack} from "@/lib/daily-level";
+import {dailyTrack,levelOf} from "@/lib/daily-level";
 import {GameArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
-import {isLocalPlay,isPlayApp} from "@/lib/play-app";
+import {isLocalPlay} from "@/lib/play-app";
 import {WeekLink} from "./daily-summary";
 import {RoyalCrest} from "./art/royal-crest";
 import {Sponsor} from "./sponsor";
@@ -54,7 +54,7 @@ function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;s
   ] as const;
 
   return <nav className={mobile?"bottom-navigation":"desktop-navigation"} aria-label={t("Menu principale", "Main menu")}>
-          {links.filter(([id])=>isLocalPlay()?id==="home"||id==="awards":id!=="premium"||!isPlayApp()).map(([id, icon, title]) =>
+          {links.filter(([id])=>isLocalPlay()?id==="home"||id==="awards":true).map(([id, icon, title]) =>
             <button key={id} className={id==="premium"?"premium-tab":undefined} onClick={() => navigate(id)} aria-current={(screen === id || (screen === "collection" && id === "awards")) ? "page" : undefined}>
               {renderArt&&mobile&&(id==="awards"||id==="friends") ?
                 renderArt({kind:id==="awards"?"profile-icon":"friends-icon"}) :
@@ -181,7 +181,7 @@ type Props = {
 export function Home({ week,premiumLink,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
-  const course=dailyTrack(progress,date);
+  const course=levelOf(dailyTrack(progress,date));
   const [board,setBoard] = useState<CupTable>();
   useEffect(()=>{
     const controller = new AbortController();
@@ -222,7 +222,7 @@ export function Home({ week,premiumLink,reminder,install, progress, date, daily,
           <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
             {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n]==="study" ? "deferred" : steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
               <span role="img" aria-label={t("Puzzle","Puzzle")+" "+(n+1)+" · "+(steps[n]==="study"?t("Da ripassare","Review"):steps[n]?t("Risolto","Solved"):n===steps.length?t("Corrente","Current"):t("Da fare","To do"))}>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
-              <small>{steps[n] === "study" ? t("Ripasso","Review") : dailyDifficulty(course>=4 ? course-4 : n, progress.language)}</small>
+              <small>{steps[n] === "study" ? t("Ripasso","Review") : dailyDifficulty(course ? course-4 : n, progress.language)}</small>
             </div>)}
             <button className={`daily-chest ${ready ? "ready" : ""}`} onClick={chest}
               aria-label={t("Forziere del giorno", "Daily chest")}><Chest open={!!today?.chestOpened}/></button>

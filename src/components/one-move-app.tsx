@@ -5,7 +5,7 @@ import {AppArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
 import {isLocalPlay,isPlayApp,rememberPlayApp} from "@/lib/play-app";
 import {Rewards,Bonus} from "./video-rewards";
-import {PicoTraining, CoachLink} from "./pico-training";
+import {PicoTraining, CoachLink,CoachActions} from "./pico-training";
 import {DailySummary} from "./daily-summary";
 import {useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
@@ -38,13 +38,15 @@ import { Chest } from "./art/chest";
 import { Treasure, claimChest } from "./treasure";
 import { RoundSummary } from "./round-summary";
 import { Icon } from "./art/icon";
-import { labels, localName } from "@/lib/language";
+import { dailyDifficulty, labels, localName } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
 import { reserveReady,defaultProgress, getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, seasonDays, subscribeProgress, type Progress } from "@/lib/progress";
-import { smartCourse, accuracy, ratedPractice } from "@/lib/training";
+import {practiceSet} from "@/lib/annual";
+import {protectedIds} from "@/lib/focus";
+import { smartCourse, accuracy } from "@/lib/training";
 import { rankForXp } from "@/lib/rewards";
-import {dailyTrack} from "@/lib/daily-level";
+import {dailyTrack,tracks,yearCourse} from "@/lib/daily-level";
 import { dailyPuzzles, rushPuzzles, todayKey, trainingPuzzles } from "@/lib/schedule";
 import { countWins, recoverDaily, startRun, type Run } from "@/lib/session";
 import { Basics } from "./basics";
@@ -63,7 +65,7 @@ function readView() {
     ? "account" : params.get("view");
   const requested = params.get("section") ?? view;
   const privateRoute=isLocalPlay() && [view,requested].some(v=>v==="account"||v==="cup"||v==="friends"||v==="premium");
-  const section = requested==="premium"&&isPlayApp()?"profile":requested;
+  const section = requested;
   const screen: Screen = section === "premium" || section === "cup" || section === "friends" || section === "collection" ? section : section === "profile" ? "awards" : "home";
   const panel = publicPanels.find(p => p === view) ?? null;
   const day = params.get("day") ?? "";
@@ -82,7 +84,7 @@ function subscribeDay(refresh: () => void) {
   return () => { window.clearTimeout(midnight); window.clearInterval(timer); window.removeEventListener("focus", refresh); };
 }
 
-function Training({ saved, start }: { saved: Progress; start: (puzzles: Run["puzzles"]) => void }) {
+function Training({ saved, start, premium }: { premium:boolean;saved: Progress; start: (puzzles: Run["puzzles"],drill?:Run["drill"]) => void }) {
   const [side, setSide] = useState<"w" | "b" | "any">("any");
   const t = labels(saved.language);
   const { skills } = saved;
@@ -97,25 +99,28 @@ function Training({ saved, start }: { saved: Progress; start: (puzzles: Run["puz
       {(["any", "w", "b"] as const).map((id, i) =>
         <button key={id} aria-pressed={side === id} onClick={() => setSide(id)}>{[t("Misto","Mixed"),t("Bianco","White"),t("Nero","Black")][i]}</button>)}
     </div>
-    <PicoTraining progress={saved} date={date} side={side} start={start}/>
-    <button className="action" onClick={() => start(smartCourse(skills,date,side,course))}><Sparkles/>Smart Training · 10</button>
-    <p>{t("Ritrova gli errori delle sfide passate e allena i tuoi punti deboli.",
-      "Review mistakes from previous challenges and practise your weakest tactics.")}</p>
-    <Bonus offer={{kind:"hint"}} label={t("Un indizio tattico per oggi","One tactical clue for today")}/>
+    <PicoTraining progress={saved} date={date} side={side} start={start} premium={premium}/>
+    <button className="practice-smart" onClick={() => start(smartCourse(skills,date,side,course))}>
+      <BookArt/><span>{t("Ripasso intelligente","Smart Training")}<small>{t("10 puzzle su misura","10 puzzles for you")}</small></span><ChevronRight/>
+    </button>
+
     <h3>{t("Partite reali · 5 puzzle","Real games · 5 puzzles")}</h3>
     <div className="practice-levels">
-      {([1,2,3] as const).map((level,i)=><button className="action light" key={level}
-        onClick={()=>start(ratedPractice(skills,date,side,level,String(Date.now()),course))}>
-        {[t("Base","Basic"),t("Medio","Medium"),t("Difficile","Hard")][i]}
-        <small>{["< 1100","1100–1699","1700+"][i]}</small>
+      {tracks.map((level,i)=><button className="action light" key={level}
+        onClick={()=>start(practiceSet(level,side,protectedIds(saved,date),5,Date.now()))}>
+        <AppArt kind={"skill-"+level}><Icon name={i===0?"star":i<3?"target":"crown"}/></AppArt>
+        {dailyDifficulty(i,saved.language)}
+        <small>{["0–799","800–1249","1250–1649","1650–2049","2050+"][i]}</small>
       </button>)}
     </div>
     <h3>{t("Per tema · 5 puzzle","By theme · 5 puzzles")}</h3>
-    <p>{t("La percentuale indica quanti risolvi al primo colpo.","Percentages show your first-try accuracy.")}</p>
+
     {choices.map(([id, icon, name]) =>
       <button key={id} className="action light choice" onClick={() => start(trainingPuzzles(id, side, String(Date.now())))}>
-        <Icon name={icon} />{name} <small>{accuracy(skills,id) === null ? "—" : accuracy(skills,id) + "%"}</small><ChevronRight />
+        <AppArt kind={"theme-"+id}><Icon name={icon}/></AppArt>
+        <span>{name}<small>{accuracy(skills,id) === null ? t("Inizia a giocare","Start practising") : accuracy(skills,id) + t("% al primo colpo","% first try")}</small></span><ChevronRight />
       </button>)}
+    <Bonus offer={{kind:"hint"}} label={t("Un indizio tattico per oggi","One tactical clue for today")}/>
   </div>;
 }
 
@@ -189,7 +194,7 @@ function incoming() {
 
 function dailyInvite(run: Run, date: string): Invite {
   const marks = run.marks.map(mark => mark === "first");
-  return { course:run.puzzles[0]?.track ?? (run.puzzles[0]?.tactic ? 3 : run.puzzles[0]?.rating ? 2 : undefined), kind: "daily", date, round: { marks, hits: marks.filter(Boolean).length, ms: run.ms } };
+  return { course:run.puzzles[0]?.annual&&run.puzzles[0].track?yearCourse(run.puzzles[0].track):run.puzzles[0]?.track ?? (run.puzzles[0]?.tactic ? 3 : run.puzzles[0]?.rating ? 2 : undefined), kind: "daily", date, round: { marks, hits: marks.filter(Boolean).length, ms: run.ms } };
 }
 
 export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
@@ -295,11 +300,12 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     setPanel(null);
   }
   useEffect(() => {
-    document.documentElement.dataset.scarf = progress.scarf ?? "red";
+    const scarf=progress.scarf??"red";
+    document.documentElement.dataset.scarf=!adFree&&(scarf==="solar"||scarf==="ocean")?"red":scarf;
     document.documentElement.lang = language;
     if(appHome)mobilePort()?.postMessage("language:"+language);
     document.documentElement.dataset.still = String(progress.reducedMotion);
-  }, [appHome, language, progress.reducedMotion, progress.scarf]);
+  }, [appHome, language, progress.reducedMotion, progress.scarf, adFree]);
   useEffect(() => {
     if (!note) return;
     const timeout = window.setTimeout(() => setNote(""), 2800);
@@ -320,7 +326,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
 
   }
 
-  function start(mode: Run["mode"], puzzles: Run["puzzles"]=[], target: Invite | null = null, isReview = false, archiveDay = "") {
+  function start(mode: Run["mode"], puzzles: Run["puzzles"]=[], target: Invite | null = null, isReview = false, archiveDay = "", drill?:Run["drill"]) {
     setRequestedMode(mode);
     setReview(isReview);
     setOpponent(target);
@@ -328,6 +334,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     const course=dailyTrack(draft,date);
     if (mode === "daily") puzzles=dailyPuzzles(date,course);
     const run = startRun(mode, puzzles, draft, date);
+    if(mode==="training"&&drill)run.drill=drill;
     if (mode === "daily" && !run.index && !draft.daily[date]) {
       draft.daily[date] = {course:course===1?undefined:course,marks:[],completed:false,chestOpened:false,started:run.started};
     }
@@ -527,7 +534,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const footer = appHome ? null : <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
-  const premiumLink=!isPlayApp()&&<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
+  const premiumLink=!isLocalPlay()&&<PremiumLink cloud={cloud} progress={progress} date={date} open={()=>navigate("premium")}/>;
   const needsLesson=result?.mode==="daily"&&result.marks.includes("study");
   const chestReady=result?.mode==="daily"&&record?.completed&&!record.chestOpened&&!needsLesson;
   const primaryShare=!isLocalPlay()&&dailyScore&&!needsLesson&&!chestReady;
@@ -540,7 +547,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     invite: t("Una sfida per te", "You’ve been challenged"),
     account: cloud.user?.id?t("Il tuo account","Your account"):location.hash.startsWith("#unsubscribe=")?t("Promemoria","Reminders"):t("Accedi a ChessFive","Sign in to ChessFive"),
     settings: t("Impostazioni","Settings"),
-    training: t("Allenamento","Training"),
+    training: "Pico Coach",
     chest: t("Forziere del giorno", "Daily chest"),
     share: t("Condividi risultato","Share result"),
     result: needsLesson ? t("Le tue mosse","Your moves") : result?.mode==="rush" ? t("Fine Rush","Rush complete") : result?.mode==="daily" ? t("Sfida del giorno","Daily Five") : t("Risultati","Results"),
@@ -611,7 +618,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
           <Icon name="flame"/>{progress.streak} {progress.streak===1?t("giorno","day"):t("giorni","days")}
           <small>{t("Record","Best")} · {progress.bestStreak}</small>
         </div>
-        <DailySummary date={date} progress={progress}/>
+        <DailySummary date={date} progress={progress} premium={adFree}/>
         <div className="stat-tip">
           <strong><ShieldCheck size={19}/>{reserveReady(progress)?t("Salvaserie di riserva disponibile","Spare streak freeze ready"):progress.freezeAvailable?t("Salvaserie disponibile","Streak freeze ready"):t("Salvaserie in ricarica","Streak freeze recharging")}</strong>
           {t("Protegge la serie se salti un giorno. Ogni 7 giorni di serie si ricarica e ricevi 100 XP.","Covers one missed day. Every 7 streak days it refills and you earn 100 XP.")}
@@ -643,14 +650,15 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
         <Information page={panel} language={language}/>
         <button className="action light" onClick={()=>setPanel("settings")}>{t("Gestisci i tuoi dati","Manage your data")}</button>
       </>}
-      {panel==="account"&&<Account premium={screen==="premium"} key={linkRevision} cloud={cloud} progress={progress} close={dismiss}/>}
+      {panel==="account"&&<Account premium={screen==="premium"&&!isPlayApp()} key={linkRevision} cloud={cloud} progress={progress} close={dismiss}/>}
       {panel === "settings" && <Settings access={openAccount} cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
-      {panel === "training" && <Training saved={progress} start={puzzles => start("training", puzzles)} />}
+      {panel === "training" && <Training saved={progress} premium={adFree} start={(puzzles,drill) => start("training", puzzles,null,false,"",drill)} />}
       {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}
       {panel === "result" && result && <>
         <RoundSummary run={result} language={language}>
           {appHome&&chestReady&&dailyScore&&<DailyReward language={language} onOpen={chest}/>}
         </RoundSummary>
+        {(result.mode==="daily"&&!needsLesson||result.drill==="rematch")&&<CoachActions progress={progress} date={date} result={result} week={()=>setPanel("streak")} train={()=>setPanel("training")} start={(p,d)=>start("training",p,null,false,"",d)}/>}
         {dailyScore ? <>
           {opponent && <div className="challenge-ribbon">
             <Icon name="trophy"/><div><small>{t("Al primo colpo", "First try")}</small>
@@ -665,7 +673,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
           {primaryShare&&<button className="action result-share" onClick={()=>setPanel("share")}>
             <Share2 size={20}/>{t("Condividi risultato","Share result")}</button>}
           <div className="result-actions">
-            {result.mode==="daily"&&!needsLesson&&result.marks.some(mark=>mark!=="first")&&
+            {result.mode==="daily"&&!needsLesson&&
               <button onClick={()=>setPanel("lessons")} aria-label={t("Ripassa le mosse","Review moves")}>{appHome?<BookArt/>:<BookOpen/>}{t("Ripassa","Review")}</button>}
             {!isLocalPlay()&&!primaryShare&&<button className="result-share" onClick={()=>setPanel("share")} aria-label={t("Condividi risultato","Share result")}>{appHome?<SendArt/>:<Share2/>}{t("Condividi","Share")}</button>}
             {isLocalPlay()?<button onClick={()=>navigate("home")}><Icon name="house"/>{t("Gioca","Play")}</button>:<button onClick={toCup} className="result-cup">{appHome?<CupArt/>:<Icon name="trophy"/>}{t("Coppa Pico","Pico Cup")}</button>}

@@ -4,7 +4,7 @@ import {Sponsor} from "./sponsor";
 import {Fragment,useEffect, useMemo, useRef, useState} from "react";
 import {ArrowLeft, CalendarDays, Check, ChevronRight, Clock3, Play, Search} from "lucide-react";
 import {measure} from "@/lib/metrics";
-import {dailyTrack,isTrack,type Course} from "@/lib/daily-level";
+import {dailyTrack,isTrack,isSeason,type Course} from "@/lib/daily-level";
 import {dailyPuzzles} from "@/lib/schedule";
 import type {Motif} from "@/lib/tactics";
 import {labels, dailyDifficulty, type Language} from "@/lib/language";
@@ -77,7 +77,7 @@ export function Archive({progress,date,day,select,play}:Props) {
     const params=new URLSearchParams(location.search);
     const index=Number(params.get("position"))-1;
     const course=Number(params.get("course"));
-    if(day&&day<date&&Number.isInteger(index)&&index>=0&&index<5)return {day,index,puzzle:dailyPuzzles(day,course===1||course===2||isTrack(course)?course:3)[index]};
+    if(day&&day<date&&Number.isInteger(index)&&index>=0&&index<5)return {day,index,puzzle:dailyPuzzles(day,course===1||course===2||isTrack(course)||isSeason(course)?course:3)[index]};
   });
   async function send(index:number){
     const url=location.origin+"/?view=archive&day="+day+"&course="+archiveCourse(progress,day)+"&position="+(index+1);

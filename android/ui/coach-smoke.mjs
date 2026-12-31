@@ -62,7 +62,12 @@ try{
     await el(".modal .plain-btn[aria-pressed=false]").tap();
     assert.ok((await read()).favourites.includes(puzzle.id));
     await page.goto(main+"&view=profile");
+    await el(".pico-link").first().waitFor();
+    await shot("profile");
     await el(".pico-link").first().tap();
+    await el(".pico-plan").waitFor();
+    await page.waitForTimeout(300);
+    await shot("training");
     await el(".pico-plan summary").tap();
     await page.waitForTimeout(340);
     await shot("skills");

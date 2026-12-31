@@ -22,8 +22,8 @@ try {
     });
     const check=async()=>{
       await page.locator(".bottom-navigation").waitFor();
-      assert.equal(await page.locator(".bottom-navigation button").count(),4);
-      assert.equal(await page.locator(".premium-link,.premium-tab,.cf-pass,.cf-display,.cf-install-row").count(),0);
+      assert.equal(await page.locator(".bottom-navigation button").count(),5);
+      assert.equal(await page.locator(".premium-action,.premium-price,.cf-pass,.cf-display,.cf-install-row").count(),0);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     };
     await page.goto(origin+"/?app=android");

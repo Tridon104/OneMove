@@ -137,6 +137,7 @@ export function Cabinet({progress, screen, save, date, premium}: Props & {date:s
     ["mint",t("Menta","Mint"),progress.xp>=120],
     ["violet",t("Viola","Violet"),progress.bestCombo>=5],
     ["polar",t("Polare","Polar"),trophies.length>0],
+    ...premium?([["solar",t("Oro reale","Royal gold"),true],["ocean",t("Oceano","Ocean"),true]] as const):[],
   ] as const;
   const boards=[...THEMES,...LEVEL_BOARDS,...WELCOME_BOARDS];
   const unlocked=boards.filter(b=>progress.unlockedThemes.includes(b.id)).reverse();

@@ -1,9 +1,10 @@
+import {SkillBadge} from "./skill-badge";
 import {TileArt} from "./tiles";
 import {QuestArt,ProfileArt,FriendsArt} from "./controls";
 import type {AppScene} from "@/components/app-art";
 import {Pico} from "@/components/art/pico";
 import {Chest} from "@/components/art/chest";
-import {BookArt,RushArt} from "@/components/art/modes";
+import {BookArt} from "@/components/art/modes";
 import {CupArt} from "@/components/art/cup";
 import {Icon} from "@/components/art/icon";
 import {CalendarArt} from "./home";
@@ -43,7 +44,7 @@ function BadgeArt({kind}:{kind:string}){
   if(kind==="learn")return <BookArt/>;
   if(kind==="archive")return <CalendarArt day={todayKey().slice(-2)}/>;
   if(kind==="trophy")return <CupArt/>;
-  if(kind==="training")return <RushArt/>;
+  if(kind==="training")return <Pico mood="think"/>;
   if(kind==="profile"||kind==="account"||kind==="settings"||kind==="info")return <Pico mood={kind==="profile"?"cheer":"wave"}/>;
   return <Icon name={kind==="xp"?"gem":kind==="streak"?"flame":kind==="lessons"?"target":"star"}/>;
 }
@@ -55,6 +56,10 @@ export function Illustration({kind,title,detail,light,dark}:AppScene){
     style={{background:"conic-gradient("+dark+" 25%, "+light+" 0 50%, "+dark+" 0 75%, "+light+" 0) 0 0/50% 100%"}}>
     <i data-stone="bp"/><i data-stone="wn"/>
   </div>;
+  if(/^skill-[4-8]$/.test(kind))return <SkillBadge track={Number(kind.slice(-1)) as 4|5|6|7|8}/>;
+  if(kind==="theme-fork"||kind==="theme-mate"||kind==="theme-hanging")return <span className="coach-token" data-kind={kind}>
+    <i data-stone={kind==="theme-fork"?"wn":kind==="theme-mate"?"bk":"wr"}/>
+  </span>;
   if(kind==="profile-icon")return <ProfileArt/>;
   if(kind==="friends-icon")return <FriendsArt/>;
   if(kind==="arena")return <Arena/>;

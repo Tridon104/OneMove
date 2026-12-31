@@ -27,6 +27,7 @@ import "./recap.css";
 import "./tiles.css";
 import "./motion.css";
 import "./first-run.css";
+import "./mentor.css";
 import {FirstRun} from "./first-run";
 import {Illustration} from "./scenes";
 import {GameArt,type AppScene} from "@/components/app-art";

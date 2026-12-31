@@ -27,8 +27,8 @@ export function Notice({language}:{language:Language}){
 export function Report({language,type,context,available}:{language:Language;type:"bug"|"puzzle"|"name";context:string;available?:boolean}){
   const t=labels(language);
   const [state,set]=useState("");
-  const [note,setNote]=useState("");
-  const title=type==="bug"?t("Segnala un problema","Report a bug"):type==="name"?t("Segnala nome","Report name"):t("Segnala quesito","Report puzzle");
+  const [note,setNote]=useState(type==="puzzle"?t("Controllate questa posizione e la mossa indicata.","Please check this position and the submitted move."):"");
+  const title=type==="bug"?t("Segnala un problema","Report a bug"):type==="name"?t("Segnala nome","Report name"):t("Segnala questo puzzle","Report puzzle");
   if(!available)return null;
   async function submit(){
     set("busy");
@@ -53,7 +53,6 @@ export function Report({language,type,context,available}:{language:Language;type
 }
 export function PuzzleReport({language,context}:{language:Language;context:string}){
   const status=useStatus();
-  if(isLocalPlay())return <a className="plain-btn" href={"mailto:info@chessfive.com?subject=ChessFive%20Puzzle&body="+encodeURIComponent(context+"\n")}>
-    {labels(language)("Segnala il puzzle via email","Report puzzle by email")}</a>;
+  if(isLocalPlay())return <small>{labels(language)("Codice puzzle","Puzzle code")} · {context}</small>;
   return <Report type="puzzle" language={language} context={context} available={status?.reports}/>;
 }
