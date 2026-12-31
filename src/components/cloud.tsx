@@ -11,7 +11,7 @@ import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
 import {choice,measure,checkoutSource} from "@/lib/metrics";
 
-type Identity={plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
+type Identity={playReady?:boolean;play?:boolean;plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
 const ownerKey="cf_owner";
 export function clearLocalSync(){
@@ -246,7 +246,8 @@ export function Account({progress,cloud,close,premium=false}:{progress:Progress;
       <small>{offline?<CloudOff size={17}/>:<CircleUserRound size={17}/>}{offline?t("Sincronizzazione in pausa","Sync paused"):t("Account collegato","Signed in")}</small>
     </div></div>
     {verified&&<p className="account-notice" role="status">{t("Accesso riuscito. I tuoi progressi ti seguono anche su altri dispositivi.","Signed in. Your progress follows you across devices.")}</p>}
-    {!isPlayApp()&&user.plan&&user.plan!=="off"&&<section className="cf-pass">
+    {user.play&&<p>{t("Per interrompere il rinnovo, annulla Premium su Google Play prima di eliminare l’account.","To stop renewal, cancel Premium in Google Play before deleting your account.")}</p>}
+    {!isPlayApp()&&!user.play&&user.plan&&user.plan!=="off"&&<section className="cf-pass">
       <strong>ChessFive Premium</strong>
       <p>{user.plan==="active"?t("Attivo · 2,99 € al mese","Active · €2.99 per month"):
         user.plan==="ending"?t("Rinnovo disattivato. Accesso fino alla scadenza.","Renewal cancelled. Access until the end of your term."):

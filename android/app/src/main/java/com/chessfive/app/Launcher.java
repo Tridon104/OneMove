@@ -29,6 +29,7 @@ public final class Launcher extends ComponentActivity {
     private String mode;
     private WebView web;
     private GameAds ads;
+    private PlayPass pass;
     private boolean gameVisible, resumed;
     private String deferredBanner="";
     private GameAudio sounds;
@@ -227,6 +228,14 @@ public final class Launcher extends ComponentActivity {
         });
 
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            if(SITE.equals(origin)){
+                pass=new PlayPass(this);
+                WebViewCompat.addWebMessageListener(web,"ChessFiveBilling",Collections.singleton(SITE),
+                    (view,message,source,main,reply)->{
+                        if(main && trusted(source) && view.getUrl()!=null && trusted(Uri.parse(view.getUrl()))
+                            && message.getData()!=null)pass.request(message.getData(),reply);
+                    });
+            }
             WebViewCompat.addWebMessageListener(web,"ChessFiveMobile",Collections.singleton(origin),
                 (view,message,origin,main,reply)->{
                     if(!main || !trusted(origin) || view.getUrl()==null || !trusted(Uri.parse(view.getUrl())))return;
@@ -289,5 +298,5 @@ public final class Launcher extends ComponentActivity {
 
     @Override protected void onPause() { resumed=false;sounds.pause();if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause(); }
     @Override protected void onResume() { super.onResume();resumed=true;if(web!=null)web.onResume();sounds.resume();if(ads!=null)ads.resume(); }
-    @Override protected void onDestroy() { sounds.destroy();if(ads!=null)ads.destroy();if(web!=null)web.destroy();super.onDestroy(); }
+    @Override protected void onDestroy() { sounds.destroy();if(pass!=null)pass.close();if(ads!=null)ads.destroy();if(web!=null)web.destroy();super.onDestroy(); }
 }

@@ -1,4 +1,5 @@
 export const schema=[
+  "CREATE TABLE IF NOT EXISTS play_pass(player TEXT PRIMARY KEY, receipt TEXT NOT NULL, plan TEXT,expiry INTEGER,checked INTEGER)",
   "CREATE TABLE IF NOT EXISTS ad_report(day TEXT,format TEXT,impressions INTEGER,cents INTEGER,PRIMARY KEY(day,format))",
   "CREATE TABLE IF NOT EXISTS revenue(id TEXT PRIMARY KEY,player TEXT,day TEXT,kind TEXT,cents INTEGER)",
   "CREATE INDEX IF NOT EXISTS revenue_player ON revenue(player)",

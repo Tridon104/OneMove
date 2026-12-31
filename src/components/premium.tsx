@@ -1,4 +1,6 @@
 "use client";
+import {PlayOffer} from "./play-pass";
+import {isPlayApp} from "@/lib/play-app";
 import {RoyalBoards} from "./royal-boards";
 import {Insights} from "./daily-summary";
 import {measure} from "@/lib/metrics";
@@ -66,6 +68,7 @@ function NightSky(){
 }
 
 export function Premium({cloud,progress,date,account,collection}:Props){
+  const native=isPlayApp();
   const {user,offline,mismatch}=cloud;
   const plan=user?.plan;
   const t=labels(progress.language);
@@ -73,7 +76,7 @@ export function Premium({cloud,progress,date,account,collection}:Props){
   const [error,setError]=useState(false);
   useEffect(()=>{measure("premiumView",false,true);},[]);
   const [guide,setGuide]=useState(false);
-  const member=plan==="active"||plan==="ending";
+  const member=!mismatch&&(plan==="active"||plan==="ending");
   const remaining=balance(progress,date);
   const loading=!user&&!offline;
   const unavailable=offline||plan==="unknown"||!plan||plan==="off"||(!user?.id&&!user?.enabled);
@@ -105,7 +108,7 @@ export function Premium({cloud,progress,date,account,collection}:Props){
       <RoyalCrest/>
       <h1 id="premium-title">ChessFive <span>Premium</span></h1>
       <p>{member?t("Il tuo abbonamento è attivo","Your membership is active"):t("Tutto il gioco, senza pubblicità.","All the fun, ad-free.")}</p>
-      {plan==="available"&&!unavailable&&!mismatch&&<button className="plan-jump" onClick={()=>{
+      {!native&&plan==="available"&&!unavailable&&!mismatch&&<button className="plan-jump" onClick={()=>{
         const target=document.getElementById("monthly-plan");
         target?.focus({preventScroll:true});
         target?.scrollIntoView({block:"center"});
@@ -114,6 +117,8 @@ export function Premium({cloud,progress,date,account,collection}:Props){
     <div className="premium-body">
       <RoyalBoards progress={progress} member={member&&!mismatch&&!offline}/>
       <ul className="premium-perks">
+        <li><div className="perk-icon perk-analysis"><ChartNoAxesCombined/></div>
+          <div><h2>{t("Pico Coach illimitato","Unlimited Pico Coach")}</h2><p>{t("Ripeti le serie mirate senza limiti. Scopri i progressi per tecnica ogni settimana e scegli le sciarpe Oro reale e Oceano.","Repeat focused sets anytime. Track each skill weekly and equip the Royal gold and Ocean scarves.")}</p></div></li>
         <li><div className="perk-icon perk-ads"><MonitorOff strokeWidth={2.6} aria-hidden="true"/></div>
           <div><h2>{t("Zero banner","No banners")}</h2><p>{t("Gioca, impara e consulta le classifiche senza pubblicità.","Play, learn and check rankings without ads.")}</p></div></li>
         <li><div className="perk-icon perk-loot"><Chest/></div>
@@ -131,6 +136,7 @@ export function Premium({cloud,progress,date,account,collection}:Props){
           <strong>{t("Bonus rimasti oggi","Bonuses left today")} · {remaining}/3</strong>
           <button type="button" onClick={collection}>{t("Collezione","Collection")} <ArrowRight size={17}/></button>
         </div>}
+        {native?<PlayOffer key={user?.id} language={progress.language} cloud={cloud} member={member} account={account} collection={collection}/>:user?.play?<p>{t("Gestisci il tuo abbonamento da Google Play.","Manage your membership on Google Play.")}</p>:<>
         {plan==="available"&&!unavailable&&!mismatch&&<p className="premium-price"><b>{t("2,99 €","€2.99")}</b> {t("al mese","per month")}</p>}
         {status&&<p className="premium-notice" role="status">{status}</p>}
         <button type="button" disabled={busy||loading} onClick={proceed} className="action premium-action">
@@ -142,6 +148,7 @@ export function Premium({cloud,progress,date,account,collection}:Props){
           <p className="premium-fine"><ShieldCheck size={16} aria-hidden="true"/>{t("Pagamento con Stripe · Venduto da PreventiGO","Payment via Stripe · Sold by PreventiGO")}</p>
           <p className="premium-fine"><a href="/?view=terms" target="_blank" rel="noreferrer">{t("Condizioni e recesso","Terms and withdrawal")}</a> · <a href="/?view=privacy" target="_blank" rel="noreferrer">Privacy</a></p>
         </>}
+      </>}
       </div>
     </div>
     {guide&&<BonusGuide language={progress.language} close={()=>setGuide(false)}/>}
