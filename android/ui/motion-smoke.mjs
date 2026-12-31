@@ -44,7 +44,7 @@ try{
     const size=await icon.boundingBox();
     assert.ok(size?.width>8 && size?.height>8,JSON.stringify(size));
   };
-  await sprite("[data-medal]","medals");
+  await sprite(".badge-item:not(.earned) [data-medal]","locked");
   await el("[data-medal]").first().scrollIntoViewIfNeeded();
   await shot("medals");
   await el(".profile-tabs button").nth(1).tap();

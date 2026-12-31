@@ -36,3 +36,32 @@ body .cabinet .panel:enabled:hover:not(:active){transform:none}
 div.scenery{background:url(./valley.webp) 0 0/100% 100% no-repeat}
 @media(min-width:581px){div.scenery{background-image:url(./hills.webp)}}
 div.plinth{aspect-ratio:340/142;background:url(./plinth.webp) 0 0/100% 100% no-repeat}
+
+/* Only move small composited layers. Keep the big background and nav stable. */
+body .game-home .winks .glint,body .king-pico,body .daily-chest.ready,
+body .daily-chest:hover,body .bottom-navigation button[aria-current] svg{animation:none}
+body .bottom-navigation{transform:translateZ(0);isolation:isolate}
+body .top button,body .bottom-navigation button,body .games button,
+body button.action,body .game-links button,body button.panel,body .setting{
+  touch-action:manipulation;transition:scale 90ms ease-out
+}
+body button:enabled:active:not([data-square]),body .bottom-navigation button:active{
+  transition:none;scale:.972
+}
+body .modal:not(:has(.study)){animation-duration:135ms}
+body .game-home .valley,body .game-home .launchpad,body .summit,
+body .cup-page .cup-lobby,body .friends>.duel,body .play-session .game-bar{
+  animation-duration:130ms
+}
+body .stats [data-stat] svg,body .route .crest:last-child{filter:none}
+body .theme-grid>.board-option,body .title-grid>.title-option,body .archive-tile{
+  content-visibility:auto;contain-intrinsic-block-size:auto 110px
+}
+body .title-grid>.title-option{contain-intrinsic-block-size:auto 60px}
+body .game-links .welcome-week,body .game-home .games,body .tournament{
+  contain:layout style
+}
+body .medal-grid>.badge-item{content-visibility:auto;contain-intrinsic-block-size:auto 166px}
+body button[data-press]:enabled{transition:none!important;scale:.972}
+body button:not([data-square]){touch-action:manipulation}
+html[data-still=true] body button[data-press]:enabled{scale:none}

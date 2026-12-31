@@ -30,6 +30,19 @@ export function installFeedback(){
 
   // Capture before React changes or removes the control. Navigation sounds
   // immediately. For other controls give a specific game effect first refusal.
+  // Give immediate visual feedback, but commit actions only on a real click.
+  // Never capture the pointer or block native panning.
+  let pressed:Element|null=null;
+  const release=()=>{pressed?.removeAttribute("data-press");pressed=null;};
+  document.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||e.pointerType!=="touch"||!(e.target instanceof Element))return;
+    release();
+    pressed=e.target.closest("button:enabled:not([data-square],[aria-disabled=true])");
+    pressed?.setAttribute("data-press","");
+  },{capture:true,passive:true});
+  for(const name of ["pointerup","pointercancel","visibilitychange"])
+    document.addEventListener(name,release,{capture:true,passive:true});
+  window.addEventListener("blur",release);
   const pending=new WeakMap<Event,number>();
   document.addEventListener("click",event=>{
     if(!(event.target instanceof Element))return;

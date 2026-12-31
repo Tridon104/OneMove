@@ -21,7 +21,7 @@ import java.util.Locale;
 
 // Native artwork, progress and recovery, independent of WebView and the network.
 final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
-    private static final int EXIT_MS=220;
+    private static final int EXIT_MS=160;
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Rect source=new Rect();
     private final RectF dest=new RectF();
@@ -31,7 +31,7 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
     private final Runnable revealed;
     private Bitmap sky,cast;
     private Canvas frame;
-    private float scale,amount,target;
+    private float scale,amount,target,sceneTime;
     private long last,started,exiting,attempt;
     private boolean motion,finished,failed,waitingForFrame;
     private final boolean systemMotion=android.os.Build.VERSION.SDK_INT<26 ||
@@ -48,7 +48,9 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
         setWillNotDraw(false);
         setClickable(true);
         setContentDescription(local.getText(R.string.launching));
-        sky=BitmapFactory.decodeResource(getResources(),R.drawable.flight_sky);
+        BitmapFactory.Options skyOptions=new BitmapFactory.Options();
+        if(getResources().getDisplayMetrics().widthPixels<=800)skyOptions.inSampleSize=2;
+        sky=BitmapFactory.decodeResource(getResources(),R.drawable.flight_sky,skyOptions);
         cast=BitmapFactory.decodeResource(getResources(),R.drawable.flight_cast);
         sky.prepareToDraw();
         cast.prepareToDraw();
@@ -122,7 +124,9 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
         c.translate(getWidth()*.5f,0);
         c.scale(scale,scale);
         frame=c;
-        flight.frame((now-started)*.001f,amount,exit,moving);
+        // A background startup pause should never teleport the rider.
+        sceneTime+=Math.min(dt,28)*.001f;
+        flight.frame(sceneTime,amount,exit,moving);
         frame=null;
         c.restore();
         if(failed)c.drawColor(0x95133564);
@@ -137,7 +141,7 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
     void begin(){
         attempt++;
         finished=false;failed=false;waitingForFrame=false;
-        amount=target=0;
+        amount=target=sceneTime=0;
         last=started=SystemClock.uptimeMillis();
         recovery.setVisibility(GONE);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);

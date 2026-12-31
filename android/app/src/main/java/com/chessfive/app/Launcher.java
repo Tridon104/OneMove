@@ -28,6 +28,8 @@ public final class Launcher extends ComponentActivity {
     private String origin;
     private String mode;
     private WebView web;
+    private static final java.util.concurrent.ExecutorService WEB_START=
+        java.util.concurrent.Executors.newSingleThreadExecutor(r->new Thread(r,"ChessFive-WebStart"));
     private GameAds ads;
     private PlayPass pass;
     private PlayStats stats;
@@ -116,7 +118,7 @@ public final class Launcher extends ComponentActivity {
         return game.build().toString();
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @SuppressLint({"SetJavaScriptEnabled","UnsafeOptInUsageError"})
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
@@ -157,10 +159,21 @@ public final class Launcher extends ComponentActivity {
         androidx.core.view.WindowCompat.getInsetsController(getWindow(),screen)
             .setAppearanceLightStatusBars(false);
         splash.begin();
-        // Submit the native frame before Chromium starts on the UI thread.
-        root.postOnAnimation(()->root.post(()->{
-            if(!isDestroyed() && !isFinishing())mountGame(stage,slot,splash,age);
-        }));
+        // Keep Chromium library loading off the animation thread. Only create
+        // the View when startup has completed. Old providers retain a fallback.
+        Runnable attach=()->{
+            if(web==null && !isDestroyed() && !isFinishing())mountGame(stage,slot,splash,age);
+        };
+        root.postOnAnimation(()->{
+            root.postDelayed(attach,4000);
+            try{
+                WebViewCompat.startUpWebView(getApplicationContext(),
+                    new androidx.webkit.WebViewStartUpConfig.Builder(WEB_START).build(),
+                    result->{root.removeCallbacks(attach);root.post(attach);});
+            }catch(RuntimeException|LinkageError unavailable){
+                root.removeCallbacks(attach);root.post(attach);
+            }
+        });
     }
 
     private void mountGame(FrameLayout stage,FrameLayout slot,LaunchScreen splash,android.content.SharedPreferences age){
@@ -203,7 +216,8 @@ public final class Launcher extends ComponentActivity {
                 String name=path.substring(7);
                 boolean sprite=name.equals("pieces.webp") || name.equals("medals.webp")
                         || name.equals("valley.webp") || name.equals("hills.webp") || name.equals("plinth.webp")
-                        || name.equals("paths.webp");
+                        || name.equals("paths.webp") || name.equals("symbols.webp") || name.equals("locked.webp")
+                        || name.matches("(book|rush|prize|chest|pico-(red|mint|polar|violet|solar|ocean))[.]webp");
                 if("GET".equals(request.getMethod()) && (sprite || name.matches("((index|gate)[.]html|(game|gate)[.](js|css)|chunk-[A-Za-z0-9_-]+[.]js|[A-Za-z0-9._-]+[.]woff2)"))){
                     String mime=sprite?"image/webp":name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":
                         name.endsWith(".woff2")?"font/woff2":"text/html";

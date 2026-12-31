@@ -139,13 +139,20 @@ final class GameAds {
 
     private void initialize() {
         if (!permitted()) { unavailable(); return; }
-        MobileAds.initialize(host, status->host.runOnUiThread(()->{
+        // The SDK can initialise adapters on a worker. Actual views and
+        // consent changes remain on the main looper.
+        java.util.concurrent.ForkJoinPool.commonPool().execute(()->{
+          try{MobileAds.initialize(host.getApplicationContext(), status->host.runOnUiThread(()->{
+            if(closed)return;
             initializing=false;
             if (!permitted()) { unavailable(); return; }
             ready=true;
             render();
             loadReward();
-        }));
+          }));}catch(RuntimeException failure){
+            host.runOnUiThread(()->{if(!closed)unavailable();});
+          }
+        });
     }
 
     void banner(String name) {
@@ -233,11 +240,11 @@ final class GameAds {
         int top=center-h/2-(fixed?0:game.getScrollY());
         if(!filled || center<=0 || h==0 || top<0 || top+h>Math.min(game.getHeight(),limit)
                 || !foreground || pending!=null || placement.isEmpty()){
-            slot.setVisibility(View.INVISIBLE);
+            if(slot.getVisibility()!=View.INVISIBLE)slot.setVisibility(View.INVISIBLE);
             return;
         }
-        slot.setTranslationY(top);
-        slot.setVisibility(View.VISIBLE);
+        if(slot.getTranslationY()!=top)slot.setTranslationY(top);
+        if(slot.getVisibility()!=View.VISIBLE)slot.setVisibility(View.VISIBLE);
     }
 
     private void removeBanner() {

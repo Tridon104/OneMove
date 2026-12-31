@@ -1,3 +1,4 @@
+import {flatArt} from "./flat-art.mjs";
 import {makeSprites} from "./sprites.mjs";
 import {makeSounds} from "./samples.mjs";
 import {build} from "esbuild";
@@ -21,6 +22,7 @@ const {metafile}=await build({
   define:{"process.env.NODE_ENV":'"production"',"process.env.NEXT_PUBLIC_ADSTERRA_ENABLED":"false","process.env":"{}"},
   alias:{"next/script":resolve("android/ui/disable-script.ts"),"next/link":resolve("android/ui/privacy-link.tsx")},
   plugins:[{name:"styles",setup(context){
+    flatArt(context,readFile);
     context.onLoad({filter:/[/\\]lib[/\\]release\.ts$/},()=>({
       contents:'export const RELEASE="Android '+version[1]+'";',loader:"ts"
     }));

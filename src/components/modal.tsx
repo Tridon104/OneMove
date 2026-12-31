@@ -11,7 +11,7 @@ export function Modal({ art,title, children, onClose, closeLabel, back=false, sc
   const inGame=useContext(GameArt);
   function dismiss(){
     const el=popup.current;
-    if(!inGame||!el||!el.animate||el.querySelector(".study")||
+    if(!inGame||!el||!el.style.translate||!el.animate||el.querySelector(".study")||
         document.documentElement.dataset.still==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches){
       onClose();
       return;

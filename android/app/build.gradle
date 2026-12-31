@@ -39,7 +39,7 @@ android {
     }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/gameAssets')
     namespace 'com.chessfive.app'
-    androidResources { noCompress += "wav" }
+    androidResources { noCompress += ["wav", "js", "css"] }
     compileSdk 36
     buildFeatures { buildConfig true; resValues true }
     compileOptions {
@@ -50,8 +50,8 @@ android {
         applicationId 'com.chessfive.daily'
         minSdk 24
         targetSdk 36
-        versionCode 20
-        versionName '1.14.0'
+        versionCode 21
+        versionName '1.14.1'
         manifestPlaceholders = [adMobApp:units[0]]
         buildConfigField 'boolean', 'HAS_FIREBASE', (androidClient != null).toString()
         if (androidClient) {

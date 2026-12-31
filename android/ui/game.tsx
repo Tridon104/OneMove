@@ -106,3 +106,16 @@ document.addEventListener("pointerdown",e=>{
   heading.addEventListener("pointerup",end);
   heading.addEventListener("lostpointercapture",end);
 });
+
+// Decode common local textures one at a time after the first frame. Do not
+// block startup, active gestures or load any remote images.
+if("requestIdleCallback" in window){
+  const textures=["pieces","prize","locked","medals"];
+  const warm=()=>{
+    if(!textures.length||document.hidden)return;
+    const image=new Image();
+    image.src="./"+textures.shift()+".webp";
+    image.decode().catch(()=>{}).then(()=>requestIdleCallback(warm));
+  };
+  requestAnimationFrame(()=>requestIdleCallback(warm));
+}

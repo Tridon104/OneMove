@@ -82,7 +82,7 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
           </button>
         </div>
         <div className="stats">
-          {stats.map(([icon,name,value]) => <div key={icon} data-stat={icon}><Icon name={icon}/><strong>{value.toLocaleString(lang)}</strong><small>{name}</small></div>)}
+          {stats.map(([icon,name,value]) => <div key={icon} data-stat={icon}><Icon name={icon}/><strong>{value<1000?value:value.toLocaleString(lang)}</strong><small>{name}</small></div>)}
         </div>
       </div>
       <h2>{t("Medaglie", "Badges")} <small>{progress.badges.length} / {BADGES.length}</small></h2>

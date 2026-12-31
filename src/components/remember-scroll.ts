@@ -10,8 +10,10 @@ export function rememberScroll(key:string,element?:HTMLElement,atTop=false){
   else if((!atTop || position) && window.scrollY!==position)window.scrollTo({top:position,behavior:"instant"});
   let saved=position;
   let timer:number|undefined;
+  const nativeEnd="onscrollend" in target;
   const read=()=>{
     position=element?element.scrollTop:window.scrollY;
+    if(nativeEnd)return;
     if(timer!==undefined)clearTimeout(timer);
     timer=window.setTimeout(flush,180);
   };
@@ -22,10 +24,12 @@ export function rememberScroll(key:string,element?:HTMLElement,atTop=false){
     try{sessionStorage.setItem(key,String(position));saved=position;}catch{}
   };
   target.addEventListener("scroll",read,{passive:true});
+  if(nativeEnd)target.addEventListener("scrollend",flush,{passive:true});
   document.addEventListener("visibilitychange",flush);
   window.addEventListener("pagehide",flush);
   return ()=>{
     target.removeEventListener("scroll",read);
+    if(nativeEnd)target.removeEventListener("scrollend",flush);
     document.removeEventListener("visibilitychange",flush);
     window.removeEventListener("pagehide",flush);
     flush();

@@ -10,7 +10,7 @@ import {PicoTraining, CoachLink,CoachActions} from "./pico-training";
 import {DailySummary} from "./daily-summary";
 import {useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
 import {Sponsor,SponsorContext} from "./sponsor";
@@ -532,8 +532,10 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const install=installOffer&&Object.values(progress.daily).filter(d=>d?.completed).length>=2?installOffer:null;
   const sameDaily = invite?.date === date && (invite.course??1) === dailyTrack(progress,date);
   const saveOffer=isLocalPlay()?null:<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
-  const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
-  const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={navigate}/>;
+  // Only tab changes are interruptible. Keep board input and game exits urgent.
+  const switchTab=appHome?(to:Screen)=>startTransition(()=>navigate(to)):navigate;
+  const header = <Header online={online} progress={progress} screen={screen} navigate={switchTab} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
+  const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={switchTab}/>;
   const footer = appHome ? null : <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
   const basics = () => setPanel("basics");
   const toCup = () => navigate("cup");
@@ -582,8 +584,8 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
           {premiumLink}
           {screen==="awards"&&<CoachLink progress={progress} open={()=>setPanel("training")}/>}
           <div className="options profile-tabs sliding-tabs">
-            <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
-            <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
+            <button aria-pressed={screen === "awards"} onClick={() => switchTab("awards")}>{t("Traguardi","Awards")}</button>
+            <button aria-pressed={screen === "collection"} onClick={() => switchTab("collection")}>{t("Collezione","Collection")}</button>
           </div>
           <Cabinet premium={adFree&&!cloud.mismatch} date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
