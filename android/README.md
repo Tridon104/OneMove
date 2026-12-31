@@ -1,4 +1,4 @@
-# ChessFive Android 1.6
+# ChessFive Android 1.9
 
 The Android shell opens a signed local React bundle at the ChessFive origin through a WebView request allowlist. It works offline on first launch. Login, score submission, ads and sync require connectivity. Play uses com.chessfive.daily, separate from the direct builds using com.chessfive.app. Sync guest progress before switching apps. Keep the same signing key and application ID for subsequent Play uploads. Game and puzzle changes require a new APK. Run npm ci in the repository root before starting Gradle. The task bundleGame builds the APK assets from android/ui and the shared components. No Next.js service or production credential is needed for this step. A restricted AndroidX message listener accepts only the main frame of the active origin. Only the adult game can reach the account API and the native ad bridge. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
 
@@ -41,6 +41,14 @@ tools="$ANDROID_HOME/build-tools/35.0.0"
 "$tools/apksigner" verify --verbose --print-certs ChessFive.apk
 ```
 
+## Motion and rendering
+
+The build renders shared React artwork into local WebP sheets for the pieces and medals, plus backgrounds at both landscape breakpoints. Keep the filenames in `sprites.mjs` and the asset allowlist in `Launcher.java` in sync. The website keeps its inline SVGs.
+
+The board updates its dragging layer at most once per display frame. Android retains cells by screen position, even when the next puzzle reverses the board. The motion smoke test checks cancellation, landing, legal highlights, reuse and reduced motion. On Android 15 and later the app requests a high frame rate for active WebView rendering when animations are enabled. Android controls the actual refresh rate.
+
+For physical checks, record a system trace on a 60 Hz device and a high refresh device. Open Profile, scroll through Collection, switch tabs, then play five puzzles with taps and drags. Check FrameTimeline for delayed frames, including after switching sides and with a test banner loaded. Run the same route with reduced motion enabled.
+
 ## Verification
 
 Run the web checks from the repository root against a local production build with Playwright installed. The AdMob test simulates the message channel and blocks external ad requests.
@@ -53,6 +61,7 @@ node android/ui/smoke.mjs
 node android/ui/age-smoke.mjs
 node android/ui/studio-smoke.mjs
 node android/ui/tiles-smoke.mjs
+node android/ui/motion-smoke.mjs
 node scripts/admob-smoke.mjs
 node scripts/play-app-smoke.mjs
 node scripts/rewards-smoke.mjs
