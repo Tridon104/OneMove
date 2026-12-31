@@ -26,6 +26,17 @@ test("cold start uses only ChessFive private runtime settings and cannot create 
   assert.equal(env.PLAY_TEST_KEY_FILE,join(root,"config","chessfive-play.key"));
   assert.equal(env.PLAY_SERVICE_ACCOUNT_FILE,undefined);
   assert.equal(env.PLAY_TOKEN_KEY_FILE,undefined);
+  const testFile=join(root,"config","chessfive-license.key");
+  writeFileSync(testFile,"a".repeat(64),{mode:0o644});
+  chmodSync(testFile,0o644);
+  const tester:NodeJS.ProcessEnv={NODE_ENV:"production"};
+  loadHostingSettings(cwd,tester);
+  assert.equal(tester.PLAY_BILLING_LICENSE_TESTER,undefined);
+  chmodSync(testFile,0o600);
+  loadHostingSettings(cwd,tester);
+  assert.equal(tester.PLAY_BILLING_LICENSE_TESTER,"a".repeat(64));
+  assert.equal(tester.PLAY_BILLING_ENABLED,undefined);
+  assert.equal(tester.PLAY_TOKEN_KEY_FILE,join(root,"config","chessfive-receipts.key"));
   const on:NodeJS.ProcessEnv={NODE_ENV:"production",PLAY_BILLING_ENABLED:"true"};
   loadHostingSettings(cwd,on);
   assert.equal(on.PLAY_SERVICE_ACCOUNT_FILE,join(root,"config","chessfive-service.json"));

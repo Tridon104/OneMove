@@ -1,4 +1,4 @@
-import {readFileSync,statSync} from "node:fs";
+import {readFileSync,statSync,lstatSync} from "node:fs";
 import {join} from "node:path";
 import {parseEnv} from "node:util";
 
@@ -28,6 +28,18 @@ export function loadHostingSettings(cwd=process.cwd(),env=process.env) {
     // file never enables access. Explicit configuration takes precedence.
     if(env.PLAY_TEST_KEY===undefined && env.PLAY_TEST_KEY_FILE===undefined)
       env.PLAY_TEST_KEY_FILE=join(root,"config","chessfive-play.key");
+    // Passenger can start from an older .env after the hPanel UI has been updated.
+    // Only the test allowlist can be supplied out of band. Live billing always requires an explicit flag.
+    if(env.PLAY_BILLING_ENABLED===undefined && env.PLAY_BILLING_LICENSE_TESTER===undefined){
+      const path=join(root,"config","chessfive-license.key");
+      try{
+        const file=lstatSync(path);
+        if(file.isFile() && file.size===64 && !(file.mode&0o077)){
+          const id=readFileSync(path,"utf8");
+          if(/^[a-f0-9]{64}$/.test(id))env.PLAY_BILLING_LICENSE_TESTER=id;
+        }
+      }catch{ /* no license test */ }
+    }
     if(env.PLAY_BILLING_ENABLED==="true" || env.PLAY_BILLING_LICENSE_TESTER){
       if(env.PLAY_SERVICE_ACCOUNT===undefined && env.PLAY_SERVICE_ACCOUNT_FILE===undefined)
         env.PLAY_SERVICE_ACCOUNT_FILE=join(root,"config","chessfive-service.json");

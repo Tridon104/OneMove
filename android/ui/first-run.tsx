@@ -53,12 +53,12 @@ function Privacy({lang,stats,ads,done}:{lang:Language;stats:boolean;ads:boolean;
     <section className="cf-first-privacy" role="dialog" aria-modal="true" aria-labelledby="cf-first-title">
       <div className="cf-safety"><Pico mood="wave"/><ShieldCheck strokeWidth={2.2}/></div>
       <h1 id="cf-first-title">{t("La tua privacy","Your privacy")}</h1>
-      <p>{stats&&ads?t("Vuoi attivare le statistiche di gioco e gli annunci di Google AdMob?","Allow game analytics and Google AdMob ads?"):
-        stats?t("Vuoi attivare le statistiche di gioco?","Allow game analytics?"):t("Vuoi attivare gli annunci di Google AdMob?","Allow Google AdMob ads?")}</p>
+      <p>{stats&&ads?t("Vuoi attivare le statistiche di gioco con Firebase e gli annunci di Google AdMob?","Allow Firebase analytics and Google AdMob ads?"):
+        stats?t("Vuoi attivare le statistiche di gioco con Firebase?","Allow Firebase analytics?"):t("Vuoi attivare gli annunci di Google AdMob?","Allow Google AdMob ads?")}</p>
       <p>{t("Puoi giocare anche senza e cambiare idea nelle Impostazioni.","You can play either way and change your choices in Settings.")}</p>
       <details className="cf-data">
         <summary>{t("Quali dati vengono usati?","What data is used?")}<ChevronRight size={18}/></summary>
-        {stats&&<p>{t("Le statistiche raggruppano partite, ritorni e provenienza dalle campagne, senza identificativi dei giocatori. I conteggi vengono eliminati dopo 180 giorni.","We count games, return visits and campaign sources in aggregate, without player IDs. Counts are deleted after 180 days.")}</p>}
+        {stats&&<p>{t("Con il tuo consenso, Google Analytics per Firebase usa un ID dell’app sul dispositivo per misurare campagne, partite, ritorni e acquisti. ChessFive conserva i conteggi aggregati per 180 giorni.","With your permission, Google Analytics for Firebase uses an app instance ID to measure campaigns, games, returns and purchases. ChessFive keeps aggregate counts for 180 days.")}</p>}
         {ads&&<p>{t("Per mostrare e misurare banner e video con premio, valutarne le prestazioni e prevenire frodi, Google AdMob può usare indirizzo IP, posizione approssimativa dall’IP, identificativi pubblicitari e del dispositivo, interazioni e dati diagnostici.","Google AdMob may use your IP address, approximate location from IP, advertising and device IDs, interactions and diagnostics to show and measure banners and rewarded videos, assess performance and prevent fraud.")}</p>}
       </details>
       <a href="https://chessfive.com/privacy-android.html">{t("Informativa sulla privacy","Privacy policy")}</a>

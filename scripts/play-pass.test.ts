@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {entitlement,playReady,eligibleForPlay} from "../src/server/play-billing";
@@ -26,6 +27,9 @@ test("license test requires one signed-in Gmail and Google's test receipt",t=>{
   assert.equal(eligibleForPlay(),false);
   assert.equal(eligibleForPlay("other@gmail.com"),false);
   assert.equal(eligibleForPlay("tester@gmail.com"),true);
+  process.env.PLAY_BILLING_LICENSE_TESTER=createHash("sha256").update("tester@gmail.com").digest("hex");
+  assert.equal(eligibleForPlay("Tester@gmail.com"),true);
+  assert.equal(eligibleForPlay("other@gmail.com"),false);
   const rec={subscriptionState:"SUBSCRIPTION_STATE_ACTIVE",externalAccountIdentifiers:{obfuscatedExternalAccountId:"p"},
     lineItems:[{productId:"chessfive_premium",expiryTime:"2027-01-03T00:00:00Z",offerDetails:{basePlanId:"monthly"}}]};
   const now=Date.parse("2027-01-02");

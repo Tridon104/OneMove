@@ -30,6 +30,11 @@ public final class Launcher extends ComponentActivity {
     private WebView web;
     private GameAds ads;
     private PlayPass pass;
+    private PlayStats stats;
+    private String language(){
+        String system=getResources().getConfiguration().getLocales().get(0).getLanguage();
+        return getSharedPreferences("ui",0).getString("language","it".equals(system)?"it":"en");
+    }
     private boolean gameVisible, resumed;
     private String deferredBanner="";
     private GameAudio sounds;
@@ -60,7 +65,7 @@ public final class Launcher extends ComponentActivity {
     private String launchUrl() {
         String page=GATE.equals(origin)?"gate":"index";
         Uri.Builder game = Uri.parse(origin+"/_game/"+page+".html?app=android").buildUpon()
-            .appendQueryParameter("ui",getSharedPreferences("ui",0).getString("language","en"));
+            .appendQueryParameter("ui",language());
         if(GATE.equals(origin))return game.appendQueryParameter("mode",mode).build().toString();
         if(SITE.equals(origin) && GameAds.needsChoice(this))game.appendQueryParameter("adChoice","ask");
         String action = getIntent().getAction();
@@ -198,7 +203,7 @@ public final class Launcher extends ComponentActivity {
                 // Sign-out, deletion and stale session recovery use location.replace.
                 // Keep those resets inside the installed game with a fresh JS context.
                 if(request.isForMainFrame() && trusted(url) && "/".equals(url.getEncodedPath())) {
-                    String target=SITE+"/_game/index.html?app=android&ui="+getSharedPreferences("ui",0).getString("language","en");
+                    String target=SITE+"/_game/index.html?app=android&ui="+language();
                     if("account".equals(url.getQueryParameter("view")))target+="&view=account";
                     w.loadUrl(target);
                     return true;
@@ -229,6 +234,12 @@ public final class Launcher extends ComponentActivity {
 
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             if(SITE.equals(origin)){
+                stats=new PlayStats(this);
+                WebViewCompat.addWebMessageListener(web,"ChessFiveStats",Collections.singleton(SITE),
+                    (view,message,source,main,reply)->{
+                        if(main && trusted(source) && view.getUrl()!=null && trusted(Uri.parse(view.getUrl())))
+                            stats.receive(message.getData(),reply);
+                    });
                 pass=new PlayPass(this);
                 WebViewCompat.addWebMessageListener(web,"ChessFiveBilling",Collections.singleton(SITE),
                     (view,message,source,main,reply)->{
@@ -298,5 +309,5 @@ public final class Launcher extends ComponentActivity {
 
     @Override protected void onPause() { resumed=false;sounds.pause();if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause(); }
     @Override protected void onResume() { super.onResume();resumed=true;if(web!=null)web.onResume();sounds.resume();if(ads!=null)ads.resume(); }
-    @Override protected void onDestroy() { sounds.destroy();if(pass!=null)pass.close();if(ads!=null)ads.destroy();if(web!=null)web.destroy();super.onDestroy(); }
+    @Override protected void onDestroy() { sounds.destroy();if(stats!=null)stats.close();if(pass!=null)pass.close();if(ads!=null)ads.destroy();if(web!=null)web.destroy();super.onDestroy(); }
 }

@@ -1,3 +1,5 @@
+import {choice} from "@/lib/metrics";
+import {playConsent} from "@/lib/play-acquisition";
 import {BonusFace} from "./bonus";
 import {ColourEditor} from "./paint";
 import {AppColourEditor,type ColourEditorProps,AppBonusFace,type BonusFaceProps} from "@/components/video-rewards";
@@ -45,6 +47,7 @@ history.replaceState(null,"","/?"+startup+location.hash);
 const root=createRoot(document.getElementById("game")!);
 setAppLanguageFallback(new URLSearchParams(location.search).get("ui")==="it"?"it":"en");
 if(isLocalPlay()) document.documentElement.dataset.localPlay="true";
+if(choice()?.enabled)playConsent(true,false);
 const settings=loadProgress();
 document.documentElement.dataset.still=String(settings.reducedMotion);
 document.documentElement.lang=settings.language;

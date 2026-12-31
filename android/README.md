@@ -1,4 +1,4 @@
-# ChessFive Android 1.11.0
+# ChessFive Android 1.13.0
 
 The Android shell opens a signed local React bundle at the ChessFive origin through a WebView request allowlist. It works offline on first launch. Login, score submission, ads and sync require connectivity. Play uses com.chessfive.daily, separate from the direct builds using com.chessfive.app. Sync guest progress before switching apps. Keep the same signing key and application ID for subsequent Play uploads. Game and puzzle changes require a new APK. Run npm ci in the repository root before starting Gradle. The task bundleGame builds the APK assets from android/ui and the shared components. No Next.js service or production credential is needed for this step. A restricted AndroidX message listener accepts only the main frame of the active origin. Only the adult game can reach the account API and the native ad bridge. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
 
@@ -78,6 +78,6 @@ On an Android device test consent and revocation, offline startup, sign-in, data
 ## Before live distribution
 
 - Register com.chessfive.daily in AdMob, link the published store entry when possible and verify app-ads.txt using the exact seller line supplied by AdMob. Configure the Google UMP message for this app. Test in each target region. Only enable live IDs after account, inventory and privacy review.
-- Set admobApp, admobBanner and admobRewarded in local Gradle properties. Build with -PchessfiveLiveAds=true to explicitly opt in to a production build. Missing or mixed IDs fail configuration. The native consent choice and Google UMP gate SDK initialization.
+- The public AdMob identifiers are in app/build.gradle. Put the Android Firebase client configuration for com.chessfive.daily in app/google-services.json (ignored by Git). The release build enables Analytics only with that file and adult opt-in. Build with -PchessfiveLiveAds=true to explicitly opt in to a production build. Missing or mixed IDs fail configuration. The native consent choice and Google UMP gate SDK initialization.
 - Increment versionCode before every new Play upload. Verify Play App Signing. If installing from Play over an APK signed using a different key, sync first and uninstall the direct build if necessary.
 - Update the store's ads, advertising ID, privacy, data safety, age and account deletion declarations, covering Google Mobile Ads and all game data. Recheck store screenshots against the installed version.

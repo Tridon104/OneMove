@@ -1,6 +1,14 @@
 # ChessFive Android
 
-La versione 1.12.1 ha codice 18 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+La versione 1.13.0 ha codice 19 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+
+## Build 19 · test interno
+
+- Usa il file Android di Firebase per com.chessfive.daily in `android/app/google-services.json`. Git lo ignora. Il file è necessario per misurare gli eventi Firebase e per compilare una versione con annunci reali. I dati del servizio di verifica acquisti restano sul server.
+- Le build standard contengono le unità dimostrative di Google. Tieni gli annunci reali fuori dai test. Per il lancio incrementa il codice versione, verifica lo stato del publisher e dell’app in AdMob e compila con `-PchessfiveLiveAds=true`.
+- Il gioco locale 13–17 non ha accesso al canale delle statistiche. Su Android gli adulti possono scegliere se attivare Analytics. Controlla in GA4 `first_move`, `first_solve`, `first_daily_complete`, `played_d1`, `played_d7`, `play_checkout_start` e `premium_activated`. Verifica i ricavi in Play. Non sommare attivazioni ed eventi di acquisto automatici.
+- Per la prova di licenza usa `PLAY_BILLING_LICENSE_TESTER` con il solo Gmail del tester oppure il suo digest SHA-256 esadecimale in minuscolo. Su Hostinger il digest può essere salvato in `hbuilds/config/chessfive-license.key` (64 caratteri senza a capo, permessi 600). Le credenziali sono `chessfive-service.json` e `chessfive-receipts.key` nella stessa directory con permessi 600. Mantieni separati i backup. Rinnova il certificato del servizio prima del 30 dicembre 2028.
+- Verifica che `/api/status` riporti `playLicenseTest=true` e `playBilling=false`. Usa il medesimo account sia nello store sia nel gioco. Se non appare la carta di prova di Google interrompi il flusso. Il server accetta solo ricevute di prova durante questa fase. Dopo il collaudo rimuovi il filtro e il file del tester prima di passare alla vendita. Il flag esplicito `PLAY_BILLING_ENABLED=false` disabilita entrambe le modalità.
 
 ## Primo avvio e livello della sfida
 

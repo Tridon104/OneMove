@@ -5,21 +5,40 @@ def demo = ['ca-app-pub-3940256099942544~3347511713',
             'ca-app-pub-3940256099942544/6300978111',
             'ca-app-pub-3940256099942544/5224354917']
 def production = providers.gradleProperty('chessfiveLiveAds').orNull == 'true'
-def units = production ? ['admobApp','admobBanner','admobRewarded'].collect {
-    providers.gradleProperty(it).getOrElse('')
-} : demo
+// Public AdMob IDs for ChessFive only. Never serve paid inventory in debug/test builds.
+def live = ['ca-app-pub-3394497759215986~6580726225',
+            'ca-app-pub-3394497759215986/9431707114',
+            'ca-app-pub-3394497759215986/1469456616']
+def units = production ? live : demo
 if (!(units[0] ==~ /ca-app-pub-\d{16}~\d{10}/) ||
     !units.drop(1).every { it ==~ /ca-app-pub-\d{16}\/\d{10}/ && it.startsWith(units[0].take(27)) } ||
     units[1] == units[2] || (production && units[0].startsWith('ca-app-pub-3940256099942544'))) {
     throw new GradleException('Provide three distinct AdMob IDs from the same publisher.')
 }
 
+// Include only the Android client configuration. No Play publisher credentials belong here.
+def firebaseConfig = file('google-services.json')
+def cfg = firebaseConfig.exists() ? new groovy.json.JsonSlurper().parse(firebaseConfig) : null
+def androidClient = cfg?.client?.find { it.client_info.android_client_info.package_name == 'com.chessfive.daily' }
+if ((production || cfg) && (!androidClient?.client_info?.mobilesdk_app_id || !androidClient?.api_key?.getAt(0)?.current_key || !cfg?.project_info?.project_id)) {
+    throw new GradleException('Expected Firebase Android client configuration for com.chessfive.daily.')
+}
+
 android {
+    buildTypes {
+        debug {
+            manifestPlaceholders = [adMobApp:demo[0]]
+            buildConfigField 'boolean', 'TEST_ADS', 'true'
+            buildConfigField 'boolean', 'HAS_FIREBASE', 'false'
+            buildConfigField 'String', 'BANNER', '"'+demo[1]+'"'
+            buildConfigField 'String', 'REWARDED', '"'+demo[2]+'"'
+        }
+    }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/gameAssets')
     namespace 'com.chessfive.app'
     androidResources { noCompress += "wav" }
     compileSdk 36
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; resValues true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -28,9 +47,16 @@ android {
         applicationId 'com.chessfive.daily'
         minSdk 24
         targetSdk 36
-        versionCode 18
-        versionName '1.12.1'
+        versionCode 19
+        versionName '1.13.0'
         manifestPlaceholders = [adMobApp:units[0]]
+        buildConfigField 'boolean', 'HAS_FIREBASE', (androidClient != null).toString()
+        if (androidClient) {
+            resValue 'string','google_app_id',androidClient.client_info.mobilesdk_app_id
+            resValue 'string','google_api_key',androidClient.api_key[0].current_key
+            resValue 'string','project_id',cfg.project_info.project_id
+            resValue 'string','gcm_defaultSenderId',cfg.project_info.project_number
+        }
         buildConfigField 'boolean', 'TEST_ADS', (!production).toString()
         buildConfigField 'String', 'BANNER', '"'+units[1]+'"'
         buildConfigField 'String', 'REWARDED', '"'+units[2]+'"'
@@ -39,6 +65,9 @@ android {
 
 dependencies {
     implementation 'com.android.billingclient:billing:8.3.0'
+    implementation 'androidx.fragment:fragment:1.8.9'
+    implementation 'com.android.installreferrer:installreferrer:2.2'
+    implementation 'com.google.firebase:firebase-analytics:23.0.0'
     implementation 'androidx.activity:activity:1.10.1'
     implementation 'androidx.webkit:webkit:1.15.0'
     implementation 'com.google.android.gms:play-services-ads:25.5.0'

@@ -1,4 +1,4 @@
-import {createCipheriv,createDecipheriv,createPrivateKey,randomBytes,sign} from "node:crypto";
+import {createHash,createCipheriv,createDecipheriv,createPrivateKey,randomBytes,sign} from "node:crypto";
 import type {Client} from "@libsql/client";
 import {privateKey} from "./private-key";
 
@@ -6,18 +6,21 @@ const product="chessfive_premium",base="monthly";
 const api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.chessfive.daily/purchases/";
 const oauth="https://oauth2.googleapis.com/token";
 const encode=(value:unknown)=>Buffer.from(JSON.stringify(value)).toString("base64url");
-function testEmail(){
+function testTarget(){
   const target=process.env.PLAY_BILLING_LICENSE_TESTER?.trim().toLowerCase();
-  return target && /^[^@\s]+@gmail\.com$/.test(target)?target:undefined;
+  if(!target)return;
+  if(/^[a-f0-9]{64}$/.test(target))return target;
+  if(/^[^@\s]+@gmail\.com$/.test(target))return createHash("sha256").update(target).digest("hex");
 }
 export function eligibleForPlay(email?:string){
-  const test=testEmail();
+  const test=testTarget();
   if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined)
-    return !!test && test===email?.toLowerCase() && process.env.PLAY_BILLING_ENABLED!=="false";
+    return !!test && !!email && test===createHash("sha256").update(email.toLowerCase()).digest("hex") && process.env.PLAY_BILLING_ENABLED!=="false";
   return process.env.PLAY_BILLING_ENABLED==="true";
 }
 function config(){
-  if(!eligibleForPlay(testEmail()))return;
+  if(process.env.PLAY_BILLING_ENABLED==="false")return;
+  if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined ? !testTarget() : process.env.PLAY_BILLING_ENABLED!=="true")return;
   try{
     const hex=privateKey("PLAY_TOKEN_KEY")??"";
     if(!/^[a-f0-9]{64}$/i.test(hex))return;
@@ -28,7 +31,7 @@ function config(){
   }catch{/* Leave the offer off until the server has credentials. */}
 }
 export const playReady=(email?:string)=>eligibleForPlay(email)&&!!config();
-export const playTestReady=()=>!!testEmail()&&!!config();
+export const playTestReady=()=>!!testTarget()&&!!config();
 let cached:{access:string;until:number;issuer:string}|undefined;
 async function credentials(){
   const cfg=config();
