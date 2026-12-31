@@ -12,7 +12,9 @@ export function PlayOffer({cloud,language,member,account,collection}:{
 }){
   const t=labels(language);
   const {user,offline,mismatch}=cloud;
-  const id=!offline&&!mismatch&&user?.playReady?user.id:undefined;
+  const id=(cloud.verified??!offline)&&!mismatch&&user?.playReady?user.id:undefined;
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{window.dispatchEvent(new Event("cf-refresh"));},[attempt]);
   const purchasing=useRef(false);
   const [price,setPrice]=useState("");
   const [status,setStatus]=useState("");
@@ -20,10 +22,14 @@ export function PlayOffer({cloud,language,member,account,collection}:{
   const available=id&&port;
   const canBuy=available&&!member&&!user?.play&&(user?.plan==="off"||user?.plan==="available");
   useEffect(()=>{
+    setPrice("");
+    setStatus("");
     if(!id||!port)return;
     let live=true;
+    const timeout=setTimeout(()=>{if(canBuy)setStatus("unavailable");},12000);
     port.onmessage=({data})=>{
-      if(data.startsWith("price:")){setPrice(data.slice(6));return;}
+      clearTimeout(timeout);
+      if(data.startsWith("price:")){setPrice(data.slice(6));setStatus("");return;}
       if(!data.startsWith("receipt:")){purchasing.current=false;setStatus(data);return;}
       const bought=purchasing.current;
       purchasing.current=false;
@@ -32,13 +38,13 @@ export function PlayOffer({cloud,language,member,account,collection}:{
         body:JSON.stringify({id,action:"playReceipt",purchase:data.slice(8)}),signal:AbortSignal.timeout(25000)})
         .then(r=>{
           if(live)setStatus(r.ok?"ok":"error");
-          if(r.ok&&bought)measure("playActivated",true);
+          if(r.ok&&bought&&!user?.playTest)measure("playActivated",true);
           if(r.ok)window.dispatchEvent(new Event("cf-refresh"));
         }).catch(()=>{if(live)setStatus("error");});
     };
     if(canBuy)port.postMessage("price:"+id);
-    return ()=>{live=false;port.onmessage=null;};
-  },[port,id,canBuy]);
+    return ()=>{clearTimeout(timeout);live=false;port.onmessage=null;};
+  },[port,id,canBuy,attempt,user?.playTest]);
   const busy=status==="busy"||status==="checking";
   useEffect(()=>{
     if(!busy)return;
@@ -59,7 +65,14 @@ export function PlayOffer({cloud,language,member,account,collection}:{
       <button className="action" onClick={account}>{t("Verifica account","Check account")}</button></>:
       canBuy&&price?<><button className="action" disabled={busy} onClick={()=>request("buy")}>{t("Abbonati","Subscribe")} · {price}{t("/mese","/month")}</button>
       <p>{t("Rinnovo automatico ogni mese. Puoi disdire da Google Play prima del rinnovo.","Renews monthly. Cancel in Google Play before renewal.")}</p></>:
-      <p>{t("Gli acquisti non sono disponibili ora. I vantaggi già attivi si sincronizzano con l’account.","Purchases are currently unavailable. Existing benefits sync with your account.")}</p>}
+      <><p role="status">{!cloud.verified&&offline?t("Connessione all’account interrotta. Verifica la rete.","Account connection lost. Check your network."):
+        !user.playReady?user.playTest?t("Questo account di gioco non è abilitato al test. Verifica l’email nel profilo.","This game account is outside the test. Check your profile email."):t("Acquisti sospesi dal server.","Purchases are paused on the server."):
+        !port?t("Aggiorna ChessFive da Google Play e Android System WebView.","Update ChessFive from Google Play and Android System WebView."):
+        !canBuy?t("Verifica lo stato dell’abbonamento esistente prima di riprovare.","Check your existing subscription before trying again."):
+        status==="error"||status==="unavailable"?t("Google Play non ha restituito il piano mensile. Verifica l’account usato per installare il gioco.","Monthly plan missing from Play. Check the account used to install the game."):
+        t("Cerco il prezzo su Google Play…","Getting the price from Google Play…")}</p>
+        <button className="plain-btn" disabled={busy} onClick={()=>retry(i=>i+1)}>{t("Riprova","Retry")}</button></>}
+    {canBuy&&price&&user?.playTest&&<p>{t("Test interno · Conferma solo con la carta di prova di Google.","Internal test · Confirm only with a Google test card.")}</p>}
     {available&&user?.play&&<button className="plain-btn" onClick={()=>request("manage")}>{t("Gestisci su Google Play","Manage on Google Play")}</button>}
     {available&&!member&&<button className="plain-btn" disabled={busy} onClick={()=>request("restore")}>{t("Ripristina acquisti","Restore purchases")}</button>}
     <div role="status">{busy?t("Verifica in corso…","Checking…"):

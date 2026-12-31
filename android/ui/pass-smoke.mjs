@@ -16,8 +16,9 @@ try{
     if(url.origin!=="https://chessfive.com"){errors.push(url.origin);return route.abort();}
     if(url.pathname.startsWith("/_game/"))return route.fulfill({path:resolve(root,url.pathname.slice(7))});
     if(url.pathname==="/api/cup/account"){
-      if(req.method()==="GET")return route.fulfill({json:{id,enabled:true,plan:paid?"active":"off",play:paid,playReady:ready,revision:0}});
+      if(req.method()==="GET")return route.fulfill({json:{id,enabled:true,plan:paid?"active":"off",play:paid,playTest:true,playReady:ready,revision:0}});
       const body=req.postDataJSON();
+      if(body.action==="sync")return route.fulfill({status:503,json:{ok:false}});
       if(body.action==="playReceipt"){
         assert.equal(body.id,id);
         assert.equal(body.purchase,"fake-test-receipt");
@@ -45,6 +46,7 @@ try{
   await offer.waitFor();
   assert.equal(await page.locator(".premium-action,.premium-price").count(),0);
   assert.deepEqual(await page.evaluate(()=>window.messages),[]);
+  await offer.getByText(/non è abilitato al test/).waitFor();
   ready=true;
   await page.goto("https://chessfive.com/_game/index.html?app=android&ui=it&view=premium");
   await offer.getByText(/2,99/).tap();

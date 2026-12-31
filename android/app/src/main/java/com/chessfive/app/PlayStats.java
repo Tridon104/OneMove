@@ -8,7 +8,7 @@ import android.os.Looper;
 import androidx.webkit.JavaScriptReplyProxy;
 import com.android.installreferrer.api.InstallReferrerClient;
 import com.android.installreferrer.api.InstallReferrerStateListener;
-import com.google.firebase.FirebaseApp;
+
 import com.google.firebase.analytics.FirebaseAnalytics;
 import java.util.EnumMap;
 
@@ -30,7 +30,7 @@ final class PlayStats {
             enabled=true;
             if(!BuildConfig.HAS_FIREBASE)return;
             try {
-                if(FirebaseApp.initializeApp(app)==null)return;
+                if(!GameServices.init(app))return;
                 analytics=FirebaseAnalytics.getInstance(app);
                 consent(true);
             }catch(RuntimeException ignored){analytics=null;}

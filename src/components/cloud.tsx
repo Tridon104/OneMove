@@ -11,7 +11,7 @@ import {Pico} from "./art/pico";
 import {Icon} from "./art/icon";
 import {choice,measure,checkoutSource} from "@/lib/metrics";
 
-type Identity={playReady?:boolean;play?:boolean;plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
+type Identity={playTest?:boolean;playReady?:boolean;play?:boolean;plan?:"available"|"active"|"ending"|"off"|"manage"|"unknown";pending?:boolean;enabled:boolean;minimum?:string;reminders:boolean;id?:string;email?:string;reminder?:number;zone?:string;revision:number;progress?:unknown;code?:string};
 const endpoint="/api/cup/account";
 const ownerKey="cf_owner";
 export function clearLocalSync(){
@@ -42,6 +42,7 @@ export async function openBilling(action:"checkout"|"portal",id:string){
 
 export function useCloud(){
   const [user,set]=useState<Identity>();
+  const [verified,verify]=useState(false);
   const [offline,setOffline]=useState(false);
   const [mismatch,setMismatch]=useState(false);
   useEffect(()=>{
@@ -51,10 +52,13 @@ export function useCloud(){
       if(stop)return;
       if(active){schedule();return;}
       active=true;
+      let identified=false;
       try{
         const data:Identity=await call();
         if(stop)return;
         retry=false;
+        identified=true;
+        verify(!!data.id);
         set(data);
         if(data.id){
           const {portable,mergeProgress}=await import("@/lib/sync");
@@ -89,7 +93,7 @@ export function useCloud(){
           if(localStorage.getItem(ownerKey)===data.id)localStorage.setItem("cf_synced",serialized);
         }
         setOffline(!data.id&&hasOwner());
-      }catch(error){if(!stop){retry=true;setOffline(true);if(String(error).includes("409"))schedule();}}
+      }catch(error){if(!stop){if(!identified)verify(false);retry=true;setOffline(true);if(String(error).includes("409"))schedule();}}
       finally{active=false;}
     }
     const schedule=()=>{clearTimeout(timer);timer=window.setTimeout(()=>void refresh(),900);};
@@ -101,7 +105,7 @@ export function useCloud(){
     void refresh();
     return ()=>{stop=true;clearTimeout(timer);clearInterval(interval);unsubscribe();window.removeEventListener("focus",schedule);window.removeEventListener("online",schedule);window.removeEventListener("cf-refresh",schedule);};
   },[]);
-  return {user,offline,mismatch};
+  return {user,offline,mismatch,verified};
 }
 
 export type CloudState=ReturnType<typeof useCloud>;

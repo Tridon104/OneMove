@@ -31,6 +31,47 @@ public final class Launcher extends ComponentActivity {
     private GameAds ads;
     private PlayPass pass;
     private PlayStats stats;
+    private androidx.webkit.JavaScriptReplyProxy serviceReply;
+    private String pendingSetting;
+    private final ActivityResultLauncher<String> permission=registerForActivityResult(
+        new ActivityResultContracts.RequestPermission(),ok->{
+            String next=pendingSetting;pendingSetting=null;
+            if(ok&&next!=null)setting(next);else notifySettings("denied");
+        });
+    private void notifySettings(String result){
+        if(serviceReply==null||isDestroyed())return;
+        var p=GameServices.prefs(this);
+        serviceReply.postMessage(result+":"+p.getInt("hour",0)+":"+p.getBoolean("push",false)+":"+
+            p.getBoolean("crash",false)+":"+GameServices.allowed(this)+":"+p.getBoolean("joined",false));
+    }
+    private void setting(String data){
+        if(!GameServices.adult(this)||data==null||data.length()>35)return;
+        if(data.matches("done:[0-9]{5}")){
+            long day=System.currentTimeMillis()/86400000;
+            if(day==Long.parseLong(data.substring(5))){
+                GameServices.prefs(this).edit().putLong("done",day).apply();
+                getSystemService(android.app.NotificationManager.class).cancel(51);
+            }
+            return;
+        }
+        if(data.matches("hour:(9|18|20)|push:on")&&!GameServices.allowed(this)){
+            if(android.os.Build.VERSION.SDK_INT>=33&&pendingSetting==null){
+                pendingSetting=data;permission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+            }else notifySettings("denied");
+            return;
+        }
+        if(data.matches("hour:(0|9|18|20)")){
+            GameServices.prefs(this).edit().putInt("hour",Integer.parseInt(data.substring(5))).apply();
+            GameServices.schedule(this);
+        }else if(data.matches("push:(on|off)")){
+            boolean on=data.endsWith(":on");
+            if(!GameServices.init(this)){notifySettings("error");return;}
+            GameServices.push(getApplicationContext(),on,()->notifySettings("ok"));
+        }else if(data.matches("crash:(on|off)")&&!GameServices.crash(this,data.endsWith(":on"))){
+            notifySettings("error");return;
+        }
+        notifySettings("ok");
+    }
     private String language(){
         String system=getResources().getConfiguration().getLocales().get(0).getLanguage();
         return getSharedPreferences("ui",0).getString("language","it".equals(system)?"it":"en");
@@ -234,6 +275,12 @@ public final class Launcher extends ComponentActivity {
 
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             if(SITE.equals(origin)){
+                WebViewCompat.addWebMessageListener(web,"ChessFiveSettings",Collections.singleton(SITE),
+                    (view,message,source,main,reply)->{
+                        if(main&&trusted(source)&&view.getUrl()!=null&&trusted(Uri.parse(view.getUrl()))){
+                            serviceReply=reply;setting(message.getData());
+                        }
+                    });
                 stats=new PlayStats(this);
                 WebViewCompat.addWebMessageListener(web,"ChessFiveStats",Collections.singleton(SITE),
                     (view,message,source,main,reply)->{

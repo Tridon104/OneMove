@@ -1,5 +1,6 @@
 "use client";
 
+import {DeviceSettings,useDailyReminder} from "./device-settings";
 import {rememberScroll} from "./remember-scroll";
 import {AppArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
@@ -167,6 +168,7 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
         {sound ? t("Suoni","Sound") : pref === "haptics" ? t("Vibrazione","Haptics") : t("Animazioni", "Animations")}<span className="switch" />
       </button>;
     })}
+    {!isLocalPlay()&&<DeviceSettings language={progress.language}/>}
     {!isLocalPlay()&&<Consent language={progress.language} settings/>}
     {!isLocalPlay()&&mobilePort()&&<button className="setting" onClick={()=>mobilePort()?.postMessage("privacy")}>
       <ShieldCheck size={21}/>{t("Privacy annunci AdMob","AdMob privacy")}<ChevronRight/>
@@ -221,6 +223,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = useMemo(()=>parseProgress(raw),[raw]);
+  useDailyReminder(date,!!progress.daily[date]?.completed);
 
   const language = progress.language;
   const t = useMemo(()=>labels(language),[language]);
