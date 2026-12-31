@@ -33,3 +33,20 @@ test("private files isolate admin and scheduled tasks, rotate and fail closed", 
   process.env.ADMIN_SECRET_FILE=link;
   assert.equal(privateKey("ADMIN_SECRET"),undefined);
 });
+
+test("Play service files allow Google's formatted JSON only with private permissions",t=>{
+  const before={...process.env};
+  const dir=mkdtempSync(join(tmpdir(),"chessfive-play-config-"));
+  t.after(()=>{process.env=before;rmSync(dir,{recursive:true,force:true});});
+  const file=join(dir,"service.json");
+  process.env.PLAY_SERVICE_ACCOUNT_FILE=file;
+  process.env.ADMIN_SECRET_FILE=file;
+  const json=JSON.stringify({type:"service_account",client_email:"test@example.invalid",private_key:"not-a-real-key"},null,2);
+  writeFileSync(file,json,{mode:0o600});
+  assert.equal(privateKey("PLAY_SERVICE_ACCOUNT"),json);
+  assert.equal(privateKey("ADMIN_SECRET"),undefined);
+  writeFileSync(file,'{"type":"authorized_user"}');
+  assert.equal(privateKey("PLAY_SERVICE_ACCOUNT"),undefined);
+  writeFileSync(file,json);chmodSync(file,0o644);
+  assert.equal(privateKey("PLAY_SERVICE_ACCOUNT"),undefined);
+});

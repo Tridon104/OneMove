@@ -1,4 +1,5 @@
 import {isLocalPlay} from "./play-app";
+import {hasPlayStats,playConsent,recordPlay} from "./play-acquisition";
 import {campaign} from "./campaign";
 
 const todayKey=()=>new Date().toISOString().slice(0,10);
@@ -8,21 +9,27 @@ type Local={first:string;sent:string[];day:string;daily:string[];source:string;c
 
 export function choice(){
   if(isLocalPlay())return null;
-  try{return JSON.parse(localStorage.getItem(consentKey)||"null") as {enabled:boolean;at:string;meta?:boolean}|null;}
+  try{
+    const saved=JSON.parse(localStorage.getItem(consentKey)||"null") as {enabled:boolean;at:string;meta?:boolean;version?:number}|null;
+    // A previous opt-in covered aggregate statistics only. Never upgrade it implicitly.
+    return hasPlayStats()&&saved?.enabled&&saved.version!==3?null:saved;
+  }
   catch{return null;}
 }
 
 export function consent(enabled:boolean,meta=false) {
   if(isLocalPlay())return;
   try {
-    localStorage.setItem(consentKey,JSON.stringify({enabled,meta:enabled&&meta,at:new Date().toISOString(),version:2}));
+    localStorage.setItem(consentKey,JSON.stringify({enabled,meta:enabled&&meta,at:new Date().toISOString(),version:hasPlayStats()?3:2}));
+    const prior=localStorage.getItem(key);
+    playConsent(enabled,!prior);
     if (!enabled) {
       if(localStorage.getItem(key))void fetch("/api/cup/account",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({action:"forgetCampaign"}),keepalive:true}).catch(()=>{});
       return localStorage.removeItem(key);
     }
     if(localStorage.getItem(key)&&JSON.parse(localStorage.getItem(key)!).source)return;
-    localStorage.setItem(key,JSON.stringify({ first:todayKey(),sent:[],day:todayKey(),daily:[],source:campaign(new URLSearchParams(location.search)) }));
+    localStorage.setItem(key,JSON.stringify({ first:todayKey(),sent:[],day:todayKey(),daily:[],source:hasPlayStats()?"play/other/other":campaign(new URLSearchParams(location.search)) }));
     measure("joined");
     visit();
   } catch { /* Storage is optional. */ }
@@ -54,8 +61,18 @@ export function measure(event:string, once=false,repeat=false) {
     if(firstFinish){state.completedFirst=true;state.dailyCohort=true;}
     localStorage.setItem(key,JSON.stringify(state));
     const meta=process.env.NEXT_PUBLIC_META_CONVERSIONS==="true"&&choice()?.meta===true;
-    void fetch("/api/metrics",{method:"POST",body:JSON.stringify({event,source:state.source,cohort:state.first,...(meta?{meta,page:location.pathname}:{})}),credentials:"omit",referrerPolicy:"no-referrer",
-      headers:{"Content-Type":"application/json"},keepalive:true}).catch(()=>undefined);
+    recordPlay(event,source=>{
+      try{
+        if(source){
+          if(!choice()?.enabled)return;
+          const current:Local=JSON.parse(localStorage.getItem(key)||"null");
+          if(!current||current.first!==state.first)return;
+          if(current.source!==source)localStorage.setItem(key,JSON.stringify({...current,source}));
+        }
+        void fetch("/api/metrics",{method:"POST",body:JSON.stringify({event,source:source??state.source,cohort:state.first,...(meta?{meta,page:location.pathname}:{})}),credentials:"omit",referrerPolicy:"no-referrer",
+          headers:{"Content-Type":"application/json"},keepalive:true}).catch(()=>undefined);
+      }catch{/* Optional telemetry. */}
+    });
     if(firstFinish){
       measure("completedFirst",true);
       measure("dailyCohort",true);

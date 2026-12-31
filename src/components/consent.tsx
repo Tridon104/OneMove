@@ -1,4 +1,5 @@
 "use client";
+import {hasPlayStats} from "@/lib/play-acquisition";
 import {isPlayApp} from "@/lib/play-app";
 import Link from "next/link";
 import {ChartNoAxesColumn,RectangleHorizontal} from "lucide-react";
@@ -48,7 +49,7 @@ export function Consent({language,settings=false,privacy=false,landing=false}:{l
     if(!settings)return null;
     return <><button type="button" className="setting analytics-setting" role="switch"
       aria-checked={enabled} onClick={()=>analytics(!enabled)}>
-      <ChartNoAxesColumn size={21} aria-hidden="true"/>{title}<span className="switch"/>
+      <ChartNoAxesColumn size={21} aria-hidden="true"/>{hasPlayStats()?t("Statistiche Firebase","Firebase analytics"):title}<span className="switch"/>
     </button>
     {metaEnabled&&enabled&&<label className="meta-consent"><input type="checkbox" checked={!!meta} onChange={e=>analytics(true,e.target.checked)}/>{disclosure}</label>}
     {privacy&&adsterraEnabled&&<button type="button" className="setting ad-setting" role="switch"

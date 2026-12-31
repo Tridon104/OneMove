@@ -1,4 +1,4 @@
-import {createCipheriv,createDecipheriv,randomBytes,sign} from "node:crypto";
+import {createCipheriv,createDecipheriv,createPrivateKey,randomBytes,sign} from "node:crypto";
 import type {Client} from "@libsql/client";
 import {privateKey} from "./private-key";
 
@@ -9,17 +9,20 @@ const encode=(value:unknown)=>Buffer.from(JSON.stringify(value)).toString("base6
 function config(){
   if(process.env.PLAY_BILLING_ENABLED!=="true")return;
   try{
-    const key=Buffer.from(privateKey("PLAY_TOKEN_KEY")??"","hex");
+    const hex=privateKey("PLAY_TOKEN_KEY")??"";
+    if(!/^[a-f0-9]{64}$/i.test(hex))return;
+    const key=Buffer.from(hex,"hex");
     const {private_key,client_email}=JSON.parse(privateKey("PLAY_SERVICE_ACCOUNT")??"{}");
-    if(key.length===32&&private_key&&client_email)return {key,private_key,client_email};
+    if(typeof client_email==="string"&&client_email.endsWith(".iam.gserviceaccount.com")&&
+      typeof private_key==="string"&&createPrivateKey(private_key).asymmetricKeyType==="rsa")return {key,private_key,client_email};
   }catch{/* Leave the offer off until the server has credentials. */}
 }
 export const playReady=()=>!!config();
-let cached:{access:string;until:number}|undefined;
+let cached:{access:string;until:number;issuer:string}|undefined;
 async function credentials(){
-  if(cached&&cached.until>Date.now())return cached.access;
   const cfg=config();
   if(!cfg)throw Error("Play unavailable");
+  if(cached&&cached.issuer===cfg.client_email&&cached.until>Date.now())return cached.access;
   const iat=Math.floor(Date.now()/1000);
   const claims=encode({alg:"RS256",typ:"JWT"})+"."+encode({iss:cfg.client_email,scope:"https://www.googleapis.com/auth/androidpublisher",aud:oauth,iat,exp:iat+3600});
   const assertion=claims+"."+sign("RSA-SHA256",Buffer.from(claims),cfg.private_key).toString("base64url");
@@ -27,7 +30,7 @@ async function credentials(){
   if(!r.ok)throw Error("Play unavailable");
   const data=await r.json();
   if(!data.access_token)throw Error("Play unavailable");
-  cached={access:data.access_token,until:(iat+data.expires_in-120)*1000};
+  cached={access:data.access_token,issuer:cfg.client_email,until:(iat+data.expires_in-120)*1000};
   return cached.access;
 }
 type RecordV2={

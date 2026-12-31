@@ -1,4 +1,5 @@
-import {useEffect,useState} from "react";
+import {measure} from "@/lib/metrics";
+import {useEffect,useRef,useState} from "react";
 import {labels,type Language} from "@/lib/language";
 import type {CloudState} from "./cloud";
 
@@ -12,6 +13,7 @@ export function PlayOffer({cloud,language,member,account,collection}:{
   const t=labels(language);
   const {user,offline,mismatch}=cloud;
   const id=!offline&&!mismatch&&user?.playReady?user.id:undefined;
+  const purchasing=useRef(false);
   const [price,setPrice]=useState("");
   const [status,setStatus]=useState("");
   const port=typeof window!=="undefined"?(window as Window&{ChessFiveBilling?:StorePort}).ChessFiveBilling:undefined;
@@ -22,12 +24,15 @@ export function PlayOffer({cloud,language,member,account,collection}:{
     let live=true;
     port.onmessage=({data})=>{
       if(data.startsWith("price:")){setPrice(data.slice(6));return;}
-      if(!data.startsWith("receipt:")){setStatus(data);return;}
+      if(!data.startsWith("receipt:")){purchasing.current=false;setStatus(data);return;}
+      const bought=purchasing.current;
+      purchasing.current=false;
       setStatus("checking");
       void fetch("/api/cup/account",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({id,action:"playReceipt",purchase:data.slice(8)}),signal:AbortSignal.timeout(25000)})
         .then(r=>{
           if(live)setStatus(r.ok?"ok":"error");
+          if(r.ok&&bought)measure("playActivated",true);
           if(r.ok)window.dispatchEvent(new Event("cf-refresh"));
         }).catch(()=>{if(live)setStatus("error");});
     };
@@ -42,6 +47,8 @@ export function PlayOffer({cloud,language,member,account,collection}:{
   },[busy]);
   function request(action:string){
     if(!available)return;
+    purchasing.current=action==="buy";
+    if(purchasing.current)measure("playCheckout");
     if(action!=="manage")setStatus("busy");
     port.postMessage(action==="manage"?action:action+":"+id);
   }

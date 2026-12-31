@@ -14,8 +14,15 @@ export function privateKey(name: "PLAY_SERVICE_ACCOUNT" | "PLAY_TOKEN_KEY" | "PL
     const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     try {
       const file = fstatSync(fd);
-      if (!file.isFile() || (file.mode & 0o077) || file.size > 4096) return;
+      if (!file.isFile() || (file.mode & 0o077) || file.size > (name==="PLAY_SERVICE_ACCOUNT"?16384:4096)) return;
       const raw = readFileSync(fd, "utf8").trim();
+      // Google's service account export is a multi-line JSON document.
+      // Keep the printable-token rule unchanged for every other secret.
+      if(name==="PLAY_SERVICE_ACCOUNT"){
+        const value=JSON.parse(raw);
+        if(value?.type==="service_account"&&typeof value.client_email==="string"&&typeof value.private_key==="string")return raw;
+        return;
+      }
       const key = name === "MAIL_API_TOKEN" ? raw.replace(/^MAIL_API_TOKEN=/, "") : raw;
       if (/^[!-~]{32,4096}$/.test(key)) return key;
     } finally {
