@@ -3,7 +3,7 @@ import {AndroidMoney,type AndroidData} from "./android-money";
 import {Money} from "./money";
 import type {MoneyData,AdReport} from "@/lib/economics";
 import {acquisition} from "@/lib/acquisition";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 
 type Report={id:string;type:string;created:number;context:string;note:string;release:string};
 type Data=AndroidData&{
@@ -37,6 +37,23 @@ export function Dashboard(){
       setData(await r.json());setError(false);return true;
     }catch{if(action!=="ledger")setData(undefined);setError(true);return false;}
   }
+  useEffect(()=>{
+    if(!data||!key)return;
+    const abort=new AbortController();
+    const update=async()=>{
+      if(document.hidden)return;
+      try{
+        const r=await fetch("/api/admin",{method:"POST",headers:{authorization:"Bearer "+key,
+          "Content-Type":"application/json"},body:'{"action":"view"}',credentials:"omit",cache:"no-store",signal:abort.signal});
+        if(!r.ok)throw Error();
+        const value=await r.json();
+        if(!abort.signal.aborted){setData(value);setError(false)}
+      }catch{if(!abort.signal.aborted)setError(true)}
+    };
+    const timer=setInterval(update,300000);
+    document.addEventListener("visibilitychange",update);
+    return ()=>{clearInterval(timer);abort.abort();document.removeEventListener("visibilitychange",update)};
+  },[key,data]);
   const sources=[...new Set(data?.funnel.map(f=>f.source))];
   const selected=(data?.funnel??[]).filter(f=>(!source||f.source===source)&&(!from||f.cohort>=from)&&(!to||f.cohort<=to));
   const {rows,totals,returns}=acquisition(selected,data?.today??"");
@@ -55,7 +72,7 @@ export function Dashboard(){
       {error&&<p role="alert">Accesso negato o servizio non disponibile.</p>}
     </form>
     {data&&<>
-      <AndroidMoney data={data} save={async csv=>!!await load("ledger",undefined,csv)}/>
+      <AndroidMoney access={key} data={data} save={async csv=>!!await load("ledger",undefined,csv)}/>
       <Money data={data.money} today={data.today} save={async row=>!!await load(row?"report":"syncRevenue",undefined,row)}/>
       <section>
         <h2>Acquisizione</h2>

@@ -1,12 +1,13 @@
 "use client";
+import {Automatic,type GoogleData} from "./automatic";
 import {useState} from "react";
 import {fields,header,monetary,parseLedger,serialize,totals,unassigned,type Entry} from "@/lib/android-money";
 
-export type AndroidData={today:string;ledger:Entry[];orders:{day:string;test:number;n:number}[];android:{day:string;source:string;event:string;n:number}[]};
+export type AndroidData={google:GoogleData;today:string;ledger:Entry[];orders:{day:string;test:number;n:number}[];android:{day:string;source:string;event:string;n:number}[]};
 const titles=["Spesa €","Installazioni","Impressioni banner","Banner €","Impressioni video","Video €","Play netto prima dei rimborsi €","Rimborsi €","Nuovi abbonati","Rinnovi"];
 const euro=(n:number|null)=>n===null?"—":(n/100).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
 const per=(n:number|null,d:number|null,factor=1)=>n!==null&&d?euro(n*factor/d):"—";
-export function AndroidMoney({data,save}:{data:AndroidData;save:(csv:string)=>Promise<boolean>}){
+export function AndroidMoney({data,save,access}:{access:string;data:AndroidData;save:(csv:string)=>Promise<boolean>}){
   const {today,ledger,orders,android}=data;
   const ago=(days:number)=>new Date(Date.parse(today)-days*86400000).toISOString().slice(0,10);
   const [from,start]=useState(ago(29)),[to,end]=useState(today),[source,choose]=useState("");
@@ -33,7 +34,9 @@ export function AndroidMoney({data,save}:{data:AndroidData;save:(csv:string)=>Pr
   return <section><h2>Android · risultati economici</h2>
     <div className="acq-filter"><label>Dal<input type="date" min={ago(89)} max={to} value={from} onChange={e=>e.target.value&&start(e.target.value)}/></label>
       <label>Al<input type="date" min={from} max={today} value={to} onChange={e=>e.target.value&&end(e.target.value)}/></label>
-      <label>Campagna<select value={source} onChange={e=>choose(e.target.value)}><option value="">Tutte</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label></div>
+      <label>Campagna archivio<select value={source} onChange={e=>choose(e.target.value)}><option value="">Tutte</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label></div>
+    <Automatic g={data.google} from={from} to={to} access={access}/>
+    <details><summary>Archivio manuale · separato dai dati Google</summary>
     <p>{days}/{span} giorni con rendiconto · UTC. I totali coprono solo le righe inserite. Un trattino indica dati mancanti o un rapporto non calcolabile.</p>
     <div className="acq-cards">{[
       ["Entrate",euro(revenue),"AdMob + Play meno rimborsi"],["Spesa",euro(cost),(sum("installs")??"—")+" installazioni"],
@@ -62,5 +65,5 @@ export function AndroidMoney({data,save}:{data:AndroidData;save:(csv:string)=>Pr
     </details>
     <p role="status">{msg}</p>
     {rows.length>0&&<details><summary>Modifica rendiconti ({rows.length})</summary>{rows.map(r=><button key={r.day+r.source} className="plain-btn" onClick={()=>edit(r)}>{r.day} · {r.source} · {euro(totals([r]).revenue)}</button>)}</details>}
-  </section>;
+  </details></section>;
 }

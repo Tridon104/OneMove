@@ -1,4 +1,10 @@
 export const schema=[
+  "CREATE TABLE IF NOT EXISTS google_sync(provider TEXT PRIMARY KEY,attempt INTEGER,success INTEGER,status TEXT)",
+  "CREATE TABLE IF NOT EXISTS google_auth(provider TEXT PRIMARY KEY,value TEXT)",
+  "CREATE TABLE IF NOT EXISTS google_cost(day TEXT PRIMARY KEY,micros INTEGER)",
+  "CREATE TABLE IF NOT EXISTS google_admob(day TEXT PRIMARY KEY,banner INTEGER,video INTEGER,banners INTEGER,videos INTEGER)",
+  "CREATE TABLE IF NOT EXISTS play_sales(digest TEXT PRIMARY KEY,ref TEXT,day TEXT,currency TEXT,micros INTEGER,renewal INTEGER,refunded INTEGER,checked INTEGER DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS play_scan(player TEXT PRIMARY KEY,checked INTEGER)",
   "CREATE TABLE IF NOT EXISTS android_ledger(day TEXT,source TEXT,cost INTEGER,installs INTEGER,banners INTEGER,bannerCents INTEGER,videos INTEGER,videoCents INTEGER,playCents INTEGER,refunds INTEGER,starts INTEGER,renewals INTEGER,PRIMARY KEY(day,source))",
   "CREATE TABLE IF NOT EXISTS play_orders(digest TEXT PRIMARY KEY,day TEXT,test INTEGER)",
   "CREATE TABLE IF NOT EXISTS play_pass(player TEXT PRIMARY KEY, receipt TEXT NOT NULL, plan TEXT,expiry INTEGER,checked INTEGER)",

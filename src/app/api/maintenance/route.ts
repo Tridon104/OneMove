@@ -1,3 +1,4 @@
+import {syncGoogle} from "@/server/economy-sync";
 import {syncRevenue} from "@/server/economics";
 import {privateKey} from "@/server/private-key";
 import {authorized} from "@/server/http";
@@ -16,6 +17,7 @@ export async function POST(req:Request){
     ...["daily_metric","funnel","cash_source","revenue"].map(name=>"DELETE FROM "+name+" WHERE day<date('now','-180 days')"),
     "DELETE FROM cup_club WHERE club NOT IN (SELECT club FROM cup_group)",
   ],"write");
+  await syncGoogle(db);
   await syncRevenue(db).catch(()=>console.warn("Billing reports postponed"));
   return Response.json({ok:true});
 }

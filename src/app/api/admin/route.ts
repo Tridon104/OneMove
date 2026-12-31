@@ -1,3 +1,4 @@
+import {googleDashboard} from "@/server/economy-sync";
 import {parseLedger,fields} from "@/lib/android-money";
 import {finances,syncRevenue,report} from "@/server/economics";
 import {mailLimits} from "@/server/mail-quota";
@@ -46,5 +47,5 @@ export async function POST(req:Request){
     "SELECT day,test,count(*) n FROM play_orders WHERE day>=date('now','-89 days') GROUP BY day,test",
     "SELECT day,source,event,SUM(total) n FROM funnel WHERE day>=date('now','-89 days') AND source GLOB 'play[-/]*' AND event IN ('active','firstDailyFinish','playCheckout','playActivated','premiumView') GROUP BY day,source,event"
   ],"read");
-  return Response.json({ledger:ledger.rows,orders:orders.rows,android:android.rows,money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+  return Response.json({google:await googleDashboard(db),ledger:ledger.rows,orders:orders.rows,android:android.rows,money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
 }

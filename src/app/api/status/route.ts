@@ -1,3 +1,5 @@
+import {after} from "next/server";
+import {syncGoogle} from "@/server/economy-sync";
 import {playReady,playTestReady} from "@/server/play-billing";
 import {privateKey} from "@/server/private-key";
 import {connection} from "next/server";
@@ -10,6 +12,7 @@ export async function GET(){
   const reports=!!env.TURSO_DATABASE_URL&&!!privateKey("ADMIN_SECRET");
   let healthy=true;
   try{await (await cupStore()).db.execute("SELECT 1");}catch{healthy=false;}
+  if(healthy&&reports)after(async()=>{await syncGoogle((await cupStore()).db)});
   return Response.json({healthy,playBilling:healthy&&playReady(),playLicenseTest:healthy&&playTestReady(),release:RELEASE,reports:healthy&&reports,notice:env.SERVICE_NOTICE||"",
     support:env.SUPPORT_EMAIL?.endsWith("@chessfive.com")?env.SUPPORT_EMAIL:null,
     privacy:env.PRIVACY_EMAIL?.endsWith("@chessfive.com")?env.PRIVACY_EMAIL:null,

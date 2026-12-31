@@ -108,9 +108,68 @@ export async function playPlan(db:Client,player:string,purchase?:string,email?:s
     }
     // A verified order is a count, never an estimate of the payout.
     const order=record.lineItems?.find(i=>i.productId===product&&i.offerDetails?.basePlanId===base)?.latestSuccessfulOrderId;
+    if(!record.testPurchase&&state.until&&typeof order==="string"&&order)
+      await db.execute({sql:"INSERT OR IGNORE INTO play_sales(digest,ref,day) VALUES (?,?,date('now'))",
+        args:[createHash("sha256").update(order).digest("hex"),seal(order,"play-order",cfg.key)]}).catch(()=>{});
     if(state.until&&typeof order==="string"&&order)
       await db.execute({sql:"INSERT OR IGNORE INTO play_orders VALUES (?,date('now'),?)",
         args:[createHash("sha256").update(order).digest("hex"),record.testPurchase?1:0]}).catch(()=>{});
     return state.plan;
   }catch{return "unknown" as const;}
+}
+
+// Refresh subscriptions independently of player logins. No prices are inferred from the catalogue.
+export async function collectPlay(db:Client){
+  const cfg=config();
+  if(!cfg)throw Error("missing");
+  if(playTestReady())return "test";
+  const now=Date.now();
+  const due=await db.execute({sql:`SELECT p.player FROM play_pass p LEFT JOIN play_scan s USING(player)
+    WHERE coalesce(s.checked,0)<? ORDER BY coalesce(s.checked,0) LIMIT 40`,args:[now-6*3600000]});
+  let failed=false;
+  const scan=async()=>{
+    for(;;){
+      const row=due.rows.shift();
+      if(!row)return;
+      const player=String(row.player);
+      const state=await playPlan(db,player);
+      if(state==="unknown")failed=true;
+      await db.execute({sql:"INSERT OR REPLACE INTO play_scan VALUES (?,?)",args:[player,now]});
+    }
+  };
+  await Promise.all(Array.from({length:4},scan));
+  const pending=await db.execute({sql:"SELECT digest,ref FROM play_sales WHERE day>=date('now','-89 days') AND checked<? ORDER BY checked LIMIT 40",args:[now-86400000]});
+  if(pending.rows.length){
+    const access=await credentials();
+    const jobs=async()=>{
+      for(;;){
+        const row=pending.rows.shift();if(!row)return;
+        try{
+          const id=open(String(row.ref),"play-order",cfg.key);
+          const r=await fetch(api.replace(/purchases\/$/,"orders/")+encodeURIComponent(id),{
+            headers:{Authorization:"Bearer "+access},cache:"no-store",signal:AbortSignal.timeout(6000)});
+          if(!r.ok)throw Error("order");
+          const result=readOrder(await r.json(),id);
+          await db.execute({sql:"UPDATE play_sales SET day=?,currency=?,micros=?,renewal=?,refunded=?,checked=? WHERE digest=?",
+            args:[result.day,result.currency,result.micros,result.renewal,result.refunded,now,row.digest]});
+        }catch{failed=true;}
+      }
+    };
+    await Promise.all(Array.from({length:4},jobs));
+  }
+  if(failed)throw Error("incomplete");
+  return "ok";
+}
+type Order={orderId:string;createTime:string;state:string;lineItems:{productId:string;subscriptionDetails?:{basePlanId?:string}}[];
+  developerRevenueInBuyerCurrency?:{currencyCode:string;units?:string;nanos?:number};total?:{currencyCode:string}};
+export function readOrder(order:Order,id:string){
+  const [item]=order.lineItems;
+  if(order.orderId!==id||order.lineItems.length!==1||item.productId!==product||item.subscriptionDetails?.basePlanId!==base||
+    !["PROCESSED","PARTIALLY_REFUNDED","REFUNDED","CANCELED"].includes(order.state))throw Error("order");
+  const reversed=order.state==="REFUNDED"||order.state==="CANCELED";
+  const net=order.developerRevenueInBuyerCurrency,currency=net?.currencyCode??order.total?.currencyCode;
+  const micros=reversed?0:net?Number(net.units??"0")*1e6+Math.round((net.nanos??0)/1000):NaN;
+  if(!currency||!/^[A-Z]{3}$/.test(currency)||!Number.isSafeInteger(micros))throw Error("net");
+  return {day:new Date(order.createTime).toISOString().slice(0,10),currency,micros,
+    renewal:/\.\.\d+$/.test(id)?1:0,refunded:reversed||order.state==="PARTIALLY_REFUNDED"?1:0};
 }

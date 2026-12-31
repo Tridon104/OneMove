@@ -3,7 +3,7 @@ import {isAbsolute} from "node:path";
 
 // Read only operator-configured paths, never a request parameter. Reopen on
 // each use so rotating a key doesn't require a redeploy or restarting Node.
-export function privateKey(name: "PLAY_SERVICE_ACCOUNT" | "PLAY_TOKEN_KEY" | "PLAY_TEST_KEY" | "STRIPE_SECRET_KEY" | "ADMIN_SECRET" | "CRON_SECRET" | "MAIL_API_TOKEN" | "META_ACCESS_TOKEN") {
+export function privateKey(name: "ADMOB_CLIENT" | "PLAY_SERVICE_ACCOUNT" | "PLAY_TOKEN_KEY" | "PLAY_TEST_KEY" | "STRIPE_SECRET_KEY" | "ADMIN_SECRET" | "CRON_SECRET" | "MAIL_API_TOKEN" | "META_ACCESS_TOKEN") {
   const path = process.env[name + "_FILE"];
   if (path === undefined) {
     const key = process.env[name];
@@ -23,6 +23,7 @@ export function privateKey(name: "PLAY_SERVICE_ACCOUNT" | "PLAY_TOKEN_KEY" | "PL
         if(value?.type==="service_account"&&typeof value.client_email==="string"&&typeof value.private_key==="string")return raw;
         return;
       }
+      if(name==="ADMOB_CLIENT")return raw;
       const key = name === "MAIL_API_TOKEN" ? raw.replace(/^MAIL_API_TOKEN=/, "") : raw;
       if (/^[!-~]{32,4096}$/.test(key)) return key;
     } finally {
