@@ -6,10 +6,10 @@ const sampleRate=48000;
 const tau=Math.PI*2;
 // [frequency, relative amplitude, decay in seconds]. The board has a
 // fixed cavity resonance. The smaller piece rings higher and dies first.
-const board=[[189,.37,.036],[327,.49,.027],[472,.38,.023],[717,.29,.019],[981,.21,.012],[1472,.14,.009]];
+const board=[[236,.54,.037],[369,.58,.035],[506,.32,.021],[717,.29,.019],[981,.21,.012],[1472,.14,.009]];
 const walnut=[[386,.46,.017],[648,.51,.014],[1116,.32,.012],[1576,.24,.009],[2214,.15,.006],[3023,.08,.004]];
 const maple=[[585,.31,.015],[883,.46,.013],[1368,.43,.009],[1957,.22,.006],[2830,.14,.005],[3912,.06,.003]];
-const metal=[[1223,.42,.054],[1789,.29,.062],[3569,.19,.038],[5090,.11,.015]];
+const metal=[[1392,.4,.069],[2145,.22,.07],[3569,.19,.038],[5090,.11,.015]];
 
 export async function makeSounds(folder){
   await mkdir(folder,{recursive:true});
@@ -55,15 +55,18 @@ export async function makeSounds(folder){
         const phase=tau*pitch*bend;
         surface+=.44*(random()-surface);
         grain+=.14*(surface-grain);
-        const edge=(surface-grain)*1.6*Math.exp(-t/.0026)
+        const edge=(surface-grain)*1.16*Math.exp(-t/.0022)
           +.32*Math.sin(2385*phase)*Math.exp(-t/.0017)
           +.39*Math.sin(1170*phase)*Math.exp(-t/.0043);
-        const knock=(.72*Math.sin(562*phase)+.42*Math.sin(813*phase+.3)
+        const knock=(.72*Math.sin(488*phase)+.42*Math.sin(764*phase+.3)
           +.48*grain)*Math.exp(-t/.009);
-        const body=(.5*Math.sin(phase*352-.6)+.26*Math.sin(tau*218*t))*Math.exp(-t/.015);
+        const body=(.5*Math.sin(phase*308-.6)+.26*Math.sin(tau*193*t))*Math.exp(-t/.022);
         track[i]+=weight*(edge+knock+body)*(1-Math.exp(-t/.00021));
       }
-      hit(start+.006,walnut,pitch*.87,.18*weight,.46,.32);
+      // Rim, felt contact and a short sympathetic vibration in the board.
+      hit(start+.0042,walnut,pitch*.91,.38*weight,.71,.24);
+      hit(start+.0105,board,.99,.38*weight,.77,.13);
+      felt(start+.002,.26*weight);
     }
     design(hit,place,felt);
     for(let i=track.length-1;i>=0;i--){
@@ -82,25 +85,26 @@ export async function makeSounds(folder){
   }
   // Alternate contact points, without increasing the volume on repeated taps.
   for(const [suffix,pitch] of [["",1],["2",.95],["3",1.046]]){
-    await render("tap"+suffix,.084,.26,(_,place)=>place(0,pitch*1.32,.68));
-    await render("tab"+suffix,.097,.31,(_,place)=>place(0,pitch*.88,.86));
-    await render("move"+suffix,.116,.71,(_,place)=>place(0,pitch,1));
+    await render("tap"+suffix,.089,.29,h=>{h(0,maple,pitch*1.14,.42,.51,.19);h(.006,walnut,.96,.53,.7,.12);});
+    await render("tab"+suffix,.113,.35,(h,place)=>{place(0,pitch*.76,.62);h(.019,maple,1.08,.24,.68,.11);});
+    await render("move"+suffix,.154,.74,(h,place)=>{place(0,pitch,1);h(.001,maple,1.05*pitch,.24,.75,.19);});
   }
-  await render("lift",.074,.19,(h,_,felt)=>{
-    felt(0,1.3);
-    h(0,maple,.84,.27,.39,.39);
+  await render("lift",.082,.22,(h,_,felt)=>{
+    felt(0,1.6);
+    h(.002,walnut,1.16,.22,.62,.27);
   });
-  await render("capture",.151,.76,(h,place,felt)=>{
-    h(0,maple,1.16,.83,.62,.48);
-    felt(.003,.71);
-    place(.031,.88,1.14);
+  await render("capture",.197,.82,(h,place,felt)=>{
+    h(0,maple,1.24,.92,.89,.34);
+    h(.012,walnut,1.04,.47,.74,.19);
+    felt(.005,.88);
+    place(.041,.81,1.25);
   });
-  await render("castle",.223,.68,(_,place)=>{
-    place(0,.92,1);
-    place(.109,1.11,.82);
+  await render("castle",.257,.71,(_,place)=>{
+    place(0,1.08,.91);
+    place(.098,.78,1);
   });
-  await render("bad",.207,.43,h=>{h(.041,walnut,.71,.83);h(.093,walnut,.58,.77);});
-  await render("hint",.189,.36,h=>{h(0,walnut,1.71,.65);h(.014,metal,.92,.34,.63,.1);});
-  await render("reward",.325,.51,h=>{h(0,board,1.26,.62);h(.054,metal,.95,.53);h(.103,metal,1.43,.34);});
-  await render("chest",.504,.64,h=>{h(0,board,.77,.86);h(.077,maple,.94,.88);h(.115,board,.9,.61);h(.156,metal,1,.46);h(.194,metal,1.52,.47);h(.256,metal,.93,.35);});
+  await render("bad",.201,.38,h=>{h(0,board,.89,.86,.78);h(.072,walnut,.65,.64,.98,.18);});
+  await render("hint",.217,.34,h=>{h(0,maple,1.25,.7);h(.009,metal,1.04,.38,.81,.06);});
+  await render("reward",.35,.49,h=>{h(0,walnut,1.22,.55);h(.026,metal,.84,.42,1,.08);h(.086,metal,1.25,.31,1.13,.07);});
+  await render("chest",.53,.61,(h,place)=>{place(0,.69,.76);h(.071,maple,1.18,.74);h(.099,board,.94,.71);h(.161,metal,.84,.63,1.1,.09);h(.201,metal,1.22,.4);h(.245,metal,1.63,.32,1.22,.08);});
 }

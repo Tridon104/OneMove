@@ -18,9 +18,9 @@ final class SkyFlightTest implements SkyFlight.Surface {
         positions.add(x);
         positions.add(y);
         positions.add(angle);
-        if(art==Art.SOCKET)sockets++;
-        if(art==Art.STAR)stars++;
-        if(art==Art.TITLE || art==Art.RIDER || art==Art.SOCKET){
+        if(art==Art.SHADOW&&width<100)sockets++;
+        if(art.ordinal()>=Art.P.ordinal()&&art.ordinal()<=Art.Q.ordinal())stars++;
+        if(art==Art.TITLE || art==Art.RIDER || art.top==954){
             assert Math.abs(x)+width*.5f<=halfWidth+1 : art+" clipped horizontally";
             assert y-h*.5f>=0 && y+h*.5f<=height : art+" clipped vertically";
         }

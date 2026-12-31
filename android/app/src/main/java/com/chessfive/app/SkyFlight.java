@@ -5,7 +5,9 @@ final class SkyFlight {
     // Crop rectangles in android/art/flight.svg, before 2x rasterization.
     enum Art {
         SKY(0,0,720,800),TITLE(0,0,380,216),RIDER(380,0,330,340),
-        STAR(0,216,64,64),SOCKET(64,216,64,64),EYES(128,216,96,48),
+        PAWN(0,954,64,64),KNIGHT(64,954,64,64),BISHOP(128,954,64,64),ROOK(192,954,64,64),QUEEN(256,954,64,64),
+        P(320,954,64,64),N(384,954,64,64),B(448,954,64,64),R(512,954,64,64),Q(576,954,64,64),
+        SOCKET(64,216,64,64),EYES(128,216,96,48),
         SPARK(224,216,48,48),SCARF(0,280,164,84),WING(166,268,160,116),
         CLOUD(0,384,276,156),CASTLE(280,384,240,228),BALLOON(520,384,96,128),
         LIGHT(624,384,84,84),SHADOW(0,548,184,40),BRIDGE(0,614,714,337);
@@ -17,6 +19,8 @@ final class SkyFlight {
         void sprite(Art art,float x,float y,float width,float height,
                     float angle,float anchorX,float anchorY,float opacity);
     }
+    private static final Art[] IVORY={Art.PAWN,Art.KNIGHT,Art.BISHOP,Art.ROOK,Art.QUEEN};
+    private static final Art[] GOLD={Art.P,Art.N,Art.B,Art.R,Art.Q};
     private final Surface surface;
     private float w,h;
     private boolean wide;
@@ -45,7 +49,7 @@ final class SkyFlight {
         float t=moving?elapsed:0;
         float enter=moving?1-clamp(t/.52f):0;
         enter=enter*enter*enter;
-        float beat=wave(t*6.6f);
+        float beat=wave(t*4.2f);
         float skyWidth=Math.max(w,h*.9f);
         surface.sprite(Art.SKY,0,0,skyWidth,h,0,.5f,0,1);
         float cx=wide?Math.min(w*.24f,204):0;
@@ -57,13 +61,13 @@ final class SkyFlight {
         draw(Art.CLOUD,-w*.44f-10*wave(t*.9f),heroY+48,1.08f,0,.98f);
         draw(Art.CLOUD,w*.48f+16*wave(t*.7f),heroY+90,1.24f,0,1);
 
-        // A single continuous track. Each collected star belongs to one lane.
+        // Five pieces light up across the projected board.
         float bridgeW=wide?700:Math.min(w*1.48f,617);
         float roadX=wide?-cx:0;
         float length=h-shore+1;
         surface.sprite(Art.BRIDGE,roadX,shore,bridgeW,length,0,.5f,0,1);
         float row=shore+length*182/337;
-        float spacing=bridgeW*80/714;
+        float spacing=Math.min(bridgeW*80/714,(w*.5f-cx-8)/2.55f);
         if(moving){
             // Lights slip down the two rails in perspective.
             for(int i=0;i<4;i++){
@@ -116,12 +120,14 @@ final class SkyFlight {
             float sx=roadX+(i-2)*spacing;
             float fill=clamp(progress*5-i);
             float pop=wave(fill*3.14159f);
-            float size=spacing/76;
+            float size=spacing/68;
             float lift=moving?1.5f*wave(t*4-i*.7f):0;
-            draw(Art.SOCKET,sx,row,size,0,.96f-.7f*fill);
+            draw(Art.SHADOW,sx,row+16*size,size*.37f,0,.58f);
+            float pieceY=row-11*size-5*pop+lift;
+            if(fill<1)draw(IVORY[i],sx,pieceY,size,0,1-fill);
             if(fill>0){
                 draw(Art.LIGHT,sx,row-4,size*(1.11f+.4f*pop),0,.87f);
-                draw(Art.STAR,sx,row-4*fill-8*pop+lift,size*(.65f+.35f*fill+.36f*pop),-16*pop,fill);
+                draw(GOLD[i],sx,pieceY,size*(1+.10f*pop),0,fill);
                 glimmer(sx-13,row-20+lift,.46f,t*5+i*2);
             }else if(moving && i==(int)(progress*5)){
                 draw(Art.LIGHT,sx,row,size,0,.29f+.19f*wave(t*6));

@@ -109,12 +109,13 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
     }
     @Override protected void onDraw(Canvas c){
         if(cast==null || scale<=0)return;
-        long now=SystemClock.uptimeMillis();
+        long now=Math.max(last,getDrawingTime());
         boolean moving=motion && systemMotion && !failed;
-        float exit=finished?Math.min(1,(now-exiting)/(float)EXIT_MS):0;
-        // Never get ahead of WebView. Fill any remaining stars during the
+        float exit=finished?Math.min(1,Math.max(0,now-exiting)/(float)EXIT_MS):0;
+        // Never get ahead of WebView. Fill any remaining pieces during the
         // existing fade; fast launches never wait for the full animation.
-        float step=finished?(now-last)*.010f:Math.min(40,now-last)*.0024f;
+        float dt=Math.min(48,now-last);
+        float step=finished?dt*.008f:Math.min(.004f*dt,(target-amount)*dt*.022f+.0002f*dt);
         amount=moving?Math.min(target,amount+step):target;
         last=now;
         c.save();
@@ -125,7 +126,7 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
         frame=null;
         c.restore();
         if(failed)c.drawColor(0x95133564);
-        if(moving && exit<1)postInvalidateOnAnimation();
+        if(moving && exit<1 && isShown())postInvalidateOnAnimation();
     }
 
     void motion(boolean enabled){
@@ -146,7 +147,7 @@ final class LaunchScreen extends FrameLayout implements SkyFlight.Surface {
     }
     void progress(int value){
         if(finished || failed)return;
-        // Snap the target to a complete star if progress stalls mid-load.
+        // Snap the target to a complete piece if progress stalls mid-load.
         // Only a committed first frame can unlock the last one.
         target=Math.max(target,Math.min(4,value/20)*.2f);
         invalidate();
