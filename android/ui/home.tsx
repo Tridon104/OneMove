@@ -17,7 +17,7 @@ import {WelcomeWeek} from "@/components/welcome-week";
 import {ResetClock} from "@/components/next-daily";
 import {Notice} from "@/components/report";
 import {Sponsor} from "@/components/sponsor";
-import {Consent} from "@/components/consent";
+import {LevelControl} from "./first-run";
 
 function network(callback:()=>void){
   window.addEventListener("online",callback);
@@ -49,6 +49,7 @@ function dayLabel(date:string,lang:"en"|"it"){
 }
 
 export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,profile,claim,week,info,reminder}:ComponentProps<typeof Home>){
+  const [levels,setLevels]=useState(false);
   const [quests,show]=useState(false);
   const online=useSyncExternalStore(network,()=>navigator.onLine);
   const lang=progress.language,t=labels(lang);
@@ -66,6 +67,7 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
         </div>
       </div>
       <div className="launchpad">
+        <LevelControl progress={progress} date={date} open={levels} setOpen={setLevels}/>
         <div className="stones" aria-label={t("Progresso","Progress")}>
           {Array.from({length:5},(_,i)=><span key={i} data-state={steps[i]==="study"?"study":steps[i]?"won":i===steps.length?"now":"later"}
             aria-label={t("Puzzle ","Puzzle ")+(i+1)+(steps[i]==="study"?t(" da ripassare"," to review"):steps[i]?t(" risolto"," solved"):"")}>
@@ -78,7 +80,7 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
         </button>
       </div>
     </section>
-    <Sponsor slot="home" paused={quests}/>
+    <Sponsor slot="home" paused={quests||levels}/>
     {isLocalPlay()&&<p className="offline"><ShieldCheck size={17}/>{t("Progressi salvati solo su questo dispositivo","Progress saved on this device only")}</p>}
     {!isLocalPlay()&&!online&&<p role="status" className="offline"><WifiOff size={17}/>{t("Offline · Salvataggio sul dispositivo","Offline · Saving on device")}</p>}
     {!isLocalPlay()&&online&&<Notice language={lang}/>}
@@ -102,7 +104,6 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
       {done&&reminder&&<button className="home-utility reminder-link" onClick={reminder}>
         <BellRing size={20}/>{t("Ricordami di giocare","Remind me to play")}<ChevronRight size={19}/>
       </button>}
-      {!isLocalPlay()&&<Consent language={lang}/>}
       <button className="home-utility support-link" onClick={info} aria-haspopup="dialog">
         <MessageCircleQuestion size={22} strokeWidth={2.5}/>{t("Regole e assistenza","Rules & support")}<ChevronRight size={19}/>
       </button>

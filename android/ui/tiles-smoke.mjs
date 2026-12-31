@@ -24,9 +24,10 @@ try{
       errors.push(url.pathname);return route.abort();
     });
     await page.addInitScript(({language,date})=>{
+      localStorage["cf-choice-v1"]=JSON.stringify({enabled:false});
       window.ChessFiveMobile={postMessage:()=>{},onmessage:null};
       localStorage.setItem("one-move-progress-v1",JSON.stringify({
-        language,languageChosen:true,daily:{[date]:{marks:["first","first","retry","retry","retry"],completed:true,ms:39200,chestOpened:true,xp:150}}
+        dailyTrack:6,language,languageChosen:true,daily:{[date]:{marks:["first","first","retry","retry","retry"],completed:true,ms:39200,chestOpened:true,xp:150}}
       }));
     },{language,date});
     const el=sel=>page.locator(sel);

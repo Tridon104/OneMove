@@ -17,6 +17,8 @@ try{
   });
   await page.addInitScript(()=>{
     window.sent=[];
+    localStorage["cf-choice-v1"]??=JSON.stringify({enabled:false});
+    localStorage["one-move-progress-v1"]??=JSON.stringify({dailyTrack:6});
     window.ChessFiveMobile={postMessage:s=>window.sent.push(s),onmessage:null};
   });
   const start=()=>page.goto("https://chessfive.com/_game/index.html?app=android");

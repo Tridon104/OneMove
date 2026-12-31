@@ -34,11 +34,26 @@ final class GameAds {
     private final Runnable requestBanner=this::loadBanner;
     private Request pending;
 
+    private static SharedPreferences permissions(Activity activity) {
+        return activity.getSharedPreferences(BuildConfig.TEST_ADS ? "demo" : "production",0);
+    }
+
+    static boolean needsChoice(Activity activity) {
+        return !permissions(activity).contains("allowed");
+    }
+
+    // Only the adult origin has this bridge. Remember the choice before a
+    // banner request, leaving SDK initialization and the Google check to prepare().
+    void firstChoice(boolean allow) {
+        if(closed || asking || preferences.contains("allowed"))return;
+        preferences.edit().putBoolean("allowed",allow).apply();
+    }
+
     GameAds(Activity activity, FrameLayout container, WebView web) {
         game=web;
         host = activity;
         slot = container;
-        preferences = host.getSharedPreferences(BuildConfig.TEST_ADS ? "demo" : "production", 0);
+        preferences = permissions(host);
         game.setOnScrollChangeListener((view,x,y,oldX,oldY)->{
             if(filled && !fixed && y!=oldY)align();
         });
@@ -71,7 +86,7 @@ final class GameAds {
             .setMessage(tr("AdMob di Google usa dati del dispositivo per mostrare banner fuori dalle partite e annunci facoltativi con premio. Puoi cambiare scelta nelle Impostazioni.",
                 "Google AdMob uses device data to show banners outside play and optional rewarded ads. You can change this in Settings."))
             .setNegativeButton(tr("Disattiva","Disable"),(d,i)->choose(false))
-            .setPositiveButton(tr("Attiva","Enable"),(d,i)->choose(true))
+            .setPositiveButton(tr("Accetta","Accept"),(d,i)->choose(true))
             .setOnCancelListener(d->choose(false));
         if (!BuildConfig.TEST_ADS && consent().getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
             dialog.setNeutralButton(tr("Privacy Google","Google privacy"),(d,i)->{
@@ -83,7 +98,8 @@ final class GameAds {
                 });
             });
         }
-        dialog.show();
+        AlertDialog shown=dialog.show();
+        shown.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xff008469);
     }
 
     private void choose(boolean allow) {
@@ -96,7 +112,7 @@ final class GameAds {
     private void prepare() {
         if (closed || asking || !foreground) return;
         if (!preferences.contains("allowed")) {
-            // Keep the first launch clear. Ask between games or on a requested reward.
+            // Fallback for an older WebView or a missing startup response.
             if (pending!=null || "daily".equals(placement) || "rush".equals(placement) || "lesson".equals(placement)) preferences();
             return;
         }

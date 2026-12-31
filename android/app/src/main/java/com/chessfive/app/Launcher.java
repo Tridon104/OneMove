@@ -61,6 +61,7 @@ public final class Launcher extends ComponentActivity {
         Uri.Builder game = Uri.parse(origin+"/_game/"+page+".html?app=android").buildUpon()
             .appendQueryParameter("ui",getSharedPreferences("ui",0).getString("language","en"));
         if(GATE.equals(origin))return game.appendQueryParameter("mode",mode).build().toString();
+        if(SITE.equals(origin) && GameAds.needsChoice(this))game.appendQueryParameter("adChoice","ask");
         String action = getIntent().getAction();
         if ("com.chessfive.daily.DAILY".equals(action)) game.appendQueryParameter("start", "daily");
         if (SITE.equals(origin) && "com.chessfive.daily.CUP".equals(action)) game.appendQueryParameter("view", "cup");
@@ -256,6 +257,7 @@ public final class Launcher extends ComponentActivity {
                     else if(data.startsWith("position:") && data.length()<100)ads.position(data.substring(9));
                     else if(data.startsWith("reward:"))ads.reward(data.substring(7),reply);
                     else if(data.startsWith("cancel:"))ads.cancel(data.substring(7));
+                    else if(data.equals("first-ads:yes") || data.equals("first-ads:no"))ads.firstChoice(data.endsWith(":yes"));
                     else if(data.equals("privacy"))ads.preferences();
                     else if(data.startsWith("share:") && data.length()<8192) {
                         Intent text=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,data.substring(6));

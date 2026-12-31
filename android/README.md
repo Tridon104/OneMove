@@ -1,4 +1,4 @@
-# ChessFive Android 1.9
+# ChessFive Android 1.10
 
 The Android shell opens a signed local React bundle at the ChessFive origin through a WebView request allowlist. It works offline on first launch. Login, score submission, ads and sync require connectivity. Play uses com.chessfive.daily, separate from the direct builds using com.chessfive.app. Sync guest progress before switching apps. Keep the same signing key and application ID for subsequent Play uploads. Game and puzzle changes require a new APK. Run npm ci in the repository root before starting Gradle. The task bundleGame builds the APK assets from android/ui and the shared components. No Next.js service or production credential is needed for this step. A restricted AndroidX message listener accepts only the main frame of the active origin. Only the adult game can reach the account API and the native ad bridge. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
 
@@ -7,6 +7,10 @@ Version 1.0 used a Trusted Web Activity. Sign in with email before switching to 
 ## Source and deployment
 
 This directory and the shared code under ../src are one project. See PASSAGGIO.md for the Italian handoff. The launcher uses a local age screen, a local-only game for ages 13–17, and a separate adult game. A blocked selection stays on the age screen. No date of birth is collected. The choice is stored on the device for 365 days. The website stays 18+.
+
+## First launch
+
+Adults choose analytics and AdMob permissions before reaching the game when either choice is missing. Existing choices are preserved. The local game skips this step. Both modes ask for a Daily Five level once and offer changes from Home. Each day uses one band. After the first answer or hint the level is locked for that day. Three consecutive completions with at least four first-try solves each at the same level unlock an optional suggestion, never an automatic promotion. Historical challenges keep their own course.
 
 ## Test build
 
@@ -59,6 +63,7 @@ javac -d android/build android/app/src/main/java/com/chessfive/app/SkyFlight.jav
 java -ea -cp android/build com.chessfive.app.SkyFlightTest
 node android/ui/smoke.mjs
 node android/ui/age-smoke.mjs
+node android/ui/first-run-smoke.mjs
 node android/ui/studio-smoke.mjs
 node android/ui/tiles-smoke.mjs
 node android/ui/motion-smoke.mjs

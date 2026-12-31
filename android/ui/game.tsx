@@ -26,6 +26,8 @@ import "./bonus.css";
 import "./recap.css";
 import "./tiles.css";
 import "./motion.css";
+import "./first-run.css";
+import {FirstRun} from "./first-run";
 import {Illustration} from "./scenes";
 import {GameArt,type AppScene} from "@/components/app-art";
 import {InlineBanner} from "./inline";
@@ -35,7 +37,10 @@ import {GameHome} from "./home";
 import {loadProgress,setAppLanguageFallback} from "@/lib/progress";
 
 // Share the public game link and the account origin. All assets use absolute paths.
-history.replaceState(null,"","/"+location.search+location.hash);
+const startup=new URLSearchParams(location.search);
+const askAds=!isLocalPlay()&&startup.get("adChoice")==="ask";
+startup.delete("adChoice");
+history.replaceState(null,"","/?"+startup+location.hash);
 const root=createRoot(document.getElementById("game")!);
 setAppLanguageFallback(new URLSearchParams(location.search).get("ui")==="it"?"it":"en");
 if(isLocalPlay()) document.documentElement.dataset.localPlay="true";
@@ -52,7 +57,7 @@ root.render(
   <GameArt.Provider value={renderArt}>
     <AppBanner.Provider value={renderBanner}>
       <AppColourEditor.Provider value={renderEditor}>
-        <AppBonusFace.Provider value={renderFace}><OneMoveApp appHome={GameHome}/></AppBonusFace.Provider>
+        <AppBonusFace.Provider value={renderFace}><FirstRun progress={settings} askAds={askAds}><OneMoveApp appHome={GameHome}/></FirstRun></AppBonusFace.Provider>
       </AppColourEditor.Provider>
     </AppBanner.Provider>
   </GameArt.Provider>

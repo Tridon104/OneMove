@@ -1,6 +1,12 @@
 # ChessFive Android
 
-La versione 1.9.0 ha codice 13 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+La versione 1.10.0 ha codice 14 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+
+## Primo avvio e livello della sfida
+
+Dopo la verifica dell’età, gli adulti vedono una finestra in primo piano per le scelte privacy ancora da effettuare. Le scelte già registrate restano valide. I giocatori dai 13 ai 17 anni passano direttamente alla scelta del livello, sempre in modalità locale.
+
+La Home permette di cambiare livello. Dopo una risposta o un aiuto il nuovo livello parte il giorno successivo. Tre sfide consecutive allo stesso livello con almeno quattro soluzioni al primo tentativo per ciascuna fanno comparire il suggerimento di salire. La scelta resta al giocatore. I codici da 4 a 8 identificano i cinque livelli nei salvataggi e negli inviti. Conserva gli identificativi e l’ordine dei puzzle per mantenere compatibili archivio e sfide condivise.
 
 ## Dove intervenire
 
@@ -17,7 +23,7 @@ La versione 1.9.0 ha codice 13 e identificativo com.chessfive.daily. I sorgenti 
 
 1. Crea un ramo di lavoro da main. Installa le dipendenze con `npm ci` dalla radice. Usa Node 22, JDK 17 o 21 e Android SDK 36.
 2. Esegui `npm test` e `npm run build`. Per Android entra in `android` ed esegui `./gradlew assembleRelease bundleRelease lintRelease`.
-3. Dalla radice esegui `node android/ui/age-smoke.mjs` e `node android/ui/smoke.mjs`, poi `node android/ui/studio-smoke.mjs` con Playwright e Chromium installati. Verifica anche su Android. Sotto i 13 anni l’accesso è bloccato. Dai 13 ai 17 anni il gioco resta locale, senza invii, account, pubblicità e classifiche online. Solo gli adulti possono accedere alle funzioni online. Il sito resta 18+.
+3. Dalla radice esegui `node android/ui/age-smoke.mjs`, `node android/ui/first-run-smoke.mjs` e `node android/ui/smoke.mjs`, poi `node android/ui/studio-smoke.mjs` con Playwright e Chromium installati. Verifica anche su Android. Sotto i 13 anni l’accesso è bloccato. Dai 13 ai 17 anni il gioco resta locale, senza invii, account, pubblicità e classifiche online. Solo gli adulti possono accedere alle funzioni online. Il sito resta 18+.
 4. Integra su main le modifiche testate. Hostinger riceve in automatico il contenuto del repository. Le modifiche fatte solo nel File Manager di Hostinger non tornano su GitHub e possono andare perse al deploy successivo.
 5. Le installazioni Android si aggiornano tramite Google Play. Per una nuova versione incrementa versionCode e versionName in app/build.gradle, ricompila, firma fuori dal repository e carica il bundle sul canale autorizzato. La build predefinita usa AdMob di test.
 

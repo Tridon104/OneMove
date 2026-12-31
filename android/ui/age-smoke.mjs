@@ -50,6 +50,9 @@ try{
   assert.equal(await page.locator("html").getAttribute("lang"),"en");
   assert.equal(await page.locator(".tournament,.game-ad-space,.profile-login").count(),0);
   assert.doesNotMatch(await page.innerText("body"),/Cup|Friends|Account|Sign in|Ads\b|Premium/i);
+  await page.locator("[data-level='2']").tap();
+  assert.equal(await page.locator(".cf-first-privacy").count(),0);
+  await page.locator(".cf-levels .action").tap();
   await page.locator(".wallet .icon-btn").tap();
   await page.locator(".modal").waitFor();
   assert.doesNotMatch(await page.innerText(".modal"),/AdMob|Sign in|Public rankings|Optional statistics/i);

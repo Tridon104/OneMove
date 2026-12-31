@@ -15,6 +15,8 @@ try{
     return route.abort();
   });
   await page.addInitScript(()=>{
+    localStorage["cf-choice-v1"]??=JSON.stringify({enabled:false});
+    localStorage["one-move-progress-v1"]??=JSON.stringify({dailyTrack:6});
     window.ChessFiveMobile={postMessage:()=>{},onmessage:null};
   });
   await page.goto("https://chessfive.com/_game/index.html?app=android&ui=en");
@@ -51,9 +53,9 @@ try{
   await shot("swatches");
   await nav.first().tap();
   await el(".games button").nth(1).tap();
-  await sprite("[data-course-path]","paths");
-  assert.equal(await el("[data-course-path]").count(),6);
-  await el("[data-course-path]").first().scrollIntoViewIfNeeded();
+  await sprite(".modal [data-course-path]","paths");
+  assert.equal(await el(".modal [data-course-path]").count(),6);
+  await el(".modal [data-course-path]").first().scrollIntoViewIfNeeded();
   await shot("paths");
   await el(".modal-x").tap();
   await el(".modal").waitFor({state:"hidden"});
