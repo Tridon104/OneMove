@@ -40,6 +40,10 @@ export function Dashboard(){
   useEffect(()=>{
     if(!data||!key)return;
     const abort=new AbortController();
+    // The health route schedules due Google reports after responding, even
+    // when the dashboard is the only traffic. No admin credentials required.
+    if(!document.hidden)void fetch("/api/status",{credentials:"omit",cache:"no-store",signal:abort.signal}).catch(()=>{});
+
     const update=async()=>{
       if(document.hidden)return;
       try{

@@ -54,3 +54,31 @@ test("AdMob refresh token is encrypted and authenticated",t=>{
   const value=lock("sample");assert.equal(unlock(value),"sample");
   process.env.ADMOB_CLIENT="b".repeat(90);assert.throws(()=>unlock(value));
 });
+
+import {dailyEconomy,type GoogleData} from "../src/lib/google-totals";
+test("Daily profit requires current real reports, confirmed orders and matching currency",()=>{
+  const day="2026-10-12",now=Date.parse(day);
+  const g:GoogleData={
+    sync:["admob","ads","play"].map(provider=>({provider,success:now,status:"ok"})),
+    admob:[{day,banner:45,video:120,banners:2,videos:3}],
+    ads:[{day,micros:0}],active:1,
+    sales:[{day,currency:"EUR",micros:2000000,n:1,renewals:0,refunds:0}]
+  };
+  const margin=()=>dailyEconomy(g,day,day,now)[0].margin;
+  assert.equal(margin(),2000165);
+  assert.equal(dailyEconomy(g,"2026-10-11",day,now)[1].margin,null);
+  assert.equal(dailyEconomy(g,day,day,now+86400000)[0].margin,null);
+  g.ads[0].micros=3000000;
+  assert.equal(margin(),-999835);
+  g.pending=1;assert.equal(margin(),null);
+  g.pending=0;g.sales[0].currency="USD";assert.equal(margin(),null);
+  g.sales=[];g.sync[2].status="test";assert.equal(margin(),null);
+  assert.equal(dailyEconomy(g,day,day,now)[0].play,null);
+  assert.deepEqual(dailyEconomy(g,day,"2026-10-10",now),[]);
+});
+test("AdMob can report a EUR estimate, never accept delayed data as fresh",()=>{
+  const header={header:{localizationSettings:{currencyCode:"EUR"}}};
+  const rows=(type:string)=>adRows([header,{footer:{warnings:[{type}]}}],["2026-10-12"]);
+  assert.equal(rows("REPORT_CURRENCY_NOT_ACCOUNT_CURRENCY")[0].banner,0);
+  assert.throws(()=>rows("DATA_DELAYED"));
+});

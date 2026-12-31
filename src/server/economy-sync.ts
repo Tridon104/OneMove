@@ -57,12 +57,13 @@ export async function syncGoogle(db:Client,now=Date.now()){
   await Promise.allSettled([refresh(db,"play",now),refresh(db,"admob",now)]);
 }
 export async function googleDashboard(db:Client){
-  const [sync,ads,admob,sales,active]=await db.batch([
+  const [sync,ads,admob,sales,active,pending]=await db.batch([
     "SELECT provider,success,status FROM google_sync",
     "SELECT * FROM google_cost WHERE day>=date('now','-89 days')",
     "SELECT * FROM google_admob WHERE day>=date('now','-89 days')",
     "SELECT day,currency,sum(micros) AS micros,sum(renewal) AS renewals,count(*) AS n,sum(refunded) AS refunds FROM play_sales WHERE day>=date('now','-89 days') AND checked>0 GROUP BY day,currency",
-    {sql:"SELECT count(*) AS n FROM play_pass WHERE plan IN ('active','ending') AND expiry>?",args:[Date.now()]}
+    {sql:"SELECT count(*) AS n FROM play_pass WHERE plan IN ('active','ending') AND expiry>?",args:[Date.now()]},
+    "SELECT count(*) AS n FROM play_sales WHERE day>=date('now','-89 days') AND checked=0"
   ],"read");
-  return {sync:sync.rows,ads:ads.rows,admob:admob.rows,sales:sales.rows,active:active.rows[0].n};
+  return {sync:sync.rows,ads:ads.rows,admob:admob.rows,sales:sales.rows,pending:pending.rows[0].n,active:active.rows[0].n};
 }

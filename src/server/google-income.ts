@@ -15,7 +15,7 @@ const unit=(id:string)=>"ca-app-"+publisher.slice(9)+"/"+id;
 export function adRows(raw:unknown,range:string[]){
   const records=z.array(z.object({header:z.object({localizationSettings:z.object({currencyCode:z.literal("EUR")})}).optional(),
     row:line.optional(),footer:z.object({warnings:z.array(z.object({type:z.string()})).optional()}).optional()})).parse(raw);
-  if(!records[0]?.header||!records.at(-1)?.footer||records.at(-1)?.footer?.warnings?.length)throw Error("report");
+  if(!records[0]?.header||!records.at(-1)?.footer||records.at(-1)?.footer?.warnings?.some(w=>w.type!=="REPORT_CURRENCY_NOT_ACCOUNT_CURRENCY"))throw Error("report");
   const rows=new Map(range.map(day=>[day,{day,banner:0,video:0,banners:0,videos:0}]));
   for(const record of records.slice(1,-1)){
     if(!record.row)throw Error("row");
