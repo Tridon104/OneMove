@@ -26,7 +26,7 @@ export function SavePuzzle({progress,puzzle}:{progress:Progress;puzzle:Puzzle}){
 
 export function CoachLink({progress,open}:{progress:Progress;open:()=>void}){
   const t=labels(progress.language);
-  return <button className="pico-link mentor-card" onClick={open}>
+  return <button className="pico-link mentor-card" aria-haspopup="dialog" onClick={open}>
     <span><Pico mood="wave"/></span>
     <span>Pico Coach<small>{t("Tecniche, ripasso e preferiti","Skills, review & favourites")}</small></span><ChevronRight/>
   </button>;

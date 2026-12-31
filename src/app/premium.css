@@ -121,7 +121,7 @@ nav .premium-tab[aria-current], .top nav .premium-tab[aria-current] {
 .premium-link[data-member="true"] b { color:#ffdc66; }
 .premium-link[data-member="true"] small { color:#eeeaff; }
 .profile-shortcut:active { transform:translateY(2px); }
-.pass-top .premium-badge {
+.rank-number .premium-badge {
   display:inline-flex; align-items:center; gap:5px; padding:3px 11px 3px 5px;
   background:linear-gradient(120deg,#ffec93,#ffbf31); color:#392260; border:1px solid #fff4bc;
   box-shadow:0 3px #0002; border-radius:24px; font:630 15px/1 var(--display); letter-spacing:0;
@@ -177,7 +177,6 @@ nav .premium-tab[aria-current], .top nav .premium-tab[aria-current] {
 .royal-boards strong {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;font-size:clamp(11px,3.25vw,14px);line-height:1.15;overflow-wrap:anywhere;min-height:26px;font-weight:900}
 .royal-boards button[aria-pressed=true] {border-radius:11px;background:#d4fcf0;box-shadow:0 0 0 2px #009c80;color:#006550}
 .royal-boards p {margin:5px 0 0;font-size:13px;line-height:1.32;color:#55457a;font-weight:760}
-.profile.rank-pass[data-royal=true] {border:3px solid #f5bf46;box-shadow:0 4px #bc7426,inset 0 0 0 2px #ffeab0;background:radial-gradient(ellipse at 92% 0,#884dd1 0,transparent 58%),linear-gradient(125deg,#241752,#463897)}
 .plan-jump {display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 16px;min-height:44px;background:#ffe69d;color:#482903;border-radius:22px;font-size:15px;font-weight:900;margin-top:12px}
 .plan-jump svg {transform:rotate(90deg)}
 .premium-fine a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:#443782}

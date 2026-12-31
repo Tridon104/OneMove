@@ -1,3 +1,4 @@
+import {TitleCrown} from "./art/highlights";
 import {AppArt,GameArt} from "./app-art";
 import {RoyalBoards} from "./royal-boards";
 import {BoardLab,useTrial} from "./video-rewards";
@@ -74,8 +75,10 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
       <div className="player-row">
         <div className="player-card">
           <Profile progress={progress} premium={premium}/>
-          <button className="title-picker" onClick={()=>chooseTitle(true)}>
-            <Crown size={18}/>{t("Cambia titolo","Change title")}<ChevronRight size={18}/>
+          <button className="title-picker" aria-haspopup="dialog" onClick={()=>chooseTitle(true)}>
+            <TitleCrown/><span>{t("Cambia titolo","Change title")}</span>
+            <b aria-label={t("Titoli sbloccati","Unlocked titles")}>{progress.unlockedTitles.length+Number(premium)}/{allTitles.length+Number(premium)}</b>
+            <ChevronRight size={19} strokeWidth={3} aria-hidden="true"/>
           </button>
         </div>
         <div className="stats">

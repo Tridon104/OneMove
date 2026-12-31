@@ -565,7 +565,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     {!appHome&&header}
     <main className="wrap content" key={screen}>
       {screen === "home" ?
-        <HomeView week={()=>setPanel("streak")} premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily")} rush={rush}
+        <HomeView coach={()=>setPanel("training")} week={()=>setPanel("streak")} premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily")} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
         screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
         screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}

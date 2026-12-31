@@ -116,20 +116,6 @@
 [data-tier="3"] { --tier:#aa345c; }
 [data-tier="4"] { --tier:#b15713; }
 [data-tier="5"] { --tier:#29255e; }
-.rank-pass {
-  background:radial-gradient(circle at 105% -10%,#ffffff26 0 30%,transparent 30.3%),
-    linear-gradient(128deg,#152944,var(--tier));
-  color:white; box-shadow:0 5px #112941,inset 0 0 0 3px #ffffff25; border-color:#ffdc81;
-}
-.rank-pass .level :is(small,p),.rank-pass .profile-link,.rank-pass .xp-line,.rank-pass .preview-board { color:#e4f6ff; }
-.rank-pass .level h2 { font-size:clamp(23px,3vw,30px); margin:4px 0; }
-.rank-pass .xp-line b,.pass-top span,.pass-foot b { color:#ffe082; }
-.pass-top,.pass-foot { display:flex; flex-wrap:wrap; gap:5px; justify-content:space-between; align-items:center; font-size:13px; font-weight:900; }
-.pass-top { margin-bottom:16px; }
-.pass-top span { letter-spacing:.1em; }
-.pass-foot { margin-top:14px; padding-top:11px; border-top:1px solid #ffffff44; }
-.rank-pass .track { background:#ffffff40; }
-.rank-pass .track span { background:linear-gradient(90deg,#ffaf28,#ffe89d); }
 .rank-current,.rank-list li { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:17px; }
 .rank-current { background:#172e50; color:#ffe696; font-weight:900; }
 .rank-list li { border:2px solid transparent; }
@@ -139,17 +125,13 @@
 .rank-list strong { font:600 19px var(--display); }
 .rank-list small { display:block; font-weight:850; color:var(--secondary-ink); }
 @media(max-width:940px) { .dashboard .level h2 { max-width:9ch; } }
-.shield > svg:first-child { width:100%; } .rank-pass .shield { width:60px; } .rank-pass .level { gap:11px; }
+.shield > svg:first-child { width:100%; }
 
 .cabinet [data-locked="true"] { color:#405873; border-style:dashed; }
 .cabinet [data-locked="true"] svg.lucide-lock-keyhole { color:#526b82; }
 .new-badges .medal { animation:badge-pop .36s ease-out; }
 @keyframes badge-pop { from{transform:scale(.7)} 65%{transform:scale(1.12)} to{transform:scale(1)} }
 
-.player-card { min-width:0; display:grid; gap:10px; align-content:start; }
-.title-picker { display:flex; align-items:center; justify-content:center; gap:8px; padding:9px; min-height:46px;
-  color:#644419; background:#fff4d9; border:1px solid #f3d9a1; font-weight:900; border-radius:15px; }
-.rank-pass .level > div { min-width:0; overflow-wrap:anywhere; }
 .collection-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .collection-groups .panel { display:grid; gap:4px; place-items:center; padding:12px 2px; min-width:0; font-size:16px; }
 .collection-groups small { font-size:13px; font-weight:850; font-variant-numeric:tabular-nums; }
@@ -168,4 +150,67 @@
   .collection-groups { gap:6px; }
   .collection-groups .panel { font-size:clamp(13px,3.8vw,16px); border-radius:16px; }
   .title-option .art-icon { width:26px; }
+}
+
+/* The whole landscape opens the ladder. Titles are a separate action. */
+.player-card{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
+.cabinet .rank-pass{
+  --pad:clamp(13px,4vw,19px);
+  display:block;width:100%;padding:0 var(--pad) 12px;overflow:hidden;
+  border:0;border-radius:24px;color:#183852;text-align:left;background:white;
+  box-shadow:0 4px #dce7f1,0 6px 16px #2b487309;
+}
+.rank-scene{
+  position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;
+  min-height:128px;padding:13px 20% 29px 4%;margin-inline:calc(-1 * var(--pad));
+  background:linear-gradient(#b3eaff,#e4fbff 76%);
+}
+.rank-pass[data-royal=true] .rank-scene{background:linear-gradient(145deg,#e1d3ff,#ffeac1)}
+.rank-pass[data-royal=true]{box-shadow:0 4px #f4cf77,inset 0 0 0 2px #ffe4a3}
+.rank-valley,.rank-valley svg{position:absolute;inset:auto 0 0;width:100%;pointer-events:none}
+.rank-valley{z-index:-1;overflow:hidden;height:100%}
+.rank-valley svg:first-child{height:128px}
+.rank-valley svg:last-child{width:min(27%,107px);right:-2%;left:auto}
+.rank-scene .crest{width:clamp(62px,19vw,84px);filter:drop-shadow(0 4px 0 #154a8324)}
+.rank-id{min-width:0;overflow-wrap:anywhere;line-height:1.1}
+.rank-number{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.rank-number>span:last-child{padding:4px 10px;background:#ffffffd9;border-radius:20px;font:620 14px/1.1 var(--display);color:#205587}
+.rank-number .premium-badge{font-size:13px;padding:3px 7px}
+.rank-number .premium-badge svg{width:21px;height:18px}
+.cabinet .rank-id h2{display:block;color:#182f50;margin:5px 0 3px;font:660 clamp(23px,7vw,30px)/1.07 var(--display)}
+.rank-id p{font-weight:900;color:#31526b;font-size:15px;line-height:1.15}
+.rank-owner,.rank-footer,.rank-prize,.rank-footer strong,.rank-owner span,.rank-pass .pinned-name,.rank-pass .xp-line strong{
+  display:flex;align-items:center;gap:6px;min-width:0
+}
+.rank-owner{margin:12px 0 8px;justify-content:space-between;font:600 17px/1.22 var(--display)}
+.rank-owner b{overflow-wrap:anywhere;font-weight:600}
+.rank-owner span{flex:none;color:#1164a1;font-size:15px;border-radius:20px;background:#e7f6ff;padding:4px 10px 4px 6px}
+.rank-owner svg{width:20px;height:20px}
+.rank-pass .pinned-name{font-size:14px;font-weight:850;margin:5px 0 9px}
+.rank-pass .pinned-name .medal{width:27px}
+.rank-pass .track{height:12px;background:#e3edf6;box-shadow:inset 0 2px #2943850c}
+.rank-pass .track span{background:linear-gradient(to right,#1cabff,#28d8c0)}
+.profile.rank-pass .xp-line{margin-top:7px;line-height:1.18;font-size:14px;align-items:center;flex-wrap:wrap;gap:4px}
+.rank-pass .xp-line b{color:#206fa9}
+.rank-pass .xp-line strong{color:#305375;gap:1px;overflow-wrap:anywhere}
+.rank-footer{margin-top:13px;padding-top:10px;border-top:2px solid #edf3fa;flex-wrap:wrap;justify-content:space-between;row-gap:10px}
+.rank-prize{gap:9px;font:590 15px/1.15 var(--display);flex:1 1 105px;overflow-wrap:anywhere}
+.rank-prize i{flex:none;width:33px;height:33px;border-radius:8px;transform:rotate(-6deg);background-size:50% 50%;box-shadow:0 2px #2f466344,inset 0 0 0 1px #13395d24}
+.rank-prize small{display:block;color:#587489;font:850 12px/1.3 'Nunito Variable',sans-serif}
+.rank-footer strong{margin-left:auto;background:#ddfaf3;color:#006e60;border-radius:15px;padding:9px 8px 9px 12px;font:600 14px/1.15 var(--display);gap:2px}
+.rank-footer strong:only-child{width:100%;justify-content:center}
+.cabinet .title-picker{
+  position:relative;display:flex;align-items:center;gap:10px;padding:6px 13px 6px 6px;min-height:66px;
+  background:radial-gradient(circle at 11% 22%,#fffef1 0,transparent 23%),linear-gradient(112deg,#ffdf81,#fff0c8 52%,#fff8dc);
+  box-shadow:0 4px #f0cb70,inset 0 2px #fff8cc;border:1px solid #ffdc7f;
+  border-radius:21px;color:#6b3b0d;text-align:left;font:610 clamp(17px,5vw,20px)/1.1 var(--display);
+}
+.title-picker .title-crown{width:clamp(55px,17vw,72px);flex:none;height:auto}
+.title-picker b{margin-left:auto;background:#fff9e9;box-shadow:0 2px #dfa14a44;font:610 14px var(--display);padding:4px 9px;border-radius:14px}
+.title-picker svg:last-child{flex:none}
+@media(max-width:350px){
+  .cabinet .title-picker{gap:6px;padding-right:8px}
+  .rank-scene{gap:9px}
+  .rank-id p{font-size:14px}
+  .rank-footer strong{font-size:13px;padding:8px}
 }

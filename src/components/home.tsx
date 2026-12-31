@@ -1,3 +1,5 @@
+import {RankValley,ResultMedal} from "./art/highlights";
+import {CoachLink} from "./pico-training";
 import {dailyTrack,levelOf} from "@/lib/daily-level";
 import {GameArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
@@ -106,34 +108,43 @@ export function Profile({ progress, compact = false, premium = false }: { progre
   return (
     <>
     <button data-royal={premium&&!compact} className={"panel profile" + (compact ? " ascent" : " rank-pass")} data-tier={Math.floor((level-1)/4)} onClick={()=>setOpen(true)}>
-      {!compact && <div className="pass-top">{premium?<span className="premium-badge"><RoyalCrest/> Premium</span>:<span>CHESSFIVE ✦ {t("RANGO","RANK")}</span>}<b>{progress.username ?? t("Giocatore","Player")}</b></div>}
       {compact ? <div className="route">
         <Crest level={level}/>
         <div><small>{t("Livello","Level")} {level}</small><h2>{localName(rank.title,lang)}</h2></div>
         {upcoming && <><ChevronRight size={19}/><div><small>{t("Prossimo","Next")} · {level+1}</small><h2>{localName(upcoming.title,lang)}</h2></div>
           <Crest level={level+1}/></>}
-      </div> : <div className="level">
+      </div> : <div className="rank-scene">
+        <RankValley/>
         <Crest level={level}/>
-        <div>
-          <small>{t("Livello", "Level")} {level}</small>
+        <div className="rank-id">
+          <div className="rank-number">{premium&&<span className="premium-badge"><RoyalCrest/> Premium</span>}
+            <span>{t("Livello","Level")} {level}</span>
+          </div>
           <h2>{localName(rank.title, lang)}</h2>
           <p>{localName(!premium&&progress.activeTitle===ROYAL_TITLE?"Quiet Eye":progress.activeTitle, lang)}</p>
-          {progress.featured && <p className="pinned-name"><Medal id={progress.featured}/>{badgeInfo(progress.featured,lang).name}</p>}
         </div>
-        <ChevronRight className="profile-link" />
       </div>}
+      {!compact&&<div className="rank-owner">
+        <b>{progress.username || t("Giocatore","Player")}</b>
+        <span><Icon name="gem"/>{progress.xp.toLocaleString(lang)} XP</span>
+      </div>}
+      {!compact&&progress.featured&&<span className="pinned-name"><Medal id={progress.featured}/>{badgeInfo(progress.featured,lang).name}</span>}
       <div className="track" role="progressbar" aria-label={t("Progresso livello","Level progress")} aria-valuenow={Math.floor(pct)}>
         <span style={{ width: `${pct}%` }} />
       </div>
       <div className="xp-line">
         <b>{upcoming ? (upcoming.minXp - progress.xp) + t(" XP mancanti", " XP to go") : t("Livello massimo", "Max level")}</b>
-        {!compact && upcoming && <strong>→ {localName(upcoming.title,lang)}</strong>}
+        {!compact && upcoming && <strong><ChevronRight size={16}/> {localName(upcoming.title,lang)}</strong>}
         {compact && reward && <span className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
           {localName(reward.name,lang)}</span>}
       </div>
-      {!compact && reward && <div className="preview-board"><i style={{background:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
-        {t("Scacchiera", "Board")} · {localName(reward.name,lang)}</div>}
-      {!compact && <div className="pass-foot"><b>{progress.xp.toLocaleString(lang)} XP</b>{t("Tutti i livelli","All levels")} →</div>}
+      {!compact&&<div className="rank-footer">
+        {reward&&<span className="rank-prize">
+          <i style={{backgroundImage:`conic-gradient(${reward.dark} 25%,${reward.light} 0 50%,${reward.dark} 0 75%,${reward.light} 0)`}}/>
+          <span><small>{t("Scacchiera","Board")}</small>{localName(reward.name,lang)}</span>
+        </span>}
+        <strong>{t("Tutti i livelli","All levels")}<ChevronRight size={17}/></strong>
+      </div>}
     </button>
     {open && <RankLadder progress={progress} close={()=>setOpen(false)}/>}
     </>
@@ -175,10 +186,10 @@ export function dayLabel(date: string, language: Language) {
 
 type Props = {
   progress: Progress; date: string; daily: () => void; rush: () => void;
-  week:()=>void; premiumLink:ReactNode; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
+  coach:()=>void; week:()=>void; premiumLink:ReactNode; reminder?:()=>void; install:(()=>void)|null; archive: () => void; chapters: () => void; cup: () => void; chest: () => void; profile: () => void; info:()=>void; claim: (mission: Mission) => void;
 };
 
-export function Home({ week,premiumLink,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
+export function Home({ coach,week,premiumLink,reminder,install, progress, date, daily, rush, archive, chapters, cup, chest, profile, claim, info }: Props) {
   const t = labels(progress.language);
   const today = progress.daily[date];
   const course=levelOf(dailyTrack(progress,date));
@@ -212,8 +223,8 @@ export function Home({ week,premiumLink,reminder,install, progress, date, daily,
               <div className="date"><CalendarDays size={16} />{dayLabel(date, progress.language)}</div>
               <h1>{t("Sfida del giorno", "Daily Five")}</h1>
               <div className="meta"><Puzzle />{t("5 puzzle", "5 puzzles")} <i /><Clock3 />2 min</div>
-              <button className="action start" onClick={ready ? chest : daily}>
-                {ready ? <Chest /> : <Play fill="currentColor" />}
+              <button className="action start" data-results={done&&!ready||undefined} onClick={ready ? chest : daily}>
+                {ready ? <Chest /> : done ? <ResultMedal/> : <Play fill="currentColor" />}
                 {ready ? t("Apri forziere", "Open chest") : done ? t("Risultati", "Results") :
                  steps.length===5 ? t("Ripassa","Review") : steps.length ? t("Riprendi", "Resume") + " " + (steps.length+1) + "/5" : <><span className="long-cta">{t("Gioca la sfida di oggi", "Play today’s challenge")}</span><span className="short-cta">{t("Gioca oggi","Play today")}</span></>}
               </button>
@@ -243,6 +254,7 @@ export function Home({ week,premiumLink,reminder,install, progress, date, daily,
           </div>
           <ChevronRight/>
         </button>
+        <CoachLink progress={progress} open={coach}/>
         <div className="modes">
           <button className="mode rush" onClick={rush}>
             <div className="mode-icon"><RushArt/></div>

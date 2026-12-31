@@ -393,3 +393,10 @@ section.cf-pass {flex-direction:column; align-items:stretch;}
 .pico-breakdown summary {cursor:pointer;font-weight:850;padding:10px 0}
 .pico-breakdown p {display:flex;justify-content:space-between;gap:8px;padding:5px 0}
 .pico-breakdown strong {display:block;padding-top:8px}
+.dashboard .activities>.mentor-card{order:2;margin-block:14px;width:100%;padding:7px 15px 7px 8px;
+  color:#fff;background:linear-gradient(120deg,#1d89d4,#4d54c6);border:0;box-shadow:0 4px #2a449b;font-size:21px}
+.dashboard .activities>.mentor-card small{color:#f2fbff}
+.dashboard .activities>.mentor-card>span:first-child{width:68px}
+.dashboard .start[data-results]{background:linear-gradient(145deg,#009f86,#00796e);gap:8px}
+.dashboard .start .result-medal{width:36px;height:auto;margin-block:-6px}
+@media(max-width:940px){.dashboard .activities>.mentor-card{order:initial;margin-block:0}}
