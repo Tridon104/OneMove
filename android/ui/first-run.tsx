@@ -1,5 +1,6 @@
 import {useEffect,useState,type ReactNode} from "react";
-import {ArrowRight,Check,ChevronRight,ShieldCheck,SlidersHorizontal,TrendingUp} from "lucide-react";
+import {ArrowRight,Check,ChevronRight,ShieldCheck,SlidersHorizontal} from "lucide-react";
+import {LevelCrest,bands} from "./level-crest";
 import {Brand} from "@/components/brand";
 import {Pico} from "@/components/art/pico";
 import {Modal} from "@/components/modal";
@@ -11,7 +12,6 @@ import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
 import {todayKey} from "@/lib/schedule";
 import {isTrack,lockedDaily,pickTrack,suggestedTrack,tracks,type Track} from "@/lib/daily-level";
 
-const pieces="pnbrq";
 const name=(track:Track,lang:Language)=>dailyDifficulty(track-4,lang);
 function save(track:Track){
   const progress=loadProgress();
@@ -21,20 +21,13 @@ function save(track:Track){
 function Levels({lang,initial,locked,done}:{lang:Language;initial?:Track;locked:boolean;done:()=>void}){
   const t=labels(lang);
   const [picked,pick]=useState(initial);
-  const lines=[
-    t("Sto imparando a giocare","I’m learning how to play"),
-    t("Conosco le regole","I know how the pieces move"),
-    t("So riconoscere le tattiche","I spot common tactics"),
-    t("Calcolo diverse mosse","I calculate several moves ahead"),
-    t("Cerco combinazioni complesse","I want complex combinations"),
-  ];
   return <div className="cf-levels">
-    <p>{locked?t("Il nuovo livello partirà domani. La sfida di oggi resta invariata.","Your new level starts tomorrow. Today’s challenge stays the same."):
-      t("Tutti e 5 i puzzle del giorno saranno del livello che scegli.","All 5 daily puzzles will match the level you choose.")}</p>
+    <p>{locked?t("Il nuovo livello parte domani.","Your new level starts tomorrow."):
+      t("Scegli la fascia per i 5 puzzle di oggi.","Pick a level for today’s 5 puzzles.")}<br/>{t("L’Elo è una stima della difficoltà.","Elo estimates puzzle difficulty.")}</p>
     <div role="group" aria-label={t("Difficoltà","Difficulty")}>
       {tracks.map((track,i)=><button type="button" key={track} aria-pressed={picked===track} data-level={i+1} onClick={()=>pick(track)}>
-        <span className="path-art" data-course-path={pieces[i]} aria-hidden="true"/>
-        <span><b>{name(track,lang)}</b><small>{lines[i]}</small></span>
+        <LevelCrest track={track}/>
+        <span><b>{name(track,lang)}</b><small>{bands[track].range} Elo</small></span>
         <i>{picked===track&&<Check size={17} strokeWidth={3.5}/>}</i>
       </button>)}
     </div>
@@ -59,9 +52,15 @@ function Privacy({lang,stats,ads,done}:{lang:Language;stats:boolean;ads:boolean;
     <section className="cf-first-privacy" role="dialog" aria-modal="true" aria-labelledby="cf-first-title">
       <div className="cf-safety"><Pico mood="wave"/><ShieldCheck strokeWidth={2.2}/></div>
       <h1 id="cf-first-title">{t("La tua privacy","Your privacy")}</h1>
-      {stats&&<p>{t("Con il tuo permesso contiamo le partite e quante volte torni a giocare.","With your permission we count games and how often you come back.")}</p>}
-      {ads&&<p>{t("Per i banner e i video con premio, Google AdMob può usare IP, identificatori del dispositivo, interazioni e dati diagnostici.","For banners and rewarded ads, Google AdMob may use your IP, device IDs, interactions and diagnostics.")}</p>}
-      <p>{t("Puoi giocare anche se rifiuti e cambiare idea nelle impostazioni.","You can play if you decline and change your mind in Settings.")} <a href="https://chessfive.com/privacy-android.html">{t("Informativa","Privacy policy")}</a></p>
+      <p>{stats&&ads?t("Vuoi attivare le statistiche di gioco e gli annunci di Google AdMob?","Allow game analytics and Google AdMob ads?"):
+        stats?t("Vuoi attivare le statistiche di gioco?","Allow game analytics?"):t("Vuoi attivare gli annunci di Google AdMob?","Allow Google AdMob ads?")}</p>
+      <p>{t("Puoi giocare anche senza e cambiare idea nelle Impostazioni.","You can play either way and change your choices in Settings.")}</p>
+      <details className="cf-data">
+        <summary>{t("Quali dati vengono usati?","What data is used?")}<ChevronRight size={18}/></summary>
+        {stats&&<p>{t("Le statistiche raggruppano partite, ritorni e provenienza dalle campagne, senza identificativi dei giocatori. I conteggi vengono eliminati dopo 180 giorni.","We count games, return visits and campaign sources in aggregate, without player IDs. Counts are deleted after 180 days.")}</p>}
+        {ads&&<p>{t("Per mostrare e misurare banner e video con premio, valutarne le prestazioni e prevenire frodi, Google AdMob può usare indirizzo IP, posizione approssimativa dall’IP, identificativi pubblicitari e del dispositivo, interazioni e dati diagnostici.","Google AdMob may use your IP address, approximate location from IP, advertising and device IDs, interactions and diagnostics to show and measure banners and rewarded videos, assess performance and prevent fraud.")}</p>}
+      </details>
+      <a href="https://chessfive.com/privacy-android.html">{t("Informativa sulla privacy","Privacy policy")}</a>
       {custom&&<>
         {stats&&<label><input type="checkbox" checked={analytics} onChange={e=>setAnalytics(e.target.checked)}/>{t("Statistiche facoltative","Optional analytics")}</label>}
         {ads&&<label><input type="checkbox" checked={display} onChange={e=>setDisplay(e.target.checked)}/>{t("Annunci AdMob","AdMob ads")}</label>}
@@ -94,7 +93,7 @@ export function FirstRun({progress,askAds,children}:{progress:Progress;askAds:bo
     <div className="cf-first-brand"><Brand/></div>
     <div className="cf-first-hero" aria-hidden={privacy}>
       <div className="scenery"/>
-      <h1>{!privacy&&t("Qual è il tuo livello?","What’s your level?")}</h1>
+      <h1>{!privacy&&t("Scegli il tuo livello","Choose your level")}</h1>
       <div className="cf-first-pico"><div className="plinth"/><Pico mood="cheer"/></div>
     </div>
     {privacy?<Privacy lang={lang} stats={stats} ads={askAds} done={()=>showPrivacy(false)}/>:
@@ -102,7 +101,7 @@ export function FirstRun({progress,askAds,children}:{progress:Progress;askAds:bo
   </main>;
 }
 
-export function LevelControl({progress,date,open,setOpen}:{progress:Progress;date:string;open:boolean;setOpen:(open:boolean)=>void}){
+export function LevelControl({progress,date,open,setOpen,children}:{children:ReactNode;progress:Progress;date:string;open:boolean;setOpen:(open:boolean)=>void}){
   const lang=progress.language,t=labels(lang);
   const current=isTrack(progress.dailyTrack)?progress.dailyTrack:4;
   const today=progress.daily[date],locked=lockedDaily(today);
@@ -111,14 +110,20 @@ export function LevelControl({progress,date,open,setOpen}:{progress:Progress;dat
   const pending=locked&&today.course!==current;
   return <>
     <button className="cf-track" aria-haspopup="dialog" onClick={()=>{offer(false);setOpen(true);}}>
-      <span className="path-art" data-course-path={pieces[(pending&&isTrack(today.course)?today.course:current)-4]} aria-hidden="true"/>
+      <LevelCrest track={pending&&isTrack(today.course)?today.course:current}/>
       <span>{pending&&isTrack(today.course)&&<small>{t("Oggi","Today")} · {name(today.course,lang)}</small>}
         {pending?t("Da domani","Tomorrow"):t("Livello","Level")} · <b>{name(current,lang)}</b></span>
       <strong>{t("Cambia","Change")}<ChevronRight size={17}/></strong>
     </button>
+    {children}
     {next&&<button className="cf-promote" aria-haspopup="dialog" onClick={()=>{offer(true);setOpen(true);}}>
-      <TrendingUp/><span><b>{t("Passi a ","Move up to ")}{name(next,lang)}?</b>
-      <small>{t("3 giorni di fila con almeno 4 su 5 al primo colpo!","3 days in a row with at least 4 out of 5 on your first try!")}</small></span><ChevronRight/>
+      <LevelCrest track={next}/>
+      <span>
+        <small>{t("3 giorni di fila · 4/5 o più al primo colpo","3 days in a row · 4+ on the first try")}</small>
+        <b>{t("Prova il livello ","Try ")}{name(next,lang)}</b>
+        <em>{bands[next].range} Elo</em>
+      </span>
+      <ChevronRight size={20} strokeWidth={3}/>
     </button>}
     {open&&<Modal title={t("Livello della sfida","Daily level")} closeLabel={t("Chiudi","Close")} onClose={()=>setOpen(false)}>
       <Levels lang={lang} initial={upgrade&&next?next:current} locked={locked} done={()=>setOpen(false)}/>

@@ -35,6 +35,14 @@ try{
     assert.equal(await page.evaluate(()=>localStorage["cf-choice-v1"]),undefined);
     assert.equal(await page.evaluate(()=>window.sent.some(s=>s.startsWith("first-ads:"))),false);
     await shot("privacy");
+    const details=el(".cf-data summary");
+    await details.tap();
+    assert.ok(await el(".cf-data p").last().isVisible());
+    assert.match(await el(".cf-data").innerText(),/IP/);
+    await shot("details");
+    await details.tap();
+    assert.equal(await page.evaluate(()=>window.sent.some(s=>s.startsWith("first-ads:"))),false);
+    assert.equal(await page.evaluate(()=>localStorage["cf-choice-v1"]),undefined);
     if(allow===null){
       await el(".cf-preferences").tap();
       assert.equal(await el(".cf-first-privacy input:checked").count(),0);
@@ -45,6 +53,9 @@ try{
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage["cf-choice-v1"]).enabled),allow===true);
     assert.deepEqual(await page.evaluate(()=>window.sent.filter(m=>m.startsWith("first-ads:"))),[allow===false?"first-ads:no":"first-ads:yes"]);
     assert.ok(await el(".cf-levels .action").isDisabled());
+    assert.equal(await el(".cf-levels .cf-crest").count(),5);
+    assert.deepEqual(await el("[data-level] small").allTextContents(),
+      ["700–900 Elo","1050–1250 Elo","1400–1600 Elo","1750–1950 Elo","2100–2300 Elo"]);
     await el("[data-level='3']").tap();
     await shot("level");
     await el(".cf-levels .action").tap();

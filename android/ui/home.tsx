@@ -67,7 +67,7 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
         </div>
       </div>
       <div className="launchpad">
-        <LevelControl progress={progress} date={date} open={levels} setOpen={setLevels}/>
+        <LevelControl progress={progress} date={date} open={levels} setOpen={setLevels}>
         <div className="stones" aria-label={t("Progresso","Progress")}>
           {Array.from({length:5},(_,i)=><span key={i} data-state={steps[i]==="study"?"study":steps[i]?"won":i===steps.length?"now":"later"}
             aria-label={t("Puzzle ","Puzzle ")+(i+1)+(steps[i]==="study"?t(" da ripassare"," to review"):steps[i]?t(" risolto"," solved"):"")}>
@@ -78,6 +78,7 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
           {ready?<Chest/>:<Play fill="currentColor"/>}
           {ready?t("Apri il forziere","Open chest"):done?t("Vedi risultati","See results"):steps.length===5?t("Ripassa","Review"):steps.length?t("Riprendi","Resume")+" "+(steps.length+1)+"/5":t("Gioca ora","Play now")}
         </button>
+        </LevelControl>
       </div>
     </section>
     <Sponsor slot="home" paused={quests||levels}/>
