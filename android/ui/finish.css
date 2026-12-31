@@ -77,3 +77,29 @@ body .modal:has(.how-to) .release-marker{font-size:13px;text-align:center;color:
 .age-box small{display:flex;align-items:center;text-align:left;gap:9px;font-weight:700;color:#516b81;line-height:1.35;margin-top:18px}
 .age-box small svg{flex:none;color:#008769}
 html[data-local-play] .bottom-navigation{grid-template-columns:repeat(2,1fr)}
+
+.game-home .action.start.results-link{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:flex-start;align-items:center;
+  text-align:left;gap:clamp(8px,2.7vw,16px);min-height:67px;padding:4px 13px 5px 8px;
+  background:linear-gradient(115deg,#04c29b,#00977e 48%,#007e73);
+  box-shadow:0 5px #02645b,inset 0 2px #ffffff59;
+  font:635 clamp(19px,5.9vw,24px)/1.1 var(--display);
+}
+.game-home .results-link::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-conic-gradient(from 25deg at 13% 48%,#fff2 0deg 12deg,transparent 12deg 28deg);
+  mask-image:linear-gradient(90deg,black,transparent 46%);
+}
+.game-home .results-link .result-medal{width:clamp(58px,17vw,72px);height:auto;flex:none}
+.game-home .results-link small{display:block;margin-top:3px;color:#defff2;font:850 14px/1.1 'Nunito Variable',sans-serif}
+.game-home .results-link>svg:last-child{margin-left:auto;width:32px;height:32px;padding:6px;border-radius:50%;background:#ffffff2e;flex:none}
+.game-home .action.start.results-link:active{box-shadow:0 2px #02645b}
+.game-links .mentor-card{margin:0 0 2px;min-height:78px;padding:5px 16px 5px 6px;font-size:21px;gap:9px}
+.game-links .mentor-card>span:first-child{width:85px;height:64px;display:grid;place-items:center}
+.game-links .mentor-card [data-pico]{height:64px;width:auto;max-width:100%}
+.game-links .mentor-card small{font-size:14px}
+@media(max-width:350px){
+  .game-home .action.start.results-link{padding-inline:6px 9px;gap:6px}
+  .game-home .results-link small{font-size:13px}
+  .game-home .game-links .mentor-card small{font-size:13px}
+}

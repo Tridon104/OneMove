@@ -1,3 +1,5 @@
+import {CoachLink} from "@/components/pico-training";
+import {ResultMedal} from "@/components/art/highlights";
 import {isLocalPlay} from "@/lib/play-app";
 import {QuestArt} from "./controls";
 import {useState,useSyncExternalStore,type ComponentProps} from "react";
@@ -49,7 +51,7 @@ function dayLabel(date:string,lang:"en"|"it"){
   return lang==="it"?day+" "+month:month+" "+day;
 }
 
-export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,profile,claim,week,info,reminder}:ComponentProps<typeof Home>){
+export function GameHome({coach,progress,date,daily,rush,archive,chapters,cup,chest,profile,claim,week,info,reminder}:ComponentProps<typeof Home>){
   const [levels,setLevels]=useState(false);
   const [quests,show]=useState(false);
   const online=useSyncExternalStore(network,()=>navigator.onLine);
@@ -75,10 +77,17 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
               {steps[i]==="study"?<BookOpen size={16}/>:steps[i]?<Check size={19}/>:i+1}</span>)}
             {!ready&&<button onClick={chest} aria-label={t("Forziere del giorno","Daily chest")}><Chest open={!!today?.chestOpened}/></button>}
           </div>
-          {ready?<DailyReward language={lang} onOpen={chest}/>:
+          {ready?<DailyReward language={lang} onOpen={chest}/>:done?
+            <button className="action start results-link" onClick={daily} aria-haspopup="dialog">
+              <ResultMedal/>
+              <span>{t("Vedi risultati","See results")}
+                <small>{steps.filter(m=>m==="first").length}/5 {t("al primo colpo","on first try")}</small>
+              </span>
+              <ChevronRight strokeWidth={3} aria-hidden="true"/>
+            </button>:
             <button className="action start" onClick={daily}>
               <Play fill="currentColor"/>
-              {done?t("Vedi risultati","See results"):steps.length===5?t("Ripassa","Review"):steps.length?t("Riprendi","Resume")+" "+(steps.length+1)+"/5":t("Gioca ora","Play now")}
+              {steps.length===5?t("Ripassa","Review"):steps.length?t("Riprendi","Resume")+" "+(steps.length+1)+"/5":t("Gioca ora","Play now")}
             </button>}
         </LevelControl>
       </div>
@@ -103,6 +112,7 @@ export function GameHome({progress,date,daily,rush,archive,chapters,cup,chest,pr
       {!isLocalPlay()&&<button className="tournament" onClick={cup}>
         <CupArt/><span>{t("Coppa Pico","Pico Cup")}<small>{t("8 puzzle a tempo","8 timed puzzles")}</small></span><ArrowRight/>
       </button>}
+      <CoachLink progress={progress} open={coach}/>
       <WelcomeWeek progress={progress} date={date}/>
       {done&&reminder&&<button className="home-utility reminder-link" onClick={reminder}>
         <BellRing size={20}/>{t("Ricordami di giocare","Remind me to play")}<ChevronRight size={19}/>

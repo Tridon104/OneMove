@@ -53,6 +53,11 @@ try{
   await page.locator("[data-level='2']").tap();
   assert.equal(await page.locator(".cf-first-privacy").count(),0);
   await page.locator(".cf-levels .action").tap();
+  await page.locator(".game-links .mentor-card").tap();
+  await page.locator(".practice-menu").waitFor();
+  assert.equal(await page.locator(".game-ad-space,.premium-tab").count(),0);
+  await page.locator(".modal-x").tap();
+  await page.locator(".modal").waitFor({state:"hidden"});
   await page.locator(".wallet .icon-btn").tap();
   await page.locator(".modal").waitFor();
   assert.doesNotMatch(await page.innerText(".modal"),/AdMob|Sign in|Public rankings|Optional statistics/i);

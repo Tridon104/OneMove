@@ -71,8 +71,6 @@ body .summit~.profile-login,.summit~.profile-tabs,.summit~.cabinet{width:92%;mar
 body .summit~.profile-login{position:relative;background:white;border:0;box-shadow:var(--ledge);margin-top:-29px;border-radius:23px;min-height:76px}
 .summit~.profile-tabs{margin-top:17px;margin-bottom:16px}
 .summit~.cabinet>h1{display:none}
-body .cabinet .rank-pass{border-radius:24px;background:linear-gradient(125deg,#203f69,#306e9d);box-shadow:0 4px #173a59;border:0}
-body .cabinet .title-picker{border:0;background:#ffedc5;box-shadow:0 3px #f4d492;padding:11px 8px}
 body .cabinet .stats{gap:10px}
 body .cabinet .stats>div,body .collection-groups .panel{border:0;border-radius:19px;box-shadow:0 3px #dfeaf2}
 body .collection-groups [aria-pressed=true]{background:#d7fbec;color:#006350;box-shadow:0 3px #85d9be}
