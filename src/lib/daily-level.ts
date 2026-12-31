@@ -36,3 +36,15 @@ export function suggestedTrack(progress:Progress,date:string):Track|undefined{
   }
   return tracks[tracks.indexOf(current)+1];
 }
+
+// A gentler level is always optional. Ignore days off and unfinished runs.
+export function easierTrack(progress:Progress,date:string):Track|undefined{
+  const current=progress.dailyTrack;
+  if(!isTrack(current)||current===4)return;
+  const last=Date.parse(date)-(progress.daily[date]?.completed?0:86400000);
+  for(let i=0;i<3;i++){
+    const record=progress.daily[new Date(last-i*86400000).toISOString().slice(0,10)];
+    if(!record?.completed||record.course!==current||record.marks.filter(m=>m==="first").length>1)return;
+  }
+  return tracks[tracks.indexOf(current)-1];
+}

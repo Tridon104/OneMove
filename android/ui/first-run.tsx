@@ -10,7 +10,7 @@ import {mobilePort} from "@/lib/mobile-ads";
 import {isLocalPlay} from "@/lib/play-app";
 import {loadProgress,saveProgress,type Progress} from "@/lib/progress";
 import {todayKey} from "@/lib/schedule";
-import {isTrack,lockedDaily,pickTrack,suggestedTrack,tracks,type Track} from "@/lib/daily-level";
+import {isTrack,lockedDaily,pickTrack,suggestedTrack,easierTrack,tracks,type Track} from "@/lib/daily-level";
 
 const name=(track:Track,lang:Language)=>dailyDifficulty(track-4,lang);
 function save(track:Track){
@@ -105,7 +105,7 @@ export function LevelControl({progress,date,open,setOpen,children}:{children:Rea
   const lang=progress.language,t=labels(lang);
   const current=isTrack(progress.dailyTrack)?progress.dailyTrack:4;
   const today=progress.daily[date],locked=lockedDaily(today);
-  const next=suggestedTrack(progress,date);
+  const next=suggestedTrack(progress,date)??easierTrack(progress,date);
   const [upgrade,offer]=useState(false);
   const pending=locked&&today.course!==current;
   return <>
@@ -119,7 +119,7 @@ export function LevelControl({progress,date,open,setOpen,children}:{children:Rea
     {next&&<button className="cf-promote" aria-haspopup="dialog" onClick={()=>{offer(true);setOpen(true);}}>
       <LevelCrest track={next}/>
       <span>
-        <small>{t("3 giorni di fila · 4/5 o più al primo colpo","3 days in a row · 4+ on the first try")}</small>
+        <small>{next<current?t("Vuoi una sfida più tranquilla?","Ready for a gentler pace?"):t("3 giorni di fila · 4/5 o più al primo colpo","3 days in a row · 4+ on the first try")}</small>
         <b>{t("Prova il livello ","Try ")}{name(next,lang)}</b>
         <em>{bands[next].range} Elo</em>
       </span>

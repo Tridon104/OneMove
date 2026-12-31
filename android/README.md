@@ -1,4 +1,4 @@
-# ChessFive Android 1.10.1
+# ChessFive Android 1.11.0
 
 The Android shell opens a signed local React bundle at the ChessFive origin through a WebView request allowlist. It works offline on first launch. Login, score submission, ads and sync require connectivity. Play uses com.chessfive.daily, separate from the direct builds using com.chessfive.app. Sync guest progress before switching apps. Keep the same signing key and application ID for subsequent Play uploads. Game and puzzle changes require a new APK. Run npm ci in the repository root before starting Gradle. The task bundleGame builds the APK assets from android/ui and the shared components. No Next.js service or production credential is needed for this step. A restricted AndroidX message listener accepts only the main frame of the active origin. Only the adult game can reach the account API and the native ad bridge. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
 

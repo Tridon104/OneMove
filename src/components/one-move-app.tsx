@@ -5,6 +5,7 @@ import {AppArt} from "./app-art";
 import {mobilePort} from "@/lib/mobile-ads";
 import {isLocalPlay,isPlayApp,rememberPlayApp} from "@/lib/play-app";
 import {Rewards,Bonus} from "./video-rewards";
+import {PicoTraining, CoachLink} from "./pico-training";
 import {DailySummary} from "./daily-summary";
 import {useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
@@ -37,7 +38,7 @@ import { Chest } from "./art/chest";
 import { Treasure, claimChest } from "./treasure";
 import { RoundSummary } from "./round-summary";
 import { Icon } from "./art/icon";
-import { labels, localName, type Language } from "@/lib/language";
+import { labels, localName } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
 import { reserveReady,defaultProgress, getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, seasonDays, subscribeProgress, type Progress } from "@/lib/progress";
@@ -81,10 +82,9 @@ function subscribeDay(refresh: () => void) {
   return () => { window.clearTimeout(midnight); window.clearInterval(timer); window.removeEventListener("focus", refresh); };
 }
 
-function Training({ language, start }: { language: Language; start: (puzzles: Run["puzzles"]) => void }) {
+function Training({ saved, start }: { saved: Progress; start: (puzzles: Run["puzzles"]) => void }) {
   const [side, setSide] = useState<"w" | "b" | "any">("any");
-  const t = labels(language);
-  const saved=loadProgress();
+  const t = labels(saved.language);
   const { skills } = saved;
   const date=todayKey(),course=dailyTrack(saved,date);
   const choices = [
@@ -97,6 +97,7 @@ function Training({ language, start }: { language: Language; start: (puzzles: Ru
       {(["any", "w", "b"] as const).map((id, i) =>
         <button key={id} aria-pressed={side === id} onClick={() => setSide(id)}>{[t("Misto","Mixed"),t("Bianco","White"),t("Nero","Black")][i]}</button>)}
     </div>
+    <PicoTraining progress={saved} date={date} side={side} start={start}/>
     <button className="action" onClick={() => start(smartCourse(skills,date,side,course))}><Sparkles/>Smart Training · 10</button>
     <p>{t("Ritrova gli errori delle sfide passate e allena i tuoi punti deboli.",
       "Review mistakes from previous challenges and practise your weakest tactics.")}</p>
@@ -215,10 +216,9 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const raw = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const date = useSyncExternalStore(subscribeDay, todayKey, () => "");
   const progress = useMemo(()=>parseProgress(raw),[raw]);
-  const twice=Object.values(progress.daily).filter(d=>d?.completed).length>=2;
-  const install=twice?installOffer:null;
+
   const language = progress.language;
-  const t = labels(language);
+  const t = useMemo(()=>labels(language),[language]);
   const [saved] = useState(() => {
     if (typeof window === "undefined" || incoming()) return;
     const params=new URLSearchParams(window.location.search);
@@ -426,7 +426,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   },[screen,date,game,cupPlaying,serverSnapshot]);
 
   useEffect(() => {
-    if (!date || raw === "__server__") return;
+    if (!date || serverSnapshot) return;
     const params = new URLSearchParams(location.search);
     if(params.get("start")==="daily"&&!invite){
       const lang=params.get("lang");
@@ -453,7 +453,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     else if (href !== currentUrl.current) { history.pushState({oneMove:true},"",href); currentUrl.current=href; }
     const names: Record<string,string> = {premium:"Premium",account:t("Account","Account"),home:t("Gioca","Play"),cup:t("Coppa Pico","Pico Cup"),friends:t("Amici","Friends"),profile:t("Profilo","Profile"),collection:t("Collezione","Collection"),archive:t("Archivio","Archive"),chapters:t("Impara","Learn"),training:t("Allenamento","Training"),settings:t("Impostazioni","Settings"),xp:"XP",streak:t("Serie","Streak"),trophy:t("Trofeo del mese","Monthly trophy"),info:appHome?t("Regole e assistenza","Rules & support"):t("Informazioni","Information"),privacy:t("Privacy","Privacy"),terms:t("Regole e condizioni","Rules and terms"),contact:t("Contatti","Contact"),basics:t("Impara le basi","Learn the basics"),chest:t("Forziere","Chest"),play:t("Sfida","Play")};
     document.title = "ChessFive · " + (names[view] ?? names.home) + (view==="archive" && archiveDate ? " · "+archiveDate : "");
-  },[appHome,date,raw,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
+  },[appHome,date,serverSnapshot,screen,panel,game,archiveGame,archiveDate,language,t,requestedMode,chapterSelection,cupPlaying,invite]);
   useEffect(()=>{
     function back() {
       if (incoming()) return;
@@ -519,6 +519,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   if (!date || raw === "__server__") return <main className="loading-shell" aria-busy="true"><div className="loading-brand"><Brand/></div><div className="loading-placeholder" aria-hidden="true"/><p role="status">Loading · Caricamento…</p></main>;
   if (game) return <Rewards progress={progress} pass={adFree} ads={false}><PlayScreen initial={game} progress={progress} onLeave={leave} onFinish={showResult} archiveDate={archiveGame ? archiveDate : undefined} /></Rewards>;
 
+  const install=installOffer&&Object.values(progress.daily).filter(d=>d?.completed).length>=2?installOffer:null;
   const sameDaily = invite?.date === date && (invite.course??1) === dailyTrack(progress,date);
   const saveOffer=isLocalPlay()?null:<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
   const header = <Header online={online} progress={progress} screen={screen} navigate={navigate} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
@@ -569,6 +570,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
             detail={screen==="awards"?localName(rankForXp(progress.xp).title,language):t("I tuoi premi","Your rewards")}/>
           <AccountLink cloud={cloud} progress={progress} open={openAccount} profile/>
           {premiumLink}
+          {screen==="awards"&&<CoachLink progress={progress} open={()=>setPanel("training")}/>}
           <div className="options profile-tabs sliding-tabs">
             <button aria-pressed={screen === "awards"} onClick={() => navigate("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => navigate("collection")}>{t("Collezione","Collection")}</button>
@@ -643,7 +645,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
       </>}
       {panel==="account"&&<Account premium={screen==="premium"} key={linkRevision} cloud={cloud} progress={progress} close={dismiss}/>}
       {panel === "settings" && <Settings access={openAccount} cloud={cloud} progress={progress} info={()=>setPanel("privacy")} basics={basics} />}
-      {panel === "training" && <Training language={language} start={puzzles => start("training", puzzles)} />}
+      {panel === "training" && <Training saved={progress} start={puzzles => start("training", puzzles)} />}
       {panel==="share"&&dailyScore&&<ShareChallenge sheet invite={dailyScore} language={language}/>}
       {panel === "result" && result && <>
         <RoundSummary run={result} language={language}>

@@ -38,6 +38,7 @@ export function coaching(puzzle: Puzzle, chess: Chess, language: Language) {
 export function explainMiss(detail: Miss, language: Language) {
   const t = labels(language);
   switch (detail.kind) {
+    case "unrated": return t("Mossa legale. Cerca la combinazione del puzzle.","Legal move. Look for the puzzle combination.");
     case "draw":
       return t("Questa mossa porta alla patta. Cerca una continuazione vincente.", "This draws. Look for a winning continuation.");
     case "counter": {
@@ -80,4 +81,18 @@ export function explainMiss(detail: Miss, language: Language) {
       return t("Il cavallo dà scacco, ma deve attaccare anche una torre o la regina.",
         "The knight gives check, but it must also attack a rook or the queen.");
   }
+}
+
+export function counterCaption(reply:Extract<Miss,{kind:"counter"}>,lang:Language,mateInOne=false){
+  const t=labels(lang);
+  const mover=t(article[reply.piece],"The "+pieces.en[reply.piece]);
+  const subject=mover[0].toUpperCase()+mover.slice(1);
+  if(reply.mate)return t(`Scacco matto in ${reply.to}. Il tuo re non ha difese.`,`Checkmate on ${reply.to}. Your king has no escape.`);
+  if(reply.promotion)return t(`Il pedone arriva in ${reply.to} e promuove.`,`The pawn reaches ${reply.to} and promotes.`);
+  if(reply.taken)return t(`${subject} prende ${article[reply.taken]}${reply.check?" con scacco":""}.`,
+    `${subject} takes your ${pieces.en[reply.taken]}${reply.check?" with check":""}.`);
+  if(mateInOne&&reply.piece==="k")return t(`Il re può scappare in ${reply.to}. Cerca uno scacco che non lasci vie di fuga.`,
+    `The king can escape to ${reply.to}. Look for a check that covers every exit.`);
+  if(reply.check)return t("Ora sei sotto scacco. Devi prima salvare il re.","You’re in check. Protect your king first.");
+  return t(`${subject} va in ${reply.to}. Vedi un modo per forzare il gioco?`,`${subject} moves to ${reply.to}. Can you force a different reply?`);
 }

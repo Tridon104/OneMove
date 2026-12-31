@@ -2,6 +2,8 @@
 import {mobilePort} from "@/lib/mobile-ads";
 import {todays} from "@/lib/video-rewards";
 import {todayKey} from "@/lib/schedule";
+import {SavePuzzle} from "./pico-training";
+import {CounterPreview} from "./counter-preview";
 import {PuzzleReport} from "./report";
 
 import { AnimatedNumber } from "./animated-number";
@@ -41,6 +43,7 @@ type Feedback = {
   message: string;
   move?: MoveAttempt;
   attempt?: MoveAttempt;
+  counter?: Extract<import("@/lib/rules").Miss,{kind:"counter"}>;
   bonus?: number;
   fen?: string;
   gain?: number;
@@ -90,6 +93,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const [clue,setClue]=useState(-1);
   const [hint, setHint] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [preview,setPreview]=useState(false);
   const [replay,setReplay] = useState(false);
   const [dialog, setDialog] = useState<"reward" | "guide" | "leave" | "skip" | null>(null);
   const { mode, index, puzzles } = run;
@@ -124,6 +128,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     t(`Tocca o trascina un pezzo ${color.toLowerCase()}.`, `Tap or drag a ${color.toLowerCase()} piece.`));
 
   function retry() {
+    setPreview(false);
     setReplay(false);
     setFeedback(null);
     setHint(0);
@@ -145,7 +150,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   function help() {
     if (won || hint === 2) return;
     measure("hint");
-    if (!practice) {
+    if (!practice && !run.assisted) {
       const draft = loadProgress();
       const assisted = assistedRun(run, draft);
       if (draft.resume) draft.resume.run = assisted;
@@ -159,7 +164,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   }
 
   function onSquare(square: string | null, from = selected) {
-    if (won) return;
+    if (won || preview) return;
     if (square === null) { setSelected(null); setFeedback(null); return; }
     const piece = chess.get(square as Square);
     if (piece?.color === side) {
@@ -188,25 +193,30 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       return;
     }
     setSelected(null);
+    const counter = !verdict.ok && verdict.detail.kind==="counter" ? verdict.detail : undefined;
     const message = verdict.ok ? coach.why : explainMiss(verdict.detail, lang);
     if (practice) {
       if (verdict.ok) {
         setFeedback({ kind: "correct", message, move, fen: verdict.fen });
-      } else setFeedback({ kind: "retry", message, attempt:move });
+      } else setFeedback({ kind: "retry", message, counter, attempt:move });
       playSound(verdict.ok ? "good" : "bad", progress.muted);
       return;
     }
-    const draft = loadProgress();
     if (!verdict.ok) measure("retry-"+puzzle.theme);
     if (!verdict.ok && !rush) {
-      const assisted = assistedRun(run, draft);
-      if (draft.resume) draft.resume.run = assisted;
-      setRun(assisted);
-      saveProgress(draft);
+      // Persist the first miss immediately. Further tries change only feedback.
+      if(!run.assisted){
+        const draft=loadProgress();
+        const assisted=assistedRun(run,draft);
+        if(draft.resume)draft.resume.run=assisted;
+        setRun(assisted);
+        saveProgress(draft);
+      }
       playSound("bad", progress.muted);
-      setFeedback({ kind: "retry", message, attempt:move });
+      setFeedback({ kind: "retry", message, counter, attempt:move });
       return;
     }
+    const draft=loadProgress();
     const previousRank = rankForXp(draft.xp);
     const previousBadges = draft.badges.length;
     const next = commitStep(draft, run, verdict.ok);
@@ -219,7 +229,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     saveProgress(draft);
     setRun(next);
     if (!verdict.ok) {
-      setFeedback({ kind: "miss", message, attempt:move });
+      setFeedback({ kind: "miss", message, counter, attempt:move });
       playSound("bad", progress.muted);
       return;
     }
@@ -297,16 +307,21 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
         </div>
 
         <div className="play-board">
-          {replay ? <SolutionLine puzzle={puzzle} progress={progress}/> :
+          {preview && feedback?.counter && feedback.attempt ?
+            <CounterPreview mateInOne={puzzle.tactic?.motif==="mateIn1"} attempt={feedback.attempt} reply={feedback.counter} side={side} progress={progress} paused={!!dialog}/> :
+            replay ? <SolutionLine puzzle={puzzle} progress={progress}/> :
             <ChessBoard key={inApp?undefined:index} positionId={index} fen={feedback?.fen ?? puzzle.fen} orientation={side} language={lang}
               selected={selected} lastMove={feedback?.move ?? (puzzle.tactic ? parseMove(puzzle.tactic.last) : null)} hint={guide} themeId={progress.activeTheme}
               failedMove={feedback?.attempt} flash={won} locked={won} onSquare={onSquare}/>}
         </div>
 
-        {!replay && <div className={`response ${feedback?.kind ?? (hint ? "hint" : "")}`}>
+        {!preview && !replay && <div className={`response ${feedback?.kind ?? (hint ? "hint" : "")}`}>
           <div className="coach-bird"><Pico mood={won ? "cheer" : feedback || hint ? "think" : "idle"}/></div>
           <div className="move-message" role="status" aria-atomic="true">
-            <h1>{heading}</h1>
+            <h1>{feedback?.counter ? lost ? heading : "Pico Coach" : heading}</h1>
+            {feedback?.counter && <button className="pico-show" onClick={()=>setPreview(true)}>
+              {t("Mostrami","Show me")}<ChevronRight size={16} strokeWidth={3}/>
+            </button>}
             <p>{info.replace(/([a-h][1-8]) → ([a-h][1-8])/g, "$1\u00a0→\u00a0$2")}</p>
           </div>
           {won && feedback.gain !== undefined &&
@@ -318,7 +333,10 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
         </div>}
 
         <div className="move-actions">
-          {won ? <>
+          {preview ? <>
+            <button className="action light" onClick={()=>setPreview(false)}><ChevronLeft size={18}/>{t("Indietro","Back")}</button>
+            <button className="action retry-action" onClick={retry}><RotateCcw size={18}/>{t("Riprova","Try again")}</button>
+          </> : won ? <>
             {hasLine && <button className="action light why-action" aria-expanded={replay} onClick={()=>setReplay(!replay)}>
               {replay ? <><ChevronLeft size={18}/>{t("Torna","Back")}</> :
                 <span>{t("Perché funziona?","Why it works")}<small>{t("Vedi le prossime mosse","See the next moves")}</small></span>}
@@ -342,6 +360,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
         </div>
       </div>
       {dialog==="reward" && feedback && <Modal title={t("XP guadagnati","XP earned")} closeLabel={closeLabel} onClose={()=>setDialog(null)}>
+        <SavePuzzle progress={progress} puzzle={puzzle}/>
         {feedback.move && <strong>{feedback.move.from} → {feedback.move.to} · {heading}</strong>}
         <div className="reward-detail">
           <div><Zap size={21}/>{t("Punti base","Base points")}<strong>+{baseXp(puzzle)} XP</strong></div>
@@ -354,7 +373,8 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
       </Modal>}
       {dialog && dialog!=="reward" && <Modal title={dialog === "guide" ? t("Come si gioca", "How to play") : dialog === "skip" ? t("Ripassa a fine sfida","Review at the end") : t("Vuoi uscire?", "Leave the game?")} closeLabel={closeLabel} onClose={() => setDialog(null)}>
         {dialog === "guide" ? <>
-          <PuzzleReport language={lang} context={[mode,archiveDate||run.date,index+1,puzzle.id].join(" ")}/>
+          {won&&<SavePuzzle progress={progress} puzzle={puzzle}/>}
+          <PuzzleReport language={lang} context={[mode,archiveDate||run.date,index+1,puzzle.id,feedback?.attempt?feedback.attempt.from+feedback.attempt.to:""].join(" ").trim()}/>
           <ol className="steps">
             <li>{t("Il pedone sopra la scacchiera indica il tuo colore. Giochi dal basso.", "The pawn shows your colour. You play from the bottom.")}</li>
             <li>{t("Tocca o trascina un pezzo. I punti indicano le mosse, i cerchi le catture.", "Tap or drag a piece. Dots show moves, rings show captures.")}</li>

@@ -1,6 +1,6 @@
 # ChessFive Android
 
-La versione 1.10.1 ha codice 15 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
+La versione 1.11.0 ha codice 16 e identificativo com.chessfive.daily. I sorgenti aggiornati sono nel repository Tridon104/OneMove, ramo main. Per modificare l’app usa un account con accesso a quel repository e parti dall’ultima versione di main.
 
 ## Primo avvio e livello della sfida
 
@@ -28,3 +28,9 @@ La Home permette di cambiare livello. Dopo una risposta o un aiuto il nuovo live
 5. Le installazioni Android si aggiornano tramite Google Play. Per una nuova versione incrementa versionCode e versionName in app/build.gradle, ricompila, firma fuori dal repository e carica il bundle sul canale autorizzato. La build predefinita usa AdMob di test.
 
 Non inserire nel repository o nel server web chiavi di firma, password, segreti del server o dati dei giocatori. Per modificare i sorgenti non occorre l’accesso alle chiavi di firma o a Play Console.
+
+## Pico Coach · build 16
+
+Dopo un tentativo con una risposta disponibile, Mostrami riproduce le due mosse. Con movimento ridotto si avanza a mano. Il replay usa una difesa di esempio e non valuta la posizione come un motore. In Profilo → Pico Coach trovi le statistiche per tecnica, gli esercizi suggeriti e, dopo la sfida, la rivincita di ieri se disponibile. Per salvare un puzzle tattico risolto, tocca gli XP. I preferiti che coincidono con una sfida in corso restano nascosti fino al completamento.
+
+Per i controlli usa `npm test`, `node --import tsx scripts/check-alternatives.ts` e, dopo la generazione delle risorse, `node android/ui/coach-smoke.mjs` con Playwright e Chromium disponibili. Il controllo offline cerca matti alternativi in due mosse. Non esclude altre linee vincenti più lunghe.

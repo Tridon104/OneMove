@@ -1,9 +1,10 @@
-import { Chess, type Square } from "chess.js";
+import { Chess, type PieceSymbol, type Square } from "chess.js";
 import type { Puzzle } from "@/lib/puzzles";
 
 export type Miss =
-  | { kind: "counter"; from: string; to: string; check: boolean; captured: boolean; promotion?: string }
-  | { kind: "draw" }
+  | { kind: "counter"; before:string; after:string; piece:PieceSymbol; taken?:PieceSymbol;
+      mate:boolean; from: string; to: string; check: boolean; captured: boolean; promotion?: string }
+  | { kind: "draw" | "unrated" }
   | { kind: "noCapture" | "pawn" | "kingCapture" | "noCheck" | "needKnight" | "noKing" | "noSecond" }
   | { kind: "defended" | "reply" | "unsafe"; from: string; to: string };
 
@@ -70,9 +71,9 @@ export function isWinningMove(puzzle: Puzzle, attempt: MoveAttempt): Verdict {
     if (chess.isCheckmate()) return win;
     // The sample defence is for feedback only. Scoring uses the validated main line.
     const response = puzzle.tactic.replies.split(" ").find(pair => pair.startsWith(move))?.slice(4);
-    if (!response) return miss({ kind: "draw" });
+    if (!response) return miss({ kind: chess.isDraw() ? "draw" : "unrated" });
     const reply = chess.move(response);
-    return miss({ kind: "counter", from: reply.from, to: reply.to,
+    return miss({ kind: "counter", before:reply.before, after:reply.after, piece:reply.piece, taken:reply.captured, mate:reply.san.endsWith("#"), from: reply.from, to: reply.to,
       check: chess.inCheck(), captured: !!reply.captured, promotion: reply.promotion });
   }
 

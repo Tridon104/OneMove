@@ -53,5 +53,7 @@ export function Report({language,type,context,available}:{language:Language;type
 }
 export function PuzzleReport({language,context}:{language:Language;context:string}){
   const status=useStatus();
+  if(isLocalPlay())return <a className="plain-btn" href={"mailto:info@chessfive.com?subject=ChessFive%20Puzzle&body="+encodeURIComponent(context+"\n")}>
+    {labels(language)("Segnala il puzzle via email","Report puzzle by email")}</a>;
   return <Report type="puzzle" language={language} context={context} available={status?.reports}/>;
 }

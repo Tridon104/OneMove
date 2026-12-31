@@ -26,6 +26,7 @@ export type DailyRecord = {
 };
 
 export type Progress = {
+  favourites?:string[];
   videos?:import("./video-rewards").Videos;
   resume?: {run:Run; target:Invite|null; review:boolean; archiveDay?:string};
   dailyTrack?: import('./daily-level').Track;

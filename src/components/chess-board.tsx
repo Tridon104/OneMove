@@ -181,6 +181,17 @@ export function ChessBoard({
   const theme = useTrial()??themeById(themeId);
   const targets=selected&&!locked?moves(selected as Square):null;
   const flipped = orientation === "b";
+  // A tap changes selection, not the contents or accessible labels of 64 squares.
+  const cells=useMemo(()=>Array.from({length:64},(_,i)=>{
+    const col=i%8,row=Math.floor(i/8);
+    const square=(files[flipped?7-col:col]+(flipped?row+1:8-row)) as Square;
+    const piece=chess.get(square);
+    const label=piece ? ", "+pieceLabel(piece.type,piece.color,language) : "";
+    const base=styles.cell+((col+row)%2?" "+styles.dark:"")+
+      (piece?.type==="k"&&piece.color===check?" "+styles.check:"")+
+      (piece?.color===orientation?" "+styles.own:"");
+    return {col,row,square,piece,label,base};
+  }),[chess,check,flipped,language,orientation]);
   const [x0, y0] = lastMove ? point(lastMove.from, orientation) : [0, 0];
 
   // A learner needs time to see the reply, including the rook during castling.
@@ -298,12 +309,7 @@ export function ChessBoard({
       }}
       className={[styles.board, flash && styles.win].filter(Boolean).join(" ")}
       style={{ "--light": theme.light, "--dark": theme.dark, "--rim": theme.rim } as CSSProperties}>
-      {Array.from({ length: 64 }, (_, i) => {
-        const col = i % 8, row = Math.floor(i / 8);
-        const file = files[flipped ? 7 - col : col];
-        const rank = flipped ? row + 1 : 8 - row;
-        const square = `${file}${rank}` as Square;
-        const piece = chess.get(square);
+      {cells.map(({col,row,square,piece,label,base},i) => {
         const active = selected === square;
         const target = targets?.has(square);
         const guided = hint?.from === square || hint?.to === square;
@@ -316,7 +322,6 @@ export function ChessBoard({
         const distance = moved ? Math.hypot(startCol-col,startRow-row) : 0;
         const returning = failedMove?.from===square;
         const [returnX,returnY] = returning && failedMove ? point(failedMove.to,orientation) : [col,row];
-        const label = piece ? `, ${pieceLabel(piece.type, piece.color, language)}` : "";
         const rollback=returning&&drop?.from===square&&drop.to===failedMove?.to;
         const style=returning?{
           "--dx":rollback?`calc(${(returnX-col)*100}% + ${drop.x}px)`:(returnX-col)*100+"%",
@@ -333,10 +338,8 @@ export function ChessBoard({
           reference={referenced?focusedReference===square?"focus":"true":undefined}
           label={square+label+(target?t(", destinazione possibile",", legal target"):"")}
           type={piece?.type} color={piece?.color}
-          className={[styles.cell,(col+row)%2&&styles.dark,active&&styles.active,
-            guided&&styles.guided,(moved||lastMove?.from===square)&&styles.last,
-            piece?.type==="k"&&piece.color===check&&styles.check,
-            piece?.color===orientation&&styles.own].filter(Boolean).join(" ")}
+          className={base+(active?" "+styles.active:"")+(guided?" "+styles.guided:"")+
+            (moved||lastMove?.from===square?" "+styles.last:"")}
           travel={rollback?"rollback":moved&&!returning?dragged?"drop":lessonArrows?"lesson":"move":undefined}
           motionKey={sprites&&moved?positionId+":"+lastMove?.from:undefined}
           motion={returning?styles.returning:moved?styles.travel:""} style={style as CSSProperties}/>;

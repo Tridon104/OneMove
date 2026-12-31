@@ -30,6 +30,7 @@ const schema=z.object({
     trial:z.object({id:theme,until:time}).optional()
   }).optional(),
   xp:n,streak:n,bestStreak:n,lastDailyDate:date.nullable(),freezeAvailable:z.boolean(),
+  favourites:z.array(id).max(100).optional(),
   dailyTrack:track.optional(),daily:z.record(date,day),archiveDone:z.record(date,z.boolean()).optional(),cup:z.record(date,round),
   bestCombo:n,cleanSolves:n,bestCupWeek:n,bestCup:n,bestRush:n,chestsOpened:n,solves:n,mates:n,forks:n,
   hanging:n,perfectDailies:n,rushesPlayed:n,seenTutorial:z.boolean(),
@@ -61,6 +62,7 @@ function dailyXP(s:Pick<Progress,"daily">){return welcomeXP(welcomeDays(s).lengt
 export function mergeProgress(local:Progress, other:Save):Progress {
   const own=portable(local);
   const merged:Progress={...local,...(local.xp===0?other:{}),daily:{...other.daily,...own.daily},
+    favourites:own.favourites??other.favourites,
     dailyTrack:own.dailyTrack??other.dailyTrack,
     videos:mergeVideos(own.videos,other.videos),
     cup:{...other.cup,...own.cup},archiveDone:{...other.archiveDone,...own.archiveDone},

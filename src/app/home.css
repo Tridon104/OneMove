@@ -384,3 +384,12 @@ section.cf-pass {flex-direction:column; align-items:stretch;}
 .member-insights>div {display:grid;grid-template-columns:5em 1fr auto;align-items:center;gap:10px;font-size:14px;font-weight:850}
 .member-insights progress {width:100%;height:10px;accent-color:#6851d6}
 @media(max-width:370px){.week-link>span{gap:4px}.day-grid svg{width:7px;height:7px}.week-key span{font-size:11px}}
+
+.pico-week {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:12px 14px;background:linear-gradient(112deg,#ddf9ee,#edfbff);color:#006e59;border-radius:18px}
+.pico-week strong {font:600 19px/1.1 var(--display)}
+.pico-week span {grid-column:1;font-size:14px;font-weight:800}
+.pico-week button {grid-area:1/2/3/3;border-radius:15px;display:grid;place-items:center;width:44px;height:44px;background:white;box-shadow:0 3px #c5ece1}
+.pico-week small {grid-column:1/-1;white-space:pre-line}
+.pico-breakdown summary {cursor:pointer;font-weight:850;padding:10px 0}
+.pico-breakdown p {display:flex;justify-content:space-between;gap:8px;padding:5px 0}
+.pico-breakdown strong {display:block;padding-top:8px}

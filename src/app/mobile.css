@@ -340,3 +340,31 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
 .cf-choice .meta-consent {align-items:center;min-height:44px;font-weight:800}
 .cf-choice button {white-space:normal;line-height:1.15;padding:6px;min-width:0}
 .cf-choice .cf-choose {background:white;border-color:#d6e5ed;color:#36516b}
+
+.pico-link,.pico-again {
+  width:100%;display:flex;align-items:center;text-align:left;gap:10px;
+  padding:9px 13px;border:1.5px solid #badef9;border-radius:20px;
+  background:linear-gradient(112deg,#d9f3ff,#f1f8ff);box-shadow:0 3px #c9e6f8;
+  color:#204569;font:610 19px/1.12 var(--display);
+}
+.pico-link>span:first-child {width:54px;flex:none}
+.pico-link>span:nth-child(2) {flex:1}
+.pico-link>svg,.pico-again>svg:last-child {margin-left:auto;flex:none;stroke-width:3}
+.pico-link small,.pico-link em {display:block;font:800 14px/1.4 'Nunito Variable',sans-serif;color:#396084}
+.pico-link em {margin-top:5px;color:#00745d}
+.pico-link:active,.pico-again:active {transform:translateY(2px);box-shadow:none}
+.pico-plan {overflow:hidden;border:1.5px solid #cde7fa;border-radius:20px;box-shadow:0 3px #e3eff7}
+.pico-plan .pico-link {border-radius:0;border:none;box-shadow:none}
+.pico-plan details {padding:0 12px;color:#365471;font-size:14px;font-weight:800}
+.pico-plan summary {cursor:pointer;padding:12px 0}
+.pico-plan details div {display:grid;grid-template-columns:1fr 22% auto;align-items:center;gap:7px;margin:0 0 10px}
+.pico-plan progress {width:100%;accent-color:#00ae8c}
+.pico-again {min-height:48px;color:#885215;background:#fff6dd;border-color:#ffe1a3;box-shadow:0 3px #f7e6bf;font-size:16px}
+.pico-plan progress {appearance:none;height:9px;border-radius:20px;overflow:hidden;background:#e5eff6;border:none}
+.pico-plan progress::-webkit-progress-bar {background:#e5eff6}
+.pico-plan progress::-webkit-progress-value {background:linear-gradient(90deg,#0db499,#42ddbc);border-radius:20px}
+.pico-plan progress::-moz-progress-bar {background:#0db499}
+.pico-saved {background:#fff7e2;color:#854a05;border-radius:17px;padding:0 12px;font-weight:850}
+.pico-saved summary {padding-block:12px;cursor:pointer}
+.pico-saved button {display:flex;align-items:center;text-align:left;width:100%;min-height:44px;gap:8px;border-top:1px solid #f6e2b9;font-size:15px}
+.pico-saved button svg:last-child {margin-left:auto}

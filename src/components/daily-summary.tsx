@@ -1,4 +1,8 @@
-import {CalendarDays,Check,ChevronRight,Star,TrendingUp} from "lucide-react";
+import {useState} from "react";
+import {mobilePort} from "@/lib/mobile-ads";
+import {isLocalPlay} from "@/lib/play-app";
+import {dailySkills,names} from "@/lib/focus";
+import {CalendarDays,Share2,Check,ChevronRight,Star,TrendingUp} from "lucide-react";
 import {period} from "@/lib/daily-summary";
 import {labels,dailyDifficulty} from "@/lib/language";
 import type {Progress} from "@/lib/progress";
@@ -17,6 +21,23 @@ export function WeekLink({date,progress,open}:Props&{open:()=>void}){
 export function DailySummary({date,progress}:Props){
   const lang=progress.language,t=labels(lang);
   const week=period(progress,date,7),prev=period(progress,date,7,7),month=period(progress,date,30);
+  const best=dailySkills(progress,week.days.map(d=>d.day))[0];
+  const [copy,setCopy]=useState("");
+  const rate=week.finished?Math.round(20*week.clean/week.finished):0;
+  async function share(){
+    const text=["ChessFive · "+t("Ultimi 7 giorni","Last 7 days"),
+      week.finished+"/7 "+t("sfide","dailies")+" · "+week.clean+"/"+week.finished*5+" "+t("al primo colpo","on first try"),
+      ...best&&best.clean?[t(...names[best.key])+" · "+best.clean+"/"+best.total]:[],
+      "https://chessfive.com/"].join("\n");
+    const port=mobilePort();
+    if(port){port.postMessage("share:"+text);return;}
+    if(navigator.share){
+      try{await navigator.share({text});return;}
+      catch(e){if(e instanceof Error&&e.name==="AbortError")return;}
+    }
+    try{await navigator.clipboard.writeText(text);setCopy(t("Copiato","Copied"));}
+    catch{setCopy(text);}
+  }
   const first=new Date(month.days[0].day);
   const start=(first.getUTCDay()+6)%7;
   const short=new Intl.DateTimeFormat(lang,{timeZone:"UTC",day:"numeric",month:"short"});
@@ -29,6 +50,12 @@ export function DailySummary({date,progress}:Props){
       <span><b>{week.finished?week.clean+"/"+(week.finished*5):"–"}</b>{t("Al primo colpo","First try")}</span>
       <span><b>{week.perfect}</b>{t("Perfette","Perfect")}</span>
     </div>
+    {week.finished>0&&<div className="pico-week">
+      <strong>{rate}% {t("al primo colpo","on first try")}</strong>
+      {best&&best.clean>0&&<span>{t(...names[best.key])} · {best.clean}/{best.total}</span>}
+      {!isLocalPlay()&&<button onClick={share} aria-label={t("Condividi la settimana","Share week")}><Share2 size={20}/></button>}
+      {copy&&<small role="status">{copy}</small>}
+    </div>}
     <small>{compare===null?t("Il confronto appare quando completi una sfida in entrambe le settimane.","Finish a daily in both weeks to compare first tries."):
       t("Al primo colpo rispetto ai 7 giorni prima","First-try rate vs previous 7 days")+" · "+(compare>0?"+":"")+compare+" pp"}</small>
     <h3>{t("Ultimi 30 giorni","Last 30 days")} · {month.finished}/30</h3>
@@ -51,6 +78,8 @@ export function DailySummary({date,progress}:Props){
 export function Insights({date,progress}:Props){
   const lang=progress.language,t=labels(lang);
   const {finished,clean,days,mean}=period(progress,date,30);
+  const techniques=dailySkills(progress,days.map(d=>d.day));
+  const weakest=techniques.at(-1);
   const levels=Array.from({length:5},()=>({first:0,total:0}));
   for(const {record} of days){
     if(!record?.completed)continue;
@@ -67,6 +96,11 @@ export function Insights({date,progress}:Props){
     {!finished?<p>{t("Completa la prima sfida per scoprire dove allenarti.","Finish a daily challenge to discover where to practise.")}</p>:<>
       <p>{finished} {t("sfide","dailies")} · {Math.round(clean*20/finished)}% {t("al primo colpo","on first try")}{mean!==null&&" · "+t("Media ","Average ")+Math.floor(mean/60)+":"+String(mean%60).padStart(2,"0")}</p>
       {levels.map(({first,total},i)=>total>0&&<div key={i}><span>{dailyDifficulty(i,lang)}</span><progress max={total} value={first} aria-label={dailyDifficulty(i,lang)}/><b>{first}/{total}</b></div>)}
+      {!!techniques.length&&<details className="pico-breakdown">
+        <summary>{t("Analisi per tecnica","Breakdown by skill")}</summary>
+        {techniques.map(row=><p key={row.key}>{t(...names[row.key])} <b>{row.clean}/{row.total}</b></p>)}
+        {weakest&&weakest.clean<weakest.total&&<strong>{t("Da ripassare","Practise next")} · {t(...names[weakest.key])}</strong>}
+      </details>}
       <p>{clean===finished*5?t("Tutte perfette! Prova la Coppa a tempo.","All perfect! Try the timed Cup."):
         t("In archivio ripassa il livello ","In the archive, practise this level again · ")+dailyDifficulty(focus,lang)+". "+t("Qui hai usato più tentativi o aiuti.","You needed more attempts or hints here.")}</p>
     </>}

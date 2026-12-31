@@ -1,3 +1,4 @@
+import {SavePuzzle} from "./pico-training";
 import { hasContinuation } from "@/lib/solution-line";
 import { SolutionLine } from "./solution-line";
 import { BookOpen, Check, ChevronRight, Lightbulb } from "lucide-react";
@@ -80,6 +81,7 @@ function Exercise({ puzzle, progress, complete, next }: {
       selected={selected} lastMove={solved?.move ?? null} hint={hint === 2 && !solved ? coach.answer : null}
       themeId={progress.activeTheme} locked={!!solved} flash={!!solved} onSquare={move}/>}
     {!showLine&&<p role="status">{solved ? coach.why : error || (hint === 1 ? coach.first : hint === 2 ? coach.second : "")}</p>}
+    {solved&&<SavePuzzle progress={progress} puzzle={puzzle}/>}
     {solved ? <button className="action" onClick={next}>{t("Torna al ripasso","Back to review")}<ChevronRight/></button> :
       <>
         {error && <button className="action" onClick={()=>{ setError(""); select(null); show(0); }}>{t("Riprova","Try again")}</button>}
