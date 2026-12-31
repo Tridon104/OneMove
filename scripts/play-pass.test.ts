@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {entitlement,playReady} from "../src/server/play-billing";
+import {entitlement,playReady,eligibleForPlay} from "../src/server/play-billing";
 
 test("Google Play membership checks owner, plan, status and expiry before activation",()=>{
   const item={productId:"chessfive_premium",expiryTime:"2027-02-01T00:00:00Z",offerDetails:{basePlanId:"monthly"},autoRenewingPlan:{autoRenewEnabled:true}};
@@ -16,4 +16,23 @@ test("Google Play membership checks owner, plan, status and expiry before activa
   }
   assert.equal(entitlement({...active,subscriptionState:"SUBSCRIPTION_STATE_CANCELED"},"player",now).plan,"ending");
   if(process.env.PLAY_BILLING_ENABLED!=="true")assert.equal(playReady(),false);
+});
+
+test("license test requires one signed-in Gmail and Google's test receipt",t=>{
+  const before=process.env;
+  t.after(()=>{process.env=before;});
+  process.env={...before,PLAY_BILLING_LICENSE_TESTER:"tester@gmail.com"};
+  delete process.env.PLAY_BILLING_ENABLED;
+  assert.equal(eligibleForPlay(),false);
+  assert.equal(eligibleForPlay("other@gmail.com"),false);
+  assert.equal(eligibleForPlay("tester@gmail.com"),true);
+  const rec={subscriptionState:"SUBSCRIPTION_STATE_ACTIVE",externalAccountIdentifiers:{obfuscatedExternalAccountId:"p"},
+    lineItems:[{productId:"chessfive_premium",expiryTime:"2027-01-03T00:00:00Z",offerDetails:{basePlanId:"monthly"}}]};
+  const now=Date.parse("2027-01-02");
+  assert.throws(()=>entitlement(rec,"p",now),/License tester/);
+  assert.equal(entitlement({...rec,testPurchase:{}},"p",now).plan,"ending");
+  process.env.PLAY_BILLING_ENABLED="true";
+  assert.equal(eligibleForPlay("other@gmail.com"),false);
+  process.env.PLAY_BILLING_ENABLED="false";
+  assert.equal(eligibleForPlay("tester@gmail.com"),false);
 });

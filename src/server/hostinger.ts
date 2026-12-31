@@ -4,7 +4,7 @@ import {parseEnv} from "node:util";
 
 const deployment=/^(.*\/domains\/chessfive\.com\/hbuilds)\/(?:current|versions\/[\w-]+)\/nodejs$/;
 const keys=[
-  "PLAY_TEST_KEY_FILE",
+  "PLAY_TEST_KEY_FILE","PLAY_BILLING_ENABLED","PLAY_BILLING_LICENSE_TESTER","PLAY_SERVICE_ACCOUNT_FILE","PLAY_TOKEN_KEY_FILE",
   "STRIPE_SECRET_KEY_FILE","STRIPE_SECRET_KEY","STRIPE_PRICE_ID","STRIPE_PAYMENT_LINK","TURSO_DATABASE_URL","CF_BACKUP_DIR","APP_ORIGIN","ADMIN_SECRET_FILE","CRON_SECRET_FILE",
   "MAIL_API_TOKEN_FILE","MAILBOX_ID","MAIL_FROM","SUPPORT_EMAIL","PRIVACY_EMAIL",
   "OPERATOR_PUBLIC_NAME","ACCOUNTS_ENABLED","MINIMUM_AGE","TERMS_LAW","SUPPORT_HOURS","SERVICE_NOTICE",
@@ -28,6 +28,12 @@ export function loadHostingSettings(cwd=process.cwd(),env=process.env) {
     // file never enables access. Explicit configuration takes precedence.
     if(env.PLAY_TEST_KEY===undefined && env.PLAY_TEST_KEY_FILE===undefined)
       env.PLAY_TEST_KEY_FILE=join(root,"config","chessfive-play.key");
+    if(env.PLAY_BILLING_ENABLED==="true" || env.PLAY_BILLING_LICENSE_TESTER){
+      if(env.PLAY_SERVICE_ACCOUNT===undefined && env.PLAY_SERVICE_ACCOUNT_FILE===undefined)
+        env.PLAY_SERVICE_ACCOUNT_FILE=join(root,"config","chessfive-service.json");
+      if(env.PLAY_TOKEN_KEY===undefined && env.PLAY_TOKEN_KEY_FILE===undefined)
+        env.PLAY_TOKEN_KEY_FILE=join(root,"config","chessfive-receipts.key");
+    }
   } catch {
     // Guest play is independent of the database. Protected services fail closed.
   }

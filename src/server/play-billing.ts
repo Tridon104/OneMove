@@ -6,8 +6,18 @@ const product="chessfive_premium",base="monthly";
 const api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.chessfive.daily/purchases/";
 const oauth="https://oauth2.googleapis.com/token";
 const encode=(value:unknown)=>Buffer.from(JSON.stringify(value)).toString("base64url");
+function testEmail(){
+  const target=process.env.PLAY_BILLING_LICENSE_TESTER?.trim().toLowerCase();
+  return target && /^[^@\s]+@gmail\.com$/.test(target)?target:undefined;
+}
+export function eligibleForPlay(email?:string){
+  const test=testEmail();
+  if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined)
+    return !!test && test===email?.toLowerCase() && process.env.PLAY_BILLING_ENABLED!=="false";
+  return process.env.PLAY_BILLING_ENABLED==="true";
+}
 function config(){
-  if(process.env.PLAY_BILLING_ENABLED!=="true")return;
+  if(!eligibleForPlay(testEmail()))return;
   try{
     const hex=privateKey("PLAY_TOKEN_KEY")??"";
     if(!/^[a-f0-9]{64}$/i.test(hex))return;
@@ -17,7 +27,8 @@ function config(){
       typeof private_key==="string"&&createPrivateKey(private_key).asymmetricKeyType==="rsa")return {key,private_key,client_email};
   }catch{/* Leave the offer off until the server has credentials. */}
 }
-export const playReady=()=>!!config();
+export const playReady=(email?:string)=>eligibleForPlay(email)&&!!config();
+export const playTestReady=()=>!!testEmail()&&!!config();
 let cached:{access:string;until:number;issuer:string}|undefined;
 async function credentials(){
   const cfg=config();
@@ -34,11 +45,15 @@ async function credentials(){
   return cached.access;
 }
 type RecordV2={
+  testPurchase?:Record<string,never>;
   externalAccountIdentifiers?:{obfuscatedExternalAccountId?:string};
   subscriptionState?:string;acknowledgementState?:string;
   lineItems?:{productId:string;expiryTime:string;offerDetails?:{basePlanId:string};autoRenewingPlan?:{autoRenewEnabled:boolean}}[];
 };
 export function entitlement(record:RecordV2,player:string,now:number){
+  if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined &&
+     (!record.testPurchase || typeof record.testPurchase!=="object" || Array.isArray(record.testPurchase)))
+    throw Error("License tester receipt required");
   const item=record.lineItems?.find(i=>i.productId===product&&i.offerDetails?.basePlanId===base);
   if(!item||record.externalAccountIdentifiers?.obfuscatedExternalAccountId!==player)throw Error("Wrong purchase");
   const until=Date.parse(item.expiryTime);
@@ -60,7 +75,8 @@ function open(value:string,player:string,key:Buffer){
   cipher.setAuthTag(data.subarray(12,28));
   return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString();
 }
-export async function playPlan(db:Client,player:string,purchase?:string){
+export async function playPlan(db:Client,player:string,purchase?:string,email?:string){
+  if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined&&!eligibleForPlay(email))return;
   const row=(await db.execute({sql:"SELECT * FROM play_pass WHERE player=?",args:[player]})).rows[0];
   if(!row&&!purchase)return;
   const now=Date.now();

@@ -25,9 +25,9 @@ export async function GET(req:NextRequest){
       sql:"SELECT 1 FROM login_ticket WHERE challenge=? AND expires>? AND attempts<5",args:[playerId(challenge),Date.now()]
     })).rows.length;
     const demo=!!user&&isTestAddress(String(user.email));
-    const google=user&&!demo?await playPlan((await cupStore()).db,String(user.player)):undefined;
+    const google=user&&!demo?await playPlan((await cupStore()).db,String(user.player),undefined,String(user.email)):undefined;
     const plan=demo?"active":google??(user?await planState((await cupStore()).db,String(user.player)):await offer());
-    return answer({pending,plan,play:!!google,playReady:!!user&&!demo&&playReady(),enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
+    return answer({pending,plan,play:!!google,playReady:!!user&&!demo&&playReady(String(user.email)),enabled:ready(),minimum:process.env.MINIMUM_AGE,reminders:ready()&&!!privateKey("CRON_SECRET"),
       ...(user?{email:user.email,id:user.player,revision:user.revision,reminder:user.reminder,zone:user.zone,
       code:user.code,progress:user.data?JSON.parse(String(user.data)):null}:{})});
   }catch{return fail(503);}
@@ -98,10 +98,10 @@ export async function POST(req:NextRequest){
     const player=String(user.player);
     if(isTestAddress(String(user.email)) && !["sync","delete","logout","reminder"].includes(action))return fail(403);
     if(action==="playReceipt"){
-      if(!playReady()||req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
+      if(!playReady(String(user.email))||req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
       if(typeof body.purchase!=="string"||!/^[-a-zA-Z0-9._~+=]{10,4096}$/.test(body.purchase))return fail();
       if(!await limit(db,"play:"+player,12,60))return fail(429);
-      const state=await playPlan(db,player,body.purchase);
+      const state=await playPlan(db,player,body.purchase,String(user.email));
       return state==="active"||state==="ending"?answer({ok:true}):fail(409);
     }
     if(action==="confirmPurchase"){
@@ -114,7 +114,7 @@ export async function POST(req:NextRequest){
     if(action==="checkout"||action==="portal"){
       if(req.headers.get("origin")!==process.env.APP_ORIGIN)return fail(403);
       if(!await limit(db,"billing:"+player,8,60))return fail(429);
-      if(action==="checkout"&&await playPlan(db,player))return fail(409);
+      if(action==="checkout"&&await playPlan(db,player,undefined,String(user.email)))return fail(409);
       const url=await paymentLink(db,player,String(user.email),action==="portal");
       if(action==="checkout"&&url.startsWith("https://checkout.stripe.com/")&&typeof body.source==="string"&&validBucket(body.source)){
         await db.execute({sql:"INSERT OR IGNORE INTO cash_source SELECT player,date('now'),? FROM billing WHERE player=?",args:[body.source,player]}).catch(()=>{});
