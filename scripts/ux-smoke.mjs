@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const base = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -192,12 +192,14 @@ try {
     await context.close();
   }
   const response=await fetch(base+"/api/version");
-  assert.equal((await response.json()).release,"Beta 1.3.54");
+  const release=(await readFile("src/lib/release.ts","utf8")).match(/RELEASE\s*=\s*"([^"]+)"/)?.[1];
+  assert.ok(release,"Missing release name");
+  assert.equal((await response.json()).release,release);
   const context=await browser.newContext({viewport:{width:1280,height:900},locale:"it-IT",timezoneId:"Europe/Rome",serviceWorkers:"block",reducedMotion:"reduce"});
   const page=await context.newPage();
   page.on("pageerror",error=>{errors.push(String(error));console.error("PAGE ERROR",error.stack||String(error));});
   await open(page,"?view=info");
-  await page.getByText("ChessFive · Beta 1.3.54",{exact:true}).waitFor();
+  await page.getByText("ChessFive · "+release,{exact:true}).waitFor();
   await open(page,"?view=basics");
   await page.getByRole("heading",{name:"Pedone",exact:true}).waitFor();
   await page.locator('[data-square="e2"]').click();

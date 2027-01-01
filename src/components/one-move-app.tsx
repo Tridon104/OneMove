@@ -230,7 +230,9 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     if (typeof window === "undefined" || incoming()) return;
     const params=new URLSearchParams(window.location.search);
     const view=params.get("view");
-    const resume = progress.resume;
+    // Web hydration initially sees the empty server snapshot. Read the
+    // browser save once before deciding whether to show the play prompt.
+    const resume = (raw==="__server__"?loadProgress():progress).resume;
     if(view==="play"&&params.has("mode")&&resume?.run.mode!==params.get("mode"))return;
     if(view && view!=="play" && !(view==="archive" && params.get("playing")==="1" && resume?.archiveDay===params.get("day")))return;
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
@@ -258,7 +260,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const [opponent, setOpponent] = useState<Invite | null>(saved?.target ?? null);
   const [linkRevision,setLinkRevision]=useState(0);
   const [accountReturn,setAccountReturn]=useState<Panel>(null);
-  const [panel, setPanel] = useState<Panel>(()=>invite?.kind === "daily" ? "invite" : readView().panel);
+  const [panel, setPanel] = useState<Panel>(()=>invite?.kind === "daily" ? "invite" : saved ? null : readView().panel);
   useEffect(() => {
     function receive() {
       if(isLocalPlay())return;
