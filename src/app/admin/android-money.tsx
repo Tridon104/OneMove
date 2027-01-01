@@ -7,11 +7,13 @@ export type AndroidData={google:GoogleData;today:string;ledger:Entry[];orders:{d
 const titles=["Spesa €","Installazioni","Impressioni banner","Banner €","Impressioni video","Video €","Play netto prima dei rimborsi €","Rimborsi €","Nuovi abbonati","Rinnovi"];
 const euro=(n:number|null)=>n===null?"—":(n/100).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
 const per=(n:number|null,d:number|null,factor=1)=>n!==null&&d?euro(n*factor/d):"—";
-export function AndroidMoney({data,save,access}:{access:string;data:AndroidData;save:(csv:string)=>Promise<boolean>}){
+export function AndroidMoney({data,save,access,check}:{check:()=>Promise<boolean>;access:string;data:AndroidData;save:(csv:string)=>Promise<boolean>}){
   const {today,ledger,orders,android}=data;
   const ago=(days:number)=>new Date(Date.parse(today)-days*86400000).toISOString().slice(0,10);
-  const [from,start]=useState(ago(29)),[to,end]=useState(today),[source,choose]=useState("");
+  const [first,start]=useState(ago(29)),[last,end]=useState(today),[source,choose]=useState("");
   const [msg,tell]=useState(""),[busy,wait]=useState(false),[draft,edit]=useState<Entry>();
+  const [following,follow]=useState(true);
+  const from=following?ago(29):first,to=following?today:last;
   const sources=[...new Set([unassigned,"play/organic/other","play-google/cpc/launch",...ledger.map(r=>r.source),...android.map(r=>r.source)])];
   const within=(r:{day:string;source?:string})=>r.day>=from&&r.day<=to&&(!source||source===r.source);
   const rows=ledger.filter(within),{cost,sum,revenue,margin,roas}=totals(rows);
@@ -32,11 +34,12 @@ export function AndroidMoney({data,save,access}:{access:string;data:AndroidData;
   }
   const csv=[header,...rows.map(serialize)].join("\n");
   return <section><h2>Android · risultati economici</h2>
-    <div className="acq-filter"><label>Dal<input type="date" min={ago(89)} max={to} value={from} onChange={e=>e.target.value&&start(e.target.value)}/></label>
-      <label>Al<input type="date" min={from} max={today} value={to} onChange={e=>e.target.value&&end(e.target.value)}/></label>
-      <label>Campagna archivio<select value={source} onChange={e=>choose(e.target.value)}><option value="">Tutte</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label></div>
-    <Automatic g={data.google} from={from} to={to} access={access}/>
+    <div className="acq-filter"><label>Dal<input type="date" min={ago(89)} max={to} value={from} onChange={e=>{if(e.target.value){follow(false);end(to);start(e.target.value)}}}/></label>
+      <label>Al<input type="date" min={from} max={today} value={to} onChange={e=>{if(e.target.value){follow(false);start(from);end(e.target.value)}}}/></label>
+      {!following&&<button className="plain-btn" onClick={()=>follow(true)}>Ultimi 30 giorni</button>}</div>
+    <Automatic check={check} g={data.google} from={from} to={to} access={access}/>
     <details><summary>Archivio manuale · separato dai dati Google</summary>
+    <div className="acq-filter">      <label>Campagna archivio<select value={source} onChange={e=>choose(e.target.value)}><option value="">Tutte</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label></div>
     <p>{days}/{span} giorni con rendiconto · UTC. I totali coprono solo le righe inserite. Un trattino indica dati mancanti o un rapporto non calcolabile.</p>
     <div className="acq-cards">{[
       ["Entrate",euro(revenue),"AdMob + Play meno rimborsi"],["Spesa",euro(cost),(sum("installs")??"—")+" installazioni"],

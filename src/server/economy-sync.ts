@@ -1,7 +1,7 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from "node:crypto";
 import type {Client} from "@libsql/client";
 import {privateKey} from "./private-key";
-import {collectPlay} from "./play-billing";
+import {collectPlay,inspectPlay,playReady,playTestReady} from "./play-billing";
 import {oauthToken,readAdMob,storeAdMob} from "./google-income";
 
 function secret(){
@@ -31,18 +31,21 @@ export async function connectPublisher(db:Client,code:string,redirect_uri:string
     {sql:"INSERT OR REPLACE INTO google_sync VALUES ('admob',?,?,'ok')",args:[now,now]}
   ],"write");
 }
-async function refresh(db:Client,provider:"admob"|"play",now:number){
+async function refresh(db:Client,provider:"admob"|"play"|"catalog",now:number,manual:boolean){
   // SQLite lease works across Passenger workers and process restarts.
-  const due=now-(provider==="play"?900000:3600000);
+  const due=now-(manual?120000:provider==="catalog"?21600000:provider==="play"?900000:3600000);
   const job=await db.execute({sql:`INSERT INTO google_sync VALUES (?, ?,0,'running')
-    ON CONFLICT(provider) DO UPDATE SET attempt=excluded.attempt,status='running' WHERE attempt<?`,args:[provider,now,due]});
+    ON CONFLICT(provider) DO UPDATE SET attempt=excluded.attempt,status='running' WHERE attempt<? AND (status!='running' OR attempt<?)`,args:[provider,now,due,now-600000]});
   if(!job.rowsAffected)return;
   let status="ok";
   try{
-    if(provider==="play"){
+    if(provider==="catalog"){
+      status=await inspectPlay();
+    }else if(provider==="play"){
       status=await collectPlay(db);
       await db.batch(["DELETE FROM play_scan WHERE player NOT IN (SELECT player FROM play_pass)",
-        "DELETE FROM play_sales WHERE day<date('now','-180 days')","DELETE FROM play_orders WHERE day<date('now','-180 days')"],"write");
+        "DELETE FROM play_sales WHERE day<date('now','-180 days')","DELETE FROM play_orders WHERE day<date('now','-180 days')",
+        "DELETE FROM play_retry WHERE digest NOT IN (SELECT digest FROM play_sales)"],"write");
     }else{
       const row=(await db.execute("SELECT value FROM google_auth WHERE provider='admob'")).rows[0];
       if(!row)throw Error("missing");
@@ -53,17 +56,22 @@ async function refresh(db:Client,provider:"admob"|"play",now:number){
   await db.execute({sql:"UPDATE google_sync SET status=?,success=CASE WHEN ? IN ('ok','test') THEN ? ELSE success END WHERE provider=? AND attempt=?",
     args:[status,status,Date.now(),provider,now]});
 }
-export async function syncGoogle(db:Client,now=Date.now()){
-  await Promise.allSettled([refresh(db,"play",now),refresh(db,"admob",now)]);
+export async function syncGoogle(db:Client,now=Date.now(),manual=false){
+  const checks=[refresh(db,"play",now,manual),refresh(db,"admob",now,manual)];
+  if(playReady()||playTestReady())checks.push(refresh(db,"catalog",now,manual));
+  await Promise.allSettled(checks);
 }
 export async function googleDashboard(db:Client){
-  const [sync,ads,admob,sales,active,pending]=await db.batch([
-    "SELECT provider,success,status FROM google_sync",
+  const [sync,ads,admob,sales,active,pending,trials,linked]=await db.batch([
+    "SELECT provider,attempt,success,status FROM google_sync",
     "SELECT * FROM google_cost WHERE day>=date('now','-89 days')",
     "SELECT * FROM google_admob WHERE day>=date('now','-89 days')",
     "SELECT day,currency,sum(micros) AS micros,sum(renewal) AS renewals,count(*) AS n,sum(refunded) AS refunds FROM play_sales WHERE day>=date('now','-89 days') AND checked>0 GROUP BY day,currency",
-    {sql:"SELECT count(*) AS n FROM play_pass WHERE plan IN ('active','ending') AND expiry>?",args:[Date.now()]},
-    "SELECT count(*) AS n FROM play_sales WHERE day>=date('now','-89 days') AND checked=0"
+    {sql:"SELECT count(*) AS n,sum(plan='ending') AS ending FROM play_pass JOIN play_origin USING(player) WHERE test=0 AND plan IN ('active','ending') AND expiry>?",args:[Date.now()]},
+    "SELECT count(*) AS n FROM play_sales WHERE day>=date('now','-89 days') AND checked=0",
+    "SELECT count(*) AS n,max(day) AS last FROM play_orders WHERE test=1 AND day>=date('now','-89 days')",
+    "SELECT 1 FROM google_auth WHERE provider='admob'"
   ],"read");
-  return {sync:sync.rows,ads:ads.rows,admob:admob.rows,sales:sales.rows,pending:pending.rows[0].n,active:active.rows[0].n};
+  return {asOf:Date.now(),billing:playTestReady()?"test":playReady()?"live":"off",trialCount:trials.rows[0].n,lastTrial:trials.rows[0].last,
+    ending:active.rows[0].ending??0,linked:!!linked.rows.length,sync:sync.rows,ads:ads.rows,admob:admob.rows,sales:sales.rows,pending:pending.rows[0].n,active:active.rows[0].n};
 }

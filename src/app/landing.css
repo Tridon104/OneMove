@@ -67,3 +67,31 @@
   .cf-guide:has(.cf-choice) .demo-board{max-width:min(100%,max(232px,100svh - 386px))}
   .cf-guide:has(.cf-choice) .demo-footer p{font-size:14px}
 }
+
+.cf-finance {margin-block:20px; font-size:16px; overflow-wrap:anywhere}
+.cf-finance h3 {font:600 23px/1.2 var(--display); margin:24px 0 8px}
+.cf-finance .cf-plan {background:linear-gradient(120deg,#153753,#254b79);color:#fff;border-radius:20px;padding:20px;display:grid;gap:6px}
+.cf-plan .cf-plan-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cf-plan .cf-plan-heading h3 {margin:0;color:white}
+.cf-plan-heading span {border-radius:16px;background:#ffe8a6;color:#60410b;font-weight:850;font-size:14px;padding:4px 12px}
+.cf-finance .cf-plan p {margin:4px 0;color:#e3f3ff;font-size:15px}
+.cf-finance .cf-plan small {color:#bfe4ff}
+.cf-finance small {display:block;line-height:1.45}
+.cf-sync {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));margin:16px 0 4px}
+.cf-sync article {background:#f5f8fc;border-radius:14px;padding:14px}
+.cf-sync span {display:block;color:#945408;font-weight:850}
+.cf-sync article[data-ok=true] span {color:#006550}
+.cf-finance-days {overflow:auto;max-height:420px}
+.cf-finance-days table {border-spacing:0;font-variant-numeric:tabular-nums;width:100%;white-space:nowrap}
+.cf-finance-days :is(th,td) {text-align:right;padding:8px;border-bottom:1px solid #dfeaf1}
+.cf-finance-days th:first-child {text-align:left}
+.cf-finance-days thead {position:sticky;top:0;background:#e6f4fb}
+.cf-finance .acq-cards article:nth-child(5) {background:#def8ed;color:#085b4a}
+.cf-finance details {margin:16px 0}
+.cf-finance summary {cursor:pointer;font-weight:800}
+.cf-guide .cf-finance .cf-plan > strong {color:#b3ffe9;font-size:17px}
+.cf-guide .cf-finance > .plain-btn {background:#007e68;color:white;border-radius:14px;padding:12px 18px;min-height:44px;margin:10px 0}
+.cf-finance > .plain-btn:disabled {opacity:.72}
+.cf-finance .acq-cards article {grid-template-rows:auto 1fr auto}
+.cf-finance .acq-cards strong {align-self:center}
+@media(min-width:730px){.cf-finance .acq-cards {grid-template-columns:repeat(4,minmax(0,1fr))}}

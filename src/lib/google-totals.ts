@@ -1,6 +1,12 @@
 type Daily={day:string};
 export type GoogleData={
-  sync:{provider:string;status:string;success:number}[];
+  asOf?:number;
+  billing?:"off"|"test"|"live";
+  trialCount?:number;
+  lastTrial?:string|null;
+  ending?:number;
+  linked?:boolean;
+  sync:{provider:string;attempt?:number;status:string;success:number}[];
   ads:(Daily&{micros:number})[];
   admob:(Daily&{banner:number;video:number;banners:number;videos:number})[];
   sales:(Daily&{currency:string;micros:number;renewals:number;n:number;refunds:number})[];
@@ -21,8 +27,8 @@ export function dailyEconomy(g:GoogleData,from:string,to:string,now=Date.now()){
   };
   const costs=new Map(g.ads.map(a=>[a.day,a.micros]));
   const income=new Map(g.admob.map(a=>[a.day,a.banner+a.video]));
-  const ready=valid("admob")&&valid("ads")&&valid("play")&&!g.pending;
-  const showPlay=!!sources.get("play")?.success&&sources.get("play")?.status!=="test";
+  const ready=(!g.billing||g.billing==="live")&&valid("admob")&&valid("ads")&&valid("play")&&!g.pending;
+  const showPlay=(!g.billing||g.billing==="live")&&valid("play")&&!g.pending;
   return Array.from({length:count},(_,i)=>{
     const day=new Date(end-i*86400000).toISOString().slice(0,10);
     const orders=g.sales.filter(o=>o.day===day);

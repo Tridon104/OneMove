@@ -3,7 +3,7 @@ import {AndroidMoney,type AndroidData} from "./android-money";
 import {Money} from "./money";
 import type {MoneyData,AdReport} from "@/lib/economics";
 import {acquisition} from "@/lib/acquisition";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 
 type Report={id:string;type:string;created:number;context:string;note:string;release:string};
 type Data=AndroidData&{
@@ -29,13 +29,17 @@ export function Dashboard(){
   const [cost,setCost]=useState("");
   const [from,setFrom]=useState("");
   const [to,setTo]=useState("");
+  const generation=useRef(0);
   async function load(action="view",id?:string,report?:AdReport|string){
     if(id&&!confirm(action==="rename"?"Rimuovere il nome e impedirne il riutilizzo?":"Eliminare la segnalazione?"))return;
+    const request=++generation.current;
     try{
       const r=await fetch("/api/admin",{method:"POST",headers:{authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({action,id,report}),credentials:"omit",cache:"no-store"});
       if(!r.ok)throw Error();
-      setData(await r.json());setError(false);return true;
-    }catch{if(action!=="ledger")setData(undefined);setError(true);return false;}
+      const value=await r.json();
+      if(generation.current!==request)return false;
+      setData(value);setError(false);return true;
+    }catch{if(generation.current!==request)return false;if(action!=="ledger"&&action!=="checkGoogle")setData(undefined);setError(true);return false;}
   }
   useEffect(()=>{
     if(!data||!key)return;
@@ -46,15 +50,21 @@ export function Dashboard(){
 
     const update=async()=>{
       if(document.hidden)return;
+      const request=generation.current;
       try{
         const r=await fetch("/api/admin",{method:"POST",headers:{authorization:"Bearer "+key,
           "Content-Type":"application/json"},body:'{"action":"view"}',credentials:"omit",cache:"no-store",signal:abort.signal});
         if(!r.ok)throw Error();
         const value=await r.json();
-        if(!abort.signal.aborted){setData(value);setError(false)}
-      }catch{if(!abort.signal.aborted)setError(true)}
+        if(!abort.signal.aborted&&request===generation.current){setData(value);setError(false)}
+      }catch{if(!abort.signal.aborted&&request===generation.current)setError(true)}
     };
-    const timer=setInterval(update,300000);
+    // A cold worker can still be reading Play when the first response arrives.
+    // Poll briefly while work is in flight, then return to the five-minute cadence.
+    const {sync,asOf,billing}=data.google;
+    const pending=sync.some(s=>s.status==="running"&&s.attempt&&asOf&&asOf-s.attempt<90000);
+    const firstCheck=billing!=="off"&&!sync.some(s=>s.provider==="catalog");
+    const timer=setInterval(update,pending||firstCheck?4000:300000);
     document.addEventListener("visibilitychange",update);
     return ()=>{clearInterval(timer);abort.abort();document.removeEventListener("visibilitychange",update)};
   },[key,data]);
@@ -70,13 +80,13 @@ export function Dashboard(){
   return <main className="cf-guide" lang="it">
     <h1>ChessFive · Gestione</h1>
     <form className="cf-account" onSubmit={e=>{e.preventDefault();void load();}}>
-      <label>Chiave amministratore<input autoComplete="off" type="password" value={key} onChange={e=>setKey(e.target.value)} required/></label>
+      <label>Chiave amministratore<input autoComplete="off" type="password" value={key} onChange={e=>{generation.current++;setKey(e.target.value);setData(undefined)}} required/></label>
       <button className="action">Aggiorna</button>
-      {data&&<button type="button" onClick={()=>{setKey("");setData(undefined);}}>Esci</button>}
+      {data&&<button type="button" onClick={()=>{generation.current++;setKey("");setData(undefined);}}>Esci</button>}
       {error&&<p role="alert">Accesso negato o servizio non disponibile.</p>}
     </form>
     {data&&<>
-      <AndroidMoney access={key} data={data} save={async csv=>!!await load("ledger",undefined,csv)}/>
+      <AndroidMoney check={async()=>!!await load("checkGoogle")} access={key} data={data} save={async csv=>!!await load("ledger",undefined,csv)}/>
       <Money data={data.money} today={data.today} save={async row=>!!await load(row?"report":"syncRevenue",undefined,row)}/>
       <section>
         <h2>Acquisizione</h2>

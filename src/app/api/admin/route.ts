@@ -1,4 +1,4 @@
-import {googleDashboard} from "@/server/economy-sync";
+import {googleDashboard,syncGoogle} from "@/server/economy-sync";
 import {parseLedger,fields} from "@/lib/android-money";
 import {finances,syncRevenue,report} from "@/server/economics";
 import {mailLimits} from "@/server/mail-quota";
@@ -11,6 +11,7 @@ export async function POST(req:Request){
   const body=await jsonBody(req,128000).catch(()=>null);
   if(!body)return new Response(null,{status:400});
   const db=(await cupStore()).db;
+  if(body.action==="checkGoogle")await syncGoogle(db,Date.now(),true);
   if(body.action==="ledger"){
     let rows;
     try{rows=parseLedger(String(body.report),new Date().toISOString().slice(0,10));}

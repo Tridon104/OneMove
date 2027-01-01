@@ -40,3 +40,18 @@ test("license test requires one signed-in Gmail and Google's test receipt",t=>{
   process.env.PLAY_BILLING_ENABLED="false";
   assert.equal(eligibleForPlay("tester@gmail.com"),false);
 });
+
+test("Only a verified consumer Gmail dotted spelling matches the undotted Play license tester",t=>{
+  const before=process.env;
+  t.after(()=>{process.env=before});
+  process.env={...before,PLAY_BILLING_LICENSE_TESTER:createHash("sha256").update("testplayer49@gmail.com").digest("hex")};
+  delete process.env.PLAY_BILLING_ENABLED;
+  assert.equal(eligibleForPlay("Test.Player49@Gmail.com"),true);
+  assert.equal(eligibleForPlay("testplayer49@gmail.com"),true);
+  for(const address of ["test.player46@gmail.com","test.player49@example.com","test.player49+tag@gmail.com",
+    "test..player49@gmail.com","test.player49@googlemail.com",undefined]){
+    assert.equal(eligibleForPlay(address),false);
+  }
+  process.env.PLAY_BILLING_ENABLED="false";
+  assert.equal(eligibleForPlay("test.player49@gmail.com"),false);
+});

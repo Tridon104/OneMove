@@ -14,8 +14,17 @@ function testTarget(){
 }
 export function eligibleForPlay(email?:string){
   const test=testTarget();
-  if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined)
-    return !!test && !!email && test===createHash("sha256").update(email.trim().toLowerCase()).digest("hex") && process.env.PLAY_BILLING_ENABLED!=="false";
+  if(process.env.PLAY_BILLING_LICENSE_TESTER!==undefined){
+    if(!test||!email||process.env.PLAY_BILLING_ENABLED==="false")return false;
+    const verified=email.trim().toLowerCase();
+    const matches=(address:string)=>test===createHash("sha256").update(address).digest("hex");
+    if(matches(verified))return true;
+    // Consumer Gmail ignores dots in a mailbox name. Only compare the verified
+    // login with the configured undotted tester. Never change player IDs or
+    // account records, strip plus tags, or apply this rule to Workspace domains.
+    if(!/^[a-z0-9]+(?:\.[a-z0-9]+)+@gmail\.com$/.test(verified))return false;
+    return matches(verified.split("@")[0].replaceAll(".","")+"@gmail.com");
+  }
   return process.env.PLAY_BILLING_ENABLED==="true";
 }
 function config(){
@@ -47,6 +56,29 @@ async function credentials(){
   cached={access:data.access_token,issuer:cfg.client_email,until:(iat+data.expires_in-120)*1000};
   return cached.access;
 }
+type Catalog={
+  packageName:string;productId:string;archived?:boolean;
+  basePlans?:{basePlanId:string;state:string;autoRenewingBasePlanType?:{billingPeriodDuration:string};
+    regionalConfigs?:{regionCode:string;newSubscriberAvailability?:boolean;price?:{currencyCode:string;units?:string;nanos?:number}}[]}[];
+};
+// Read-only check. Never change a price, start a transaction or enable checkout.
+export function checkMonthlyPlan(subscription:Catalog){
+  if(subscription.packageName!=="com.chessfive.daily"||subscription.productId!==product||subscription.archived)return "product";
+  const plan=subscription.basePlans?.find(p=>p.basePlanId===base);
+  if(!plan||plan.state!=="ACTIVE"||plan.autoRenewingBasePlanType?.billingPeriodDuration!=="P1M")return "plan";
+  const it=plan.regionalConfigs?.find(r=>r.regionCode==="IT");
+  if(!it?.newSubscriberAvailability)return "region";
+  return it.price?.currencyCode==="EUR"&&it.price.units==="2"&&it.price.nanos===990000000?"ok":"price";
+}
+export async function inspectPlay(){
+  const url=api.replace(/purchases\/$/,"subscriptions/")+product;
+  const r=await fetch(url,{headers:{Authorization:"Bearer "+await credentials()},cache:"no-store",signal:AbortSignal.timeout(6000)});
+  if(r.status===401||r.status===403)return "permission";
+  if(r.status===404)return "product";
+  if(!r.ok)throw Error("catalogue");
+  return checkMonthlyPlan(await r.json());
+}
+
 type RecordV2={
   testPurchase?:Record<string,never>;
   externalAccountIdentifiers?:{obfuscatedExternalAccountId?:string};
@@ -83,14 +115,18 @@ export async function playPlan(db:Client,player:string,purchase?:string,email?:s
   const row=(await db.execute({sql:"SELECT * FROM play_pass WHERE player=?",args:[player]})).rows[0];
   if(!row&&!purchase)return;
   const now=Date.now();
-  if(!purchase&&Number(row.checked)>now-(testTarget()?30000:900000)&&Number(row.expiry)>now)return row.plan==="active"?"active":"ending";
+  const cachedPlan=!purchase&&Number(row.expiry)>now&&(row.plan==="active"||row.plan==="ending")?row.plan:undefined;
+  if(cachedPlan&&Number(row.checked)>now-(testTarget()?30000:900000))return cachedPlan;
+  let checking=false;
   try{
     const cfg=config();
     if(!cfg)throw Error();
     const raw=purchase??open(String(row.receipt),player,cfg.key);
     const token=encodeURIComponent(raw);
+    checking=true;
     const headers={Authorization:"Bearer "+await credentials(),"Content-Type":"application/json"};
     const r=await fetch(api+"subscriptionsv2/tokens/"+token,{headers,cache:"no-store",signal:AbortSignal.timeout(6000)});
+    checking=r.status===429||r.status>=500;
     if(!r.ok&&!(r.status===410&&!purchase))throw Error();
     const record:RecordV2=r.ok?await r.json():{};
     const state=r.ok?entitlement(record,player,now):{plan:"expired" as const,until:0};
@@ -102,20 +138,29 @@ export async function playPlan(db:Client,player:string,purchase?:string,email?:s
       const ack=await fetch(api+"subscriptions/"+product+"/tokens/"+token+":acknowledge",{method:"POST",headers,body:"{}",signal:AbortSignal.timeout(6000)});
       if(!ack.ok)throw Error();
     }
+    const updates=[];
     if(!purchase||state.until){
-      await db.execute({sql:"INSERT INTO play_pass SELECT player,?,?,?,? FROM account WHERE player=? ON CONFLICT(player) DO UPDATE SET receipt=excluded.receipt,plan=excluded.plan,expiry=excluded.expiry,checked=excluded.checked WHERE play_pass.checked<=excluded.checked",
+      updates.push({sql:"INSERT INTO play_pass SELECT player,?,?,?,? FROM account WHERE player=? ON CONFLICT(player) DO UPDATE SET receipt=excluded.receipt,plan=excluded.plan,expiry=excluded.expiry,checked=excluded.checked WHERE play_pass.checked<=excluded.checked",
         args:[seal(raw,player,cfg.key),state.plan,state.until,now,player]});
+      updates.push({sql:"INSERT OR REPLACE INTO play_origin SELECT player,? FROM play_pass WHERE player=? AND checked=?",
+        args:[record.testPurchase?1:0,player,now]});
     }
-    // A verified order is a count, never an estimate of the payout.
     const order=record.lineItems?.find(i=>i.productId===product&&i.offerDetails?.basePlanId===base)?.latestSuccessfulOrderId;
-    if(!record.testPurchase&&state.until&&typeof order==="string"&&order)
-      await db.execute({sql:"INSERT OR IGNORE INTO play_sales(digest,ref,day) VALUES (?,?,date('now'))",
-        args:[createHash("sha256").update(order).digest("hex"),seal(order,"play-order",cfg.key)]}).catch(()=>{});
-    if(state.until&&typeof order==="string"&&order)
-      await db.execute({sql:"INSERT OR IGNORE INTO play_orders VALUES (?,date('now'),?)",
-        args:[createHash("sha256").update(order).digest("hex"),record.testPurchase?1:0]}).catch(()=>{});
+    if(state.until&&typeof order==="string"&&order){
+      const digest=createHash("sha256").update(order).digest("hex");
+      if(!record.testPurchase)updates.push({sql:"INSERT OR IGNORE INTO play_sales(digest,ref,day) VALUES (?,?,date('now'))",
+        args:[digest,seal(order,"play-order",cfg.key)]});
+      updates.push({sql:"INSERT OR IGNORE INTO play_orders VALUES (?,date('now'),?)",args:[digest,record.testPurchase?1:0]});
+    }
+    // A restore can replay a receipt. Keep the entitlement and the order queue atomic.
+    if(updates.length)await db.batch(updates,"write");
     return state.plan;
-  }catch{return "unknown" as const;}
+  }catch{
+    // Do not discard a recently verified, unexpired right on a transient Play outage.
+    // New purchases and the reconciliation worker must always see the error.
+    if(checking&&email&&cachedPlan&&Number(row.checked)>now-3600000&&playReady(email))return cachedPlan;
+    return "unknown" as const;
+  }
 }
 
 // Refresh subscriptions independently of player logins. No prices are inferred from the catalogue.
@@ -138,7 +183,7 @@ export async function collectPlay(db:Client){
     }
   };
   await Promise.all(Array.from({length:4},scan));
-  const pending=await db.execute({sql:"SELECT digest,ref FROM play_sales WHERE day>=date('now','-89 days') AND checked<? ORDER BY checked LIMIT 40",args:[now-86400000]});
+  const pending=await db.execute({sql:"SELECT s.digest,s.ref FROM play_sales s LEFT JOIN play_retry r ON r.digest=s.digest WHERE s.day>=date('now','-89 days') AND s.checked<? AND coalesce(r.retry,0)<=? ORDER BY s.checked,s.day DESC LIMIT 40",args:[now-86400000,now]});
   if(pending.rows.length){
     const access=await credentials();
     const jobs=async()=>{
@@ -152,12 +197,17 @@ export async function collectPlay(db:Client){
           const result=readOrder(await r.json(),id);
           await db.execute({sql:"UPDATE play_sales SET day=?,currency=?,micros=?,renewal=?,refunded=?,checked=? WHERE digest=?",
             args:[result.day,result.currency,result.micros,result.renewal,result.refunded,now,row.digest]});
-        }catch{failed=true;}
+          await db.execute({sql:"DELETE FROM play_retry WHERE digest=?",args:[row.digest]});
+        }catch{
+          failed=true;
+          await db.execute({sql:"INSERT OR REPLACE INTO play_retry VALUES (?,?)",args:[row.digest,now+3600000]});
+        }
       }
     };
     await Promise.all(Array.from({length:4},jobs));
   }
   if(failed)throw Error("incomplete");
+  if((await db.execute({sql:"SELECT 1 FROM play_sales WHERE day>=date('now','-89 days') AND checked<? LIMIT 1",args:[now-86400000]})).rows.length)return "pending";
   return "ok";
 }
 type Order={orderId:string;createTime:string;state:string;lineItems:{productId:string;subscriptionDetails?:{basePlanId?:string}}[];
