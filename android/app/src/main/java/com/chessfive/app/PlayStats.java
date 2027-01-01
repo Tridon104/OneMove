@@ -57,6 +57,11 @@ final class PlayStats {
         };
         if(name!=null)analytics.logEvent(name,new Bundle());
     }
+    boolean testEvent(){
+        if(!BuildConfig.TEST_ADS || !BuildConfig.HAS_FIREBASE || !enabled || analytics==null)return false;
+        analytics.logEvent("chessfive_test",new Bundle());
+        return true;
+    }
     private void consent(boolean allow){
         var flags=new EnumMap<FirebaseAnalytics.ConsentType,FirebaseAnalytics.ConsentStatus>(FirebaseAnalytics.ConsentType.class);
         for(var type:FirebaseAnalytics.ConsentType.values())flags.put(type,FirebaseAnalytics.ConsentStatus.DENIED);

@@ -1,3 +1,4 @@
+import {fieldTests} from "./workshops";
 import type {Study} from "./course";
 
 type Text = Study["title"];
@@ -12,6 +13,7 @@ function problem(id:string,title:Text,start:string,line:string,decisions:Decisio
 // Each reference line models one opponent response, not every possible defence.
 // Key by the first lesson's stable ID so old saves and deep links remain valid.
 export const practicals:Record<string,Practical>={
+  ...fieldTests,
   "lab-00cfq":problem("lab-00cfq",["Apri la strada alla donna","Make way for the queen"],
     "3br1kr/7p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 w - - 2 36","Rf8+ Rxf8 Qxf8#",[
     {"prompt":["Quale scacco attira una torre avversaria sulla stessa casa dove vuoi dare matto?","Which check lures an enemy rook onto the square where you want to mate?"],"hint":["Segui la colonna f fino in fondo.","Follow the f-file to the very end."],"explanation":["La torre in f8 dà scacco. Se la torre da e8 cattura, la donna può raggiungere la stessa casa.","The rook on f8 checks. If the rook from e8 captures, the queen can reach that same square."]},

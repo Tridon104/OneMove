@@ -31,7 +31,7 @@ export function InlineBanner({slot,paused}:{slot:string;paused:boolean}){
       frame=0;
       const moving=modal && (modal.dataset.leaving || modal.style.translate ||
         modal.getAnimations().some(a=>a.playState==="running"));
-      if(moving || innerWidth<320 || document.hidden || (window.visualViewport?.scale??1)!==1 ||
+      if(settling || moving || innerWidth<320 || document.hidden || (window.visualViewport?.scale??1)!==1 ||
           (!modal && document.querySelector(".modal"))){
         send("hide");
         return;
@@ -60,11 +60,19 @@ export function InlineBanner({slot,paused}:{slot:string;paused:boolean}){
       }
       update();
     };
+    // A native overlay cannot follow a compositor-scrolled sheet exactly.
+    // Hide it throughout a fling, position it once when the sheet settles.
+    let settling=0;
+    const scrolling=()=>{
+      if(!settling)send("hide");
+      clearTimeout(settling);
+      settling=window.setTimeout(()=>{settling=0;update();},100);
+    };
     const layers=new MutationObserver(update);
     layers.observe(document.body,{childList:true});
     if(modal){
       layers.observe(modal,{attributes:true,attributeFilter:["data-leaving","style"]});
-      modal.addEventListener("scroll",update,{passive:true});
+      modal.addEventListener("scroll",scrolling,{passive:true});
       modal.addEventListener("animationend",update);
       modal.addEventListener("animationcancel",update);
     }
@@ -74,7 +82,7 @@ export function InlineBanner({slot,paused}:{slot:string;paused:boolean}){
     window.visualViewport?.addEventListener("resize",reset);
     reset();
     return ()=>{
-      modal?.removeEventListener("scroll",update);
+      modal?.removeEventListener("scroll",scrolling);
       modal?.removeEventListener("animationend",update);
       modal?.removeEventListener("animationcancel",update);
       document.removeEventListener("visibilitychange",update);
@@ -82,6 +90,7 @@ export function InlineBanner({slot,paused}:{slot:string;paused:boolean}){
       window.removeEventListener("resize",reset);
       window.visualViewport?.removeEventListener("resize",reset);
       edges?.disconnect();
+      clearTimeout(settling);
       layers.disconnect();
       observer.disconnect();
       cancelAnimationFrame(frame);

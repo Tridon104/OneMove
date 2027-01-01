@@ -42,6 +42,7 @@ type ChessBoardProps = {
   language?: Language;
   fen: string;
   orientation: Color;
+  movableColor?: Color;
   themeId: ThemeId;
   selected: string | null;
   lastMove: Move | null;
@@ -153,7 +154,7 @@ function stopTracking(d:Drag){
 }
 
 export function ChessBoard({
-  positionId=0, language = "en", fen, orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, failedMove, flash, locked, onSquare,
+  positionId=0, language = "en", fen, orientation, movableColor=orientation, themeId, selected, lastMove, hint, lessonArrows, references, focusedReference, failedMove, flash, locked, onSquare,
 }: ChessBoardProps) {
   const sprites=!!useContext(GameArt);
   // One native disabled state can lock all 64 buttons without changing
@@ -189,9 +190,9 @@ export function ChessBoard({
     const label=piece ? ", "+pieceLabel(piece.type,piece.color,language) : "";
     const base=styles.cell+((col+row)%2?" "+styles.dark:"")+
       (piece?.type==="k"&&piece.color===check?" "+styles.check:"")+
-      (piece?.color===orientation?" "+styles.own:"");
+      (piece?.color===movableColor?" "+styles.own:"");
     return {col,row,square,piece,label,base};
-  }),[chess,check,flipped,language,orientation]);
+  }),[chess,check,flipped,language,movableColor]);
   const [x0, y0] = lastMove ? point(lastMove.from, orientation) : [0, 0];
 
   // A learner needs time to see the reply, including the rook during castling.
@@ -203,9 +204,9 @@ export function ChessBoard({
   function chooseSquare(square: Square, from?: Square) {
     const source = from ?? selected;
     const occupant=chess.get(square);
-    if(!source && occupant?.color!==orientation)pieceSound("tap");
-    if(occupant?.color===orientation && square!==selected)pieceSound("lift");
-    if (source && occupant?.color!==orientation) {
+    if(!source && occupant?.color!==movableColor)pieceSound("tap");
+    if(occupant?.color===movableColor && square!==selected)pieceSound("lift");
+    if (source && occupant?.color!==movableColor) {
       const legal = source === selected ? targets?.has(square) :
         moves(source as Square).has(square);
       if (!legal)pieceSound("tap");
@@ -230,7 +231,7 @@ export function ChessBoard({
     const square=button.dataset.square as Square;
     if (!event.isPrimary || event.button !== 0 || locked || drag.current) return;
     ignoreClick.current = false;
-    if (chess.get(square)?.color !== orientation) return;
+    if (chess.get(square)?.color !== movableColor) return;
     const board = button.parentElement!;
     const rect = board.getBoundingClientRect();
     const left=rect.left+board.clientLeft,top=rect.top+board.clientTop;
@@ -274,7 +275,7 @@ export function ChessBoard({
     d.x=event.clientX;
     d.y=event.clientY;
     const to=cellAt(d)?.dataset.square as Square|undefined;
-    if(!to||to===d.from||chess.get(to)?.color===orientation)return;
+    if(!to||to===d.from||chess.get(to)?.color===movableColor)return;
     setDrop({positionId,...offset(d,to),scale:d.scale,from:d.from,to});
     chooseSquare(to,d.from);
   }
@@ -297,7 +298,7 @@ export function ChessBoard({
   return (
     <Frame className={styles.frame} disabled={sprites?locked:undefined}>
     <div className={styles.rankRail} aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}>{flipped?i+1:8-i}</span>)}</div>
-    <div role="group" aria-label={t(`Scacchiera, giochi con il ${flipped ? "Nero" : "Bianco"}. Usa le frecce per spostarti e Invio per selezionare.`, `Board, you play ${flipped ? "Black" : "White"}. Use arrows to navigate and Enter to select.`)}
+    <div role="group" aria-label={t(`Scacchiera, giochi con il ${movableColor==="b" ? "Nero" : "Bianco"}. Usa le frecce per spostarti e Invio per selezionare.`, "Board, you play {0}. Use arrows to navigate and Enter to select.", movableColor==="b" ? "Black" : "White")}
       onContextMenu={event=>event.preventDefault()}
       onPointerDown={startDrag} onPointerUp={endDrag}
       onPointerCancel={endDrag} onLostPointerCapture={endDrag} onKeyDown={navigate}

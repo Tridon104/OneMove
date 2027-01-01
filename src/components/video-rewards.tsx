@@ -1,8 +1,10 @@
 "use client";
+import {BoardBadge} from "./art/board-badge";
+import {Modal} from "./modal";
 import {mobilePort,watchMobile} from "@/lib/mobile-ads";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import Script from "next/script";
-import {CirclePlay,Gift,Palette,CheckCircle2,Info} from "lucide-react";
+import {CirclePlay,Gift,ChevronDown,Clock3,CheckCircle2,Info} from "lucide-react";
 import {consentScript} from "@/lib/advertising";
 import {rewardedEnabled,watch} from "@/lib/rewarded-ad";
 import {labels,localName,type Language} from "@/lib/language";
@@ -64,6 +66,7 @@ function lockVideo(value:boolean){playing=value;}
 export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:Progress)=>void}){
   const ctx=useContext(Context);
   const renderFace=useContext(AppBonusFace);
+  const [confirmBoard,confirm]=useState<string>();
   const [received,setReceived]=useState(false);
   const [busy,setBusy]=useState(false);
   const [status,message]=useState("");
@@ -102,12 +105,26 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
     }
     try{
       const success=navigator.locks?await navigator.locks.request("cf-rewards",{ifAvailable:true},lock=>lock?attempt():false):await attempt();
-      if(!success)message(renderFace?t("Annuncio non disponibile o interrotto. Nessun bonus usato. Puoi riprovare o controllare la privacy AdMob.","Ad unavailable or closed early. No credit used. Retry or check AdMob privacy."):mobilePort()?t("Annuncio non disponibile o chiuso prima del premio. Controlla Privacy annunci AdMob nelle impostazioni.","Ad unavailable or closed early. Check AdMob privacy in Settings."):t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
+      if(!success)message(pass?t("Premio non disponibile. Nessun bonus usato.","Reward unavailable. No credit used."):renderFace?t("Annuncio non disponibile o interrotto. Nessun bonus usato. Puoi riprovare o controllare la privacy AdMob.","Ad unavailable or closed early. No credit used. Retry or check AdMob privacy."):mobilePort()?t("Annuncio non disponibile o chiuso prima del premio. Controlla Privacy annunci AdMob nelle impostazioni.","Ad unavailable or closed early. Check AdMob privacy in Settings."):t("Video non completato o non disponibile. Controlla le preferenze in Privacy e dati.","Video incomplete or unavailable. Check your privacy preferences."));
     }catch{message(t("Servizio non disponibile.","Service unavailable."));}
     finally{lockVideo(false);setBusy(false);}
   }
+  function request(){
+    if(pass&&offer.kind==="trial"&&offer.board)confirm(offer.board);
+    else void claim();
+  }
+  const confirmation=pass&&confirmBoard&&confirmBoard===offer.board&&ok&&<Modal title={t("Prova per 24 ore","Try for 24 hours")} closeLabel={t("Chiudi","Close")} onClose={()=>confirm(undefined)}>
+    <div className="trial-confirm">
+      <Preview colors={themeById(confirmBoard)}/>
+      <strong>{localName(themeById(confirmBoard).name,progress.language)}</strong>
+      <p>{t("La prova parte subito e costa 1 dei 3 bonus giornalieri. I tuoi colori restano salvati.","The trial starts now and costs 1 of your 3 daily credits. Your colours stay saved.")}</p>
+      <button type="button" className="action" onClick={()=>{confirm(undefined);void claim();}}>{t("Usa 1 bonus","Use 1 credit")}</button>
+      <button type="button" className="plain-btn" onClick={()=>confirm(undefined)}>{t("Annulla","Cancel")}</button>
+    </div>
+  </Modal>;
   if(renderFace)return <>
-    {(ok||busy)&&<button type="button" className="cf-bonus" data-prize={offer.kind} disabled={busy} aria-busy={busy} onClick={claim}>
+    {confirmation}
+    {(ok||busy)&&<button type="button" className="cf-bonus" data-prize={offer.kind} disabled={busy} aria-busy={busy} onClick={request}>
       {renderFace({kind:offer.kind,label,language:progress.language,busy,pass,credits,parts:progress.videos?.parts??0})}
     </button>}
     {status&&<small role="status" className="prize-status" data-earned={received}>
@@ -115,9 +132,10 @@ export function Bonus({offer,label,resume}:{offer:Offer;label:string;resume?:(p:
     </small>}
   </>;
   return <>
-    {(ok||busy)&&<button disabled={busy} className="cf-bonus" onClick={claim}>
+    {confirmation}
+    {(ok||busy)&&<button disabled={busy} className="cf-bonus" onClick={request}>
       {pass?<Gift/>:<CirclePlay/>}
-      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass&&offer.kind==="freeze"?t("Incluso ogni 7 giorni","Included every 7 days"):pass?t("Usa bonus del piano","Use plan credits")+" × "+credits:mobilePort()?t("Guarda 1 annuncio","Watch 1 ad"):t("Guarda 1 video","Watch 1 video")}{!(pass&&offer.kind==="freeze")&&" · "+count+"/3 "+t("oggi","today")}</small></span>
+      <span>{label}<small>{busy?t("Attendi…","Please wait…"):pass&&offer.kind==="freeze"?t("Incluso ogni 7 giorni","Included every 7 days"):pass?credits===1?t("Usa 1 bonus","Use 1 credit"):t("Usa bonus del piano","Use plan credits")+" × "+credits:mobilePort()?t("Guarda 1 annuncio","Watch 1 ad"):t("Guarda 1 video","Watch 1 video")}{!pass&&" · "+count+"/3 "+t("oggi","today")}</small></span>
     </button>}
     {status&&<small role="status">{status}</small>}
   </>;
@@ -158,22 +176,27 @@ export function BoardLab(){
   }
   const clock=(end:number)=>new Date(end).toLocaleString(lang,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
   const remaining=3-todays(v,todayKey()).length;
-  return <details className="cf-lab">
-    <summary><Palette size={20}/>{t("Crea la tua scacchiera","Design your board")}</summary>
-    {renderEditor?<BonusCount/>:enabled&&<p>{remaining?t(`Premi rimasti oggi · ${remaining}/3`,`Rewards left today · ${remaining}/3`):t("Limite raggiunto. Torna domani!","Daily limit reached. Come back tomorrow!")}</p>}
-    {(["custom","trial"] as const).map(key=>{
-      const item=v?.[key];
-      if(!item||item.until<=now)return null;
-      const name="id" in item?localName(themeById(item.id).name,lang):t("Personalizzata","Custom");
-      return <button className="cf-bonus" key={key} onClick={()=>equip(v?.equipped===key?undefined:key)}>
-        <Preview colors={"id" in item?themeById(item.id):item}/>
-        <span>{name} · {v?.equipped===key?t("Disattiva","Unequip"):t("Usa","Equip")}<small>{t("Fino al","Until")} {clock(item.until)}</small></span>
-      </button>;
-    })}
+  const inUse=v?.equipped==="studio"&&v.studio?.light===colors.light&&v.studio.dark===colors.dark&&v.studio.rim===colors.rim;
+  const hasTrial=v?.trial&&v.trial.until>now;
+  const activeBoard=hasTrial&&v?.trial?themeById(v.trial.id):undefined;
+  const canTrial=enabled&&remaining>0&&trial&&!hasTrial;
+  return <>
+  <details className="cf-lab board-studio">
+    <summary>
+      <BoardBadge studio/>
+      <span>{t("Crea la tua scacchiera","Design your board")}</span>
+      <ChevronDown className="board-arrow" strokeWidth={3} aria-hidden="true"/>
+    </summary>
+    {pass?<p className="studio-included"><CheckCircle2 size={18}/>{t("Incluso in Premium · Nessun bonus","Included in Premium · No credits needed")}</p>:
+      renderEditor?<BonusCount/>:enabled&&<p>{remaining?t(`Premi rimasti oggi · ${remaining}/3`,"Rewards left today · {0}/3", remaining):t("Limite raggiunto. Torna domani!","Daily limit reached. Come back tomorrow!")}</p>}
+    {v?.custom&&v.custom.until>now&&<button type="button" className="cf-bonus" onClick={()=>equip(v.equipped==="custom"?undefined:"custom")}>
+      <Preview colors={v.custom}/>
+      <span>{t("Personalizzata","Custom")} · {v.equipped==="custom"?t("Disattiva","Unequip"):t("Usa","Equip")}<small>{t("Fino al","Until")} {clock(v.custom.until)}</small></span>
+    </button>}
     {pass&&v?.studio&&<button className="cf-bonus" onClick={()=>equip(v.equipped==="studio"?undefined:"studio")}>
       <Preview colors={v.studio}/><span>{t("Personalizzata","Custom")} · {v.equipped==="studio"?t("Disattiva","Unequip"):t("Usa","Equip")}</span>
     </button>}
-    {pass&&<div className="studio-colors">{palettes.map(p=><button type="button" key={p.rim} onClick={()=>pick(p)}>
+    {pass&&<div className="studio-colors">{palettes.map(p=><button type="button" key={p.rim} aria-pressed={p.rim===colors.rim&&p.light===colors.light&&p.dark===colors.dark} onClick={()=>pick(p)}>
       <Preview colors={p}/>{t(p.name[0],p.name[1])}</button>)}</div>}
     {(pass||!v?.custom||v.custom.until<=now)&&<>
       {renderEditor?renderEditor({colors,language:lang,onChange:pick}):<div className="cf-paints">
@@ -184,15 +207,34 @@ export function BoardLab(){
         </label>)}
       </div>}
       {colors.light===colors.dark?<p>{t("Scegli due colori diversi.","Choose two different colours.")}</p>:pass?
-        <button className="action" disabled={v?.equipped==="studio"&&v.studio?.light===colors.light&&v.studio.dark===colors.dark&&v.studio.rim===colors.rim}
-          onClick={saveDesign}>{t("Salva e usa · Premium","Save and use · Premium")}</button>:!enabled?
+        <button className="action studio-save" disabled={inUse} onClick={saveDesign}>
+          {inUse?<><CheckCircle2 size={20}/>{t("Salvata e in uso","Saved and in use")}</>:t("Salva e usa","Save and use")}
+        </button>:!enabled?
         <p>{renderEditor?t("Anteprima dei colori sul dispositivo.","Preview colours on this device."):t("Con Premium puoi salvare e usare i tuoi colori senza spendere bonus.","Save and play with your own colours at no credit cost with Premium.")}</p>:
         renderEditor&&remaining===0?null:<>
           <p>{renderEditor?t("Completa 3 annunci per sbloccare i colori. Puoi continuare domani.","Complete 3 ads to unlock your colours. You can continue tomorrow."):mobilePort()?t("Completa 3 annunci per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 ads for 24 hours of access. Continue tomorrow if you like."):t("Completa 3 video per usarla per 24 ore. Puoi continuare anche domani.","Complete 3 videos to use it for 24 hours. You can continue tomorrow.")}</p>
           <Bonus offer={{kind:"custom",colors}} label={t("Colori personalizzati","Custom colours")+" · "+(v?.parts??0)+"/3"}/>
         </>}
     </>}
-    {enabled&&(!renderEditor||remaining>0)&&trial&&(!v?.trial||v.trial.until<=now)&&<>
+  </details>
+  {(canTrial||hasTrial||pass&&trial)&&<details className="cf-lab board-loan" key={hasTrial?"active":"offer"} open={hasTrial||undefined}>
+    <summary>
+      <BoardBadge light={activeBoard?.light} dark={activeBoard?.dark}/>
+      <span>{activeBoard?localName(activeBoard.name,lang):t("Prova una scacchiera bloccata","Try a locked board")}
+        <small><Clock3 size={15} strokeWidth={2.6} aria-hidden="true"/>
+          {hasTrial?t("Prova attiva","Trial active"):!remaining?t("Nuovi bonus domani","More bonuses tomorrow"):
+            pass?t("24 ore · 1 bonus","24 hours · 1 credit"):t("Prova per 24 ore","Try for 24 hours")}
+        </small>
+      </span>
+      <ChevronDown className="board-arrow" strokeWidth={3} aria-hidden="true"/>
+    </summary>
+    {v?.trial&&hasTrial&&<button type="button" className="cf-bonus" onClick={()=>equip(v.equipped==="trial"?undefined:"trial")}>
+      <Preview colors={themeById(v.trial.id)}/>
+      <span>{localName(themeById(v.trial.id).name,lang)} · {v.equipped==="trial"?t("Disattiva","Unequip"):t("Usa","Equip")}<small>{t("Fino al","Until")} {clock(v.trial.until)}</small></span>
+    </button>}
+    {!hasTrial&&renderEditor&&<BonusCount/>}
+    {pass&&!hasTrial&&!remaining&&!renderEditor&&<p>{t("Nuovi bonus domani","More bonuses tomorrow")}</p>}
+    {canTrial&&<>
       <div className="cf-paints"><Preview colors={trial}/>
         <select aria-label={t("Scacchiera da provare","Board to try")} value={trial.id} onChange={e=>select(e.target.value)}>
           {locked.map(x=><option key={x.id} value={x.id}>{localName(x.name,lang)}</option>)}
@@ -200,5 +242,6 @@ export function BoardLab(){
       </div>
       <Bonus offer={{kind:"trial",board:trial.id}} label={t("Prova per 24 ore","Try for 24 hours")}/>
     </>}
-  </details>;
+  </details>}
+  </>;
 }

@@ -15,7 +15,7 @@ export function ShareChallenge({ invite, language, friends, sheet }: { sheet?:bo
   const art = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const base = typeof window === "undefined" ? "" : window.location.origin + window.location.pathname;
+  const base = typeof window === "undefined" ? "" : window.location.origin + "/sfida";
   async function download() {
     if (!art.current || saving) return;
     setSaving(true);

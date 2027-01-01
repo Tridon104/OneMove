@@ -1,11 +1,13 @@
 "use client";
+import {AppArt} from "./app-art";
+import {Pico} from "./art/pico";
 import {PlayOffer} from "./play-pass";
 import {isPlayApp} from "@/lib/play-app";
 import {RoyalBoards} from "./royal-boards";
 import {Insights} from "./daily-summary";
 import {measure} from "@/lib/metrics";
 import {useEffect,useState} from "react";
-import {ArrowRight,ChartNoAxesCombined,ChevronRight,Gift,Heart,Lightbulb,MonitorOff,Palette,PanelsTopLeft,ShieldCheck,Snowflake,Zap} from "lucide-react";
+import {ArrowRight,ChartNoAxesCombined,ChevronRight,Gift,Heart,Lightbulb,MonitorOff,PanelsTopLeft,ShieldCheck,Snowflake,Zap} from "lucide-react";
 import {Modal} from "./modal";
 import {RoyalCrest} from "./art/royal-crest";
 import {Chest} from "./art/chest";
@@ -15,7 +17,7 @@ import {labels} from "@/lib/language";
 import type {Progress} from "@/lib/progress";
 import {todays} from "@/lib/video-rewards";
 
-type Props={cloud:CloudState;progress:Progress;date:string;account:()=>void;collection:()=>void};
+type Props={cloud:CloudState;progress:Progress;date:string;account:()=>void;collection:(target:"boards"|"scarves")=>void;coach:()=>void};
 
 function balance(progress:Progress,date:string){
   return Math.max(0,3-todays(progress.videos,date).length);
@@ -42,19 +44,17 @@ function BonusGuide({language,close}:{language:Progress["language"];close:()=>vo
     [Heart,1,t("Vita extra in Rush","Extra Rush life"),t("Quando finisci le vite, una volta per partita.","When you run out of lives, once per game.")],
     [Zap,1,t("XP doppi","Double XP"),t("Raddoppia gli XP del forziere del giorno.","Double the XP from your daily chest.")],
     [Gift,1,t("Secondo forziere","Second chest"),t("Altri 50 XP dopo il primo forziere, una volta al giorno.","Get 50 extra XP after your first chest, once a day.")],
-    [Snowflake,0,t("Salvaserie","Streak protection"),t("Ricaricalo se è vuoto, una volta ogni 7 giorni.","Refill it when empty, once every 7 days.")],
     [Lightbulb,1,t("Indizio tattico","Tactical clue"),t("In allenamento, fino a due volte al giorno.","In training, up to twice a day.")],
     [PanelsTopLeft,1,t("Prova una scacchiera","Try a board"),t("Scegli un tema bloccato in Collezione per 24 ore.","Try a locked theme in Collection for 24 hours.")],
-    [Palette,0,t("Scacchiera personalizzata","Custom board"),t("Scegli una palette o crea i tuoi colori. Puoi cambiarli senza limiti finché sei abbonato.","Choose a palette or make your own. Change it as often as you like while subscribed.")],
   ] as const;
   return <Modal title={t("I bonus Premium","Premium bonuses")} closeLabel={t("Chiudi","Close")} onClose={close}>
     <div className="premium-guide">
-      <p>{t("Ogni giorno puoi usare 3 bonus senza guardare video. Scegli come spenderli mentre giochi.","You get 3 credits each day, with no videos. Choose how to spend them as you play.")}</p>
+      <p>{t("Ogni giorno hai 3 bonus in totale. Ogni azione qui sotto ne usa 1, senza video.","You get 3 credits in total each day. Each action below uses 1 credit, with no videos.")}</p>
       <ul>{options.map(([Icon,cost,title,description])=>
         <li key={title}>
           <Icon aria-hidden="true" size={23} strokeWidth={2.6}/>
           <div><strong>{title}</strong><p>{description}</p></div>
-          <b>{cost?cost+" "+t("bonus","credit"):t("Inclusa","Included")}</b>
+          <b>{cost+" "+t("bonus","credit")}</b>
         </li>)}</ul>
     </div>
   </Modal>;
@@ -67,7 +67,7 @@ function NightSky(){
   </div>;
 }
 
-export function Premium({cloud,progress,date,account,collection}:Props){
+export function Premium({cloud,progress,date,account,collection,coach}:Props){
   const native=isPlayApp();
   const {user,offline,mismatch}=cloud;
   const plan=user?.plan;
@@ -103,11 +103,11 @@ export function Premium({cloud,progress,date,account,collection}:Props){
     finally{setBusy(false);}
   }
   return <article className="premium-page" aria-labelledby="premium-title">
-    <header className="premium-hero">
+    <header className="premium-hero" data-active={member}>
       <NightSky/>
       <RoyalCrest/>
       <h1 id="premium-title">ChessFive <span>Premium</span></h1>
-      <p>{member?t("Il tuo abbonamento è attivo","Your membership is active"):t("Tutto il gioco, senza pubblicità.","All the fun, ad-free.")}</p>
+      <p>{member?plan==="ending"?t("Attivo fino alla scadenza","Active until expiry"):t("Abbonamento attivo","Membership active"):t("Tutto il gioco, senza pubblicità.","All the fun, ad-free.")}</p>
       {!native&&plan==="available"&&!unavailable&&!mismatch&&<button className="plan-jump" onClick={()=>{
         const target=document.getElementById("monthly-plan");
         target?.focus({preventScroll:true});
@@ -115,28 +115,36 @@ export function Premium({cloud,progress,date,account,collection}:Props){
       }}>{t("2,99 € al mese · Vedi piano","€2.99 per month · View plan")} <ChevronRight size={17}/></button>}
     </header>
     <div className="premium-body">
-      <RoyalBoards progress={progress} member={member&&!mismatch&&!offline}/>
-      <ul className="premium-perks">
-        <li><div className="perk-icon perk-analysis"><ChartNoAxesCombined/></div>
-          <div><h2>{t("Pico Coach illimitato","Unlimited Pico Coach")}</h2><p>{t("Ripeti le serie mirate senza limiti. Scopri i progressi per tecnica ogni settimana e scegli le sciarpe Oro reale e Oceano.","Repeat focused sets anytime. Track each skill weekly and equip the Royal gold and Ocean scarves.")}</p></div></li>
-        <li><div className="perk-icon perk-ads"><MonitorOff strokeWidth={2.6} aria-hidden="true"/></div>
-          <div><h2>{t("Zero banner","No banners")}</h2><p>{t("Gioca, impara e consulta le classifiche senza pubblicità.","Play, learn and check rankings without ads.")}</p></div></li>
-        <li><div className="perk-icon perk-loot"><Chest/></div>
-          <div><h2><button type="button" className="premium-details" aria-haspopup="dialog" aria-label={t("3 bonus al giorno. Scopri i 7 premi","3 daily bonuses. Explore all 7 rewards")} onClick={()=>setGuide(true)}>
-            {t("3 bonus al giorno","3 daily bonuses")}<ChevronRight size={18} strokeWidth={3} aria-hidden="true"/>
-          </button></h2><p>{t("Raddoppia gli XP del forziere o recupera una vita in Rush. In più, una ricarica salvaserie ogni 7 giorni.","Double chest XP or regain a Rush life. Plus a free streak refill every 7 days.")}</p></div></li>
-        <li><div className="perk-icon perk-board"><ChessPiece type="n" color="w"/></div>
-          <div><h2>{t("La tua scacchiera","Your own board")}</h2><p>{t("Crea e salva i tuoi colori senza spendere bonus. Puoi usarli finché sei abbonato.","Create and save custom colours at no credit cost. Play with them throughout your membership.")}</p></div></li>
-        {!member&&<li><div className="perk-icon perk-analysis"><ChartNoAxesCombined/></div>
-          <div><h2>{t("Scopri dove migliorare","Know what to practise")}</h2><p>{t("Confronta precisione per difficoltà e tempo medio delle sfide degli ultimi 30 giorni.","Explore first-try rates by difficulty and average time for your last 30 days.")}</p></div></li>}
-      </ul>
+      <button type="button" className="daily-wallet" aria-haspopup="dialog" onClick={()=>setGuide(true)}>
+        <span className="wallet-art" aria-hidden="true"><Chest/></span>
+        <span className="wallet-copy">
+          <strong>{member?t("Bonus di oggi","Today’s credits"):t("3 bonus al giorno","3 daily bonuses")}</strong>
+          {member&&<span className="wallet-meter" aria-hidden="true">{[0,1,2].map(n=><i key={n} data-full={n<remaining}/>)}</span>}
+          <span>{member&&!remaining?t("Domani ne avrai di nuovo 3","Back to 3 tomorrow"):t("1 bonus per premio, senza video","1 credit per reward, no videos")}</span>
+          <b>{t("Come usarli","How to use them")} <ChevronRight size={16} strokeWidth={3}/></b>
+        </span>
+        {member&&<strong className="wallet-count">{remaining}/3</strong>}
+      </button>
+      <h2 className="pass-heading">{t("Incluso senza usare bonus","Included at no credit cost")}</h2>
+      <div className="pass-tools">
+        {[
+          {title:t("Pico Coach illimitato","Unlimited Pico Coach"),description:t("Ripeti gli esercizi mirati e segui i progressi settimanali.","Repeat focused drills and track weekly progress."),art:<Pico mood="think"/>,style:"coach",open:coach},
+          {title:t("Crea la tua scacchiera","Design your board"),description:t("Salva e cambia i colori quando vuoi.","Save and change your colours anytime."),art:<ChessPiece type="n" color="w"/>,style:"board",open:()=>collection("boards")},
+          {title:t("Personalizza Pico","Customise Pico"),description:t("Sciarpe Oro reale e Oceano","Royal gold and Ocean scarves"),art:<AppArt kind="tile-scarves"><Pico mood="wave"/></AppArt>,style:"scarves",open:()=>collection("scarves")},
+          {title:t("Zero banner","No banners"),description:t("Nessuna pubblicità mentre giochi.","Play without ads."),art:<MonitorOff/>,style:"ads"},
+          {title:t("Salvaserie","Streak protection"),description:t("Ricaricalo se è vuoto, una volta ogni 7 giorni.","Refill it when empty, once every 7 days."),art:<Snowflake/>,style:"analysis"},
+          ...member?[]:[{title:t("Analisi degli ultimi 30 giorni","Last 30 days"),description:t("Confronta precisione per difficoltà e tempo medio delle sfide degli ultimi 30 giorni.","Explore first-try rates by difficulty and average time for your last 30 days."),art:<ChartNoAxesCombined/>,style:"analysis"}]
+        ].map(({title,description,art,style,open})=>{
+          const content=<><span aria-hidden="true" className={"perk-icon perk-"+style}>{art}</span>
+            <span><strong>{title}</strong><small>{description}</small></span></>;
+          return member&&open?<button key={style} data-tool={style} type="button" onClick={open}>{content}<ChevronRight size={18} strokeWidth={3}/></button>:
+            <div key={title}>{content}</div>;
+        })}
+      </div>
+      <RoyalBoards progress={progress} member={member&&!offline}/>
       {member&&!mismatch&&<Insights date={date} progress={progress}/>}
       <div className="premium-offer" id="monthly-plan" tabIndex={-1}>
-        {member&&!mismatch&&!offline&&<div className="premium-balance">
-          <strong>{t("Bonus rimasti oggi","Bonuses left today")} · {remaining}/3</strong>
-          <button type="button" onClick={collection}>{t("Collezione","Collection")} <ArrowRight size={17}/></button>
-        </div>}
-        {native?<PlayOffer key={user?.id} language={progress.language} cloud={cloud} member={member} account={account} collection={collection}/>:user?.play?<p>{t("Gestisci il tuo abbonamento da Google Play.","Manage your membership on Google Play.")}</p>:<>
+        {native?<PlayOffer key={user?.id} language={progress.language} cloud={cloud} member={member} account={account}/>:user?.play?<p>{t("Gestisci il tuo abbonamento da Google Play.","Manage your membership on Google Play.")}</p>:<>
         {plan==="available"&&!unavailable&&!mismatch&&<p className="premium-price"><b>{t("2,99 €","€2.99")}</b> {t("al mese","per month")}</p>}
         {status&&<p className="premium-notice" role="status">{status}</p>}
         <button type="button" disabled={busy||loading} onClick={proceed} className="action premium-action">

@@ -1,6 +1,8 @@
+import {fieldChecks} from "./workshops";
 // Each question tests the reason for a decision, independently of move notation.
 type Check = [question:string, answer:string, distractor:string];
 export const checks:Record<string,{it:Check; en:Check}> = {
+  ...fieldChecks,
   "lab-00cfq":{
     it:["Chi controlla la casa h7?","Il cavallo in g5","La torre in d8"],
     en:["Which piece controls h7?","The knight on g5","The rook on d8"]},

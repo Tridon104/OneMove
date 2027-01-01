@@ -31,7 +31,7 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
   await start("collection");
-  await el(".cf-lab summary").tap();
+  await el(".board-studio summary").tap();
   await el(".paint-open").tap();
   await el(".paint-sheet").waitFor();
   await el(".paint-swatches button").nth(2).tap();
@@ -53,7 +53,7 @@ try{
   await page.evaluate(()=>window.dispatchEvent(new Event("game-back",{cancelable:true})));
   await el(".modal").waitFor({state:"hidden"});
   assert.equal(await el(".paint-open i").first().evaluate(n=>n.style.backgroundColor),"rgb(247, 234, 255)");
-  await el(".cf-lab").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+  await el(".board-studio").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
   assert.ok((await el(".prize-art svg").first().boundingBox()).width>35);
   await snap("studio");
   assert.deepEqual(errors,[]);
@@ -112,7 +112,7 @@ try{
     localStorage[key]=JSON.stringify(p);
   });
   await start("collection");
-  await el(".cf-lab summary").tap();
+  await el(".board-studio summary").tap();
   await el(".paint-open").tap();
   await el(".paint-sheet").waitFor();
   await snap("compact");

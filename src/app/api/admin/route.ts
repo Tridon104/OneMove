@@ -41,12 +41,12 @@ export async function POST(req:Request){
     "SELECT cohort,source,event,SUM(total) AS n FROM funnel WHERE cohort>=date('now','-90 days') GROUP BY cohort,source,event ORDER BY cohort DESC,source",
     "SELECT * FROM report ORDER BY created LIMIT 100",
     "SELECT day,event,total FROM daily_metric WHERE day>=date('now','-30 days') ORDER BY day DESC,event",
-    {sql:"SELECT COUNT(*) AS used FROM mail_delivery WHERE at>?",args:[Date.now()-86400000]},
+    {sql:"SELECT COUNT(*) AS used,MIN(at) AS oldest FROM mail_delivery WHERE at>?",args:[Date.now()-86400000]},
   ],"read");
   const [ledger,orders,android]=await db.batch([
     "SELECT * FROM android_ledger WHERE day>=date('now','-89 days') ORDER BY day DESC,source",
     "SELECT day,test,count(*) n FROM play_orders WHERE day>=date('now','-89 days') GROUP BY day,test",
     "SELECT day,source,event,SUM(total) n FROM funnel WHERE day>=date('now','-89 days') AND source GLOB 'play[-/]*' AND event IN ('active','firstDailyFinish','playCheckout','playActivated','premiumView') GROUP BY day,source,event"
   ],"read");
-  return Response.json({google:await googleDashboard(db),ledger:ledger.rows,orders:orders.rows,android:android.rows,money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used)},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
+  return Response.json({google:await googleDashboard(db),ledger:ledger.rows,orders:orders.rows,android:android.rows,money:await finances(db),today:new Date().toISOString().slice(0,10),mail:{...mailLimits,used:Number(mail.rows[0].used),next:mail.rows[0].oldest==null?null:Number(mail.rows[0].oldest)+86400000},funnel:funnel.rows,reports:reports.rows,daily:daily.rows},{headers:{"Cache-Control":"private,no-store"}});
 }

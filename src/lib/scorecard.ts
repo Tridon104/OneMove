@@ -59,7 +59,7 @@ export async function saveScorecard(source: HTMLElement, invite: Invite, languag
     c.fill();
   }
   text("ChessFive", 76, 125, 68, "#ffffff", 378);
-  const when = new Date(date + "T00:00:00Z").toLocaleDateString(language === "it" ? "it-IT" : "en-US",
+  const when = new Date(date + "T00:00:00Z").toLocaleDateString(language,
     {day:"numeric", month:"long", year:"numeric", timeZone:"UTC"});
   c.textAlign = "right";
   text(when, 1004, 117, 37, "#fafaff", 480, true);

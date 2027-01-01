@@ -37,6 +37,7 @@ import {InlineBanner} from "./inline";
 import {AppBanner} from "@/components/sponsor";
 import {OneMoveApp} from "@/components/one-move-app";
 import {GameHome} from "./home";
+import {asLanguage} from "@/lib/language";
 import {loadProgress,setAppLanguageFallback} from "@/lib/progress";
 
 // Share the public game link and the account origin. All assets use absolute paths.
@@ -45,7 +46,7 @@ const askAds=!isLocalPlay()&&startup.get("adChoice")==="ask";
 startup.delete("adChoice");
 history.replaceState(null,"","/?"+startup+location.hash);
 const root=createRoot(document.getElementById("game")!);
-setAppLanguageFallback(new URLSearchParams(location.search).get("ui")==="it"?"it":"en");
+setAppLanguageFallback(asLanguage(new URLSearchParams(location.search).get("ui")));
 if(isLocalPlay()) document.documentElement.dataset.localPlay="true";
 if(choice()?.enabled)playConsent(true,false);
 const settings=loadProgress();
@@ -114,7 +115,10 @@ if("requestIdleCallback" in window){
   const warm=()=>{
     if(!textures.length||document.hidden)return;
     const image=new Image();
-    image.src="./"+textures.shift()+".webp";
+    // history.replaceState moves the document to /, but packaged assets
+    // are served only from /_game/. Never fall through to a network path.
+    image.decoding="async";
+    image.src="/_game/"+textures.shift()+".webp";
     image.decode().catch(()=>{}).then(()=>requestIdleCallback(warm));
   };
   requestAnimationFrame(()=>requestIdleCallback(warm));

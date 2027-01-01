@@ -1,0 +1,32 @@
+body .top .wallet button.locale-open,body .age-brand button.locale-open{
+  display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;min-height:44px;
+  color:#15516a;background:#fffffff0;border:5px solid transparent;border-width:5px 0;
+  background-clip:padding-box;border-radius:20px;font:inherit;font-size:14px
+}
+body .locale-open b{font-weight:800}
+body:has(.locale-dialog[open]){overflow:hidden}
+dialog.locale-dialog{position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:26px;
+  background:#fff;color:#18354f;width:min(342px,92vw);max-height:90dvh;overscroll-behavior:contain;
+  box-shadow:0 14px 58px #0e2d4d40;font:inherit}
+.locale-dialog::backdrop{background:#102b477a}
+.locale-dialog>div{padding:16px 18px 22px}
+.locale-dialog header{display:flex;align-items:center;gap:10px;font-size:22px;margin-bottom:14px}
+.locale-dialog header>svg{color:#008e75}
+.locale-dialog header button{display:grid;place-items:center;margin-left:auto;width:44px;height:44px;border-radius:50%;background:#eef4fa}
+body .locale-list{display:grid;gap:7px;width:100%}
+body .locale-list button{display:flex;align-items:center;gap:12px;padding:7px 14px 7px 9px;
+  min-height:50px;border-radius:16px;background:#f1f6fa;color:#23455f;font-size:17px;font-weight:700;border:2px solid transparent}
+.locale-list b{display:grid;place-items:center;font-size:13px;width:36px;height:32px;background:#fff;border-radius:10px}
+body .locale-list button[aria-pressed=true]{border-color:#00ac8a;background:#dcfbf2;color:#006450}
+.locale-list button svg{margin-left:auto}
+@media(max-width:440px){
+  body .top .wallet{gap:3px}
+  body .top .brand{font-size:clamp(18px,5.4vw,24px)}
+  body .top .wallet button.locale-open{padding:0 6px;font-size:13px}
+}
+@media(max-width:365px){
+  body .top .wallet button.locale-open{padding:0 4px;gap:2px}
+  body .top .wallet button.locale-open svg{width:15px}
+  body .top .wallet{gap:1px}
+}
+.language-setting .language-options{display:block;padding:0;background:none;width:100%}.language-options .locale-list button{flex-direction:row;justify-content:flex-start}

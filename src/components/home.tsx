@@ -1,3 +1,4 @@
+import {LanguagePicker} from "./language-picker";
 import {RankValley,ResultMedal} from "./art/highlights";
 import {CoachLink} from "./pico-training";
 import {dailyTrack,levelOf} from "@/lib/daily-level";
@@ -34,19 +35,15 @@ export type Screen = "home" | "premium" | "cup" | "friends" | "awards" | "collec
 type Navigate = (to: Screen) => void;
 
 function LanguageFlag({ language }: { language: Language }) {
-  const italian = language === "en";
-  const label = italian ? "Passa all’italiano" : "Switch to English";
-  return (
-    <button className="language-flag" aria-label={`${language.toUpperCase()} · ${label}`} title={label} lang={language}
-      onClick={() => saveProgress({ ...loadProgress(), language: italian ? "it" : "en", languageChosen: true })}>
-      <span>{language.toUpperCase()}</span>
-    </button>
-  );
+  return <LanguagePicker language={language} onSelect={language=>saveProgress({...loadProgress(),language,languageChosen:true})}/>;
 }
 
 function Navigation({progress,screen,navigate,mobile=false}:{progress:Progress;screen:Screen;navigate:Navigate;mobile?:boolean}) {
   const t=labels(progress.language);
   const renderArt=useContext(GameArt);
+  // The Android header never displays the desktop menu. Avoid mounting a
+  // second set of five illustrated controls during each tab change.
+  if(renderArt&&!mobile)return null;
   const links = [
     ["home", "house", t("Gioca", "Play")],
     ["cup", "trophy", t("Coppa", "Cup")],
@@ -84,7 +81,7 @@ export function Header({ progress, screen, navigate, settings, online, xp, strea
         </button>
         <Navigation progress={progress} screen={screen} navigate={navigate}/>
         <div className="wallet">
-          <button onClick={streak} title={t("La tua serie","Your streak")} aria-label={t(`Serie di ${progress.streak} giorni`, `${progress.streak} day streak`)}><Icon name="flame" />{progress.streak}</button>
+          <button onClick={streak} title={t("La tua serie","Your streak")} aria-label={t(`Serie di ${progress.streak} giorni`, "{0} day streak", progress.streak)}><Icon name="flame" />{progress.streak}</button>
           <button onClick={xp} title={t("Dettaglio XP","XP details")} aria-label={`${progress.xp} XP · ${t("Dettaglio XP","XP details")}`}><Icon name="gem" /><AnimatedNumber value={progress.xp} still={progress.reducedMotion} compact language={progress.language}/><span>XP</span></button>
           <LanguageFlag language={progress.language} />
           <button className="icon-btn" onClick={settings} title={t("Impostazioni","Settings")} aria-label={t("Impostazioni", "Settings")}><Settings /></button>
@@ -166,7 +163,7 @@ export function Missions({ progress, date, claim, solvedIcon }: { solvedIcon?:Re
           <div className="quest" key={id}>
             {id==="solved"&&solvedIcon?solvedIcon:<Icon name={icons[id]} />}
             <div className="quest-info">
-              <strong>{mission[progress.language]}</strong>
+              <strong>{labels(progress.language)(mission.it,mission.en)}</strong>
               <div><div className="track"><span style={{width: `${100 * got / goal}%`}}/></div>{got}/{goal}</div>
             </div>
             {ready ? <button className="claim" aria-label={labels(progress.language)("Riscatta", "Claim") + ` ${mission.xp} XP`} onClick={() => claim(mission)}>+{mission.xp} XP</button> :
@@ -180,7 +177,7 @@ export function Missions({ progress, date, claim, solvedIcon }: { solvedIcon?:Re
 }
 
 export function dayLabel(date: string, language: Language) {
-  return new Date(date + "T00:00:00Z").toLocaleDateString(language === "it" ? "it-IT" : "en-US",
+  return new Date(date + "T00:00:00Z").toLocaleDateString(language,
     { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
@@ -230,7 +227,7 @@ export function Home({ coach,week,premiumLink,reminder,install, progress, date, 
               </button>
             </div>
           </div>
-          <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, `${steps.length} of 5 puzzles`)}>
+          <div className="journey" aria-label={t(`${steps.length} puzzle su 5`, "{0} of 5 puzzles", steps.length)}>
             {[0,1,2,3,4].map(n => <div key={n} className={`stage ${steps[n]==="study" ? "deferred" : steps[n] ? "complete" : n === steps.length ? "current" : ""}`}>
               <span role="img" aria-label={t("Puzzle","Puzzle")+" "+(n+1)+" · "+(steps[n]==="study"?t("Da ripassare","Review"):steps[n]?t("Risolto","Solved"):n===steps.length?t("Corrente","Current"):t("Da fare","To do"))}>{steps[n]==="study" ? <BookOpen/> : steps[n] ? <Check /> : n + 1}</span>
               <small>{steps[n] === "study" ? t("Ripasso","Review") : dailyDifficulty(course ? course-4 : n, progress.language)}</small>

@@ -1,3 +1,4 @@
+import {workshops} from "./workshops";
 import { Chess } from "chess.js";
 import { chapters, type Lesson } from "./lessons";
 
@@ -164,9 +165,10 @@ function expand(item:Study):Study {
   return {...item,setup,fen,line:extended[item.id]};
 }
 
-export const course:Band[] = syllabus.map(b=>({...b,units:b.units.map(u=>({
-  ...u, lessons:u.lessons.map(expand)
-}))}));
+export const course:Band[] = syllabus.map((b,i)=>({...b,units:[
+  ...b.units.map(u=>({...u, lessons:u.lessons.map(expand)})),
+  {title:workshops[i].title,lessons:workshops[i].lessons}
+]}));
 
 export function steps(study:Pick<Study,"setup"|"line"|"fen">) {
   const board = new Chess(study.fen);

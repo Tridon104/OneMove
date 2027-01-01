@@ -30,17 +30,17 @@ function exchange(moves:Move[],lang:Language) {
     for(const key of ["q","r","b","n","p"] as const){
       const count=pieces.filter(p=>p===key).length;
       if(count>2)return "";
-      if(count)parts.push(names[key][count-1+(lang==="it"?0:2)]);
+      if(count)parts.push(t(names[key][count-1],names[key][count+1]));
     }
     return new Intl.ListFormat(lang).format(parts);
   };
   const gain=units(taken), cost=units(given);
   if(gain&&(!given.length||cost)&&!moves.some(m=>m.promotion)&&taken.length+given.length<=5){
-    if(!given.length)return t(`Guadagni ${gain} senza perdere pezzi in questa sequenza.`,`You take ${gain} without losing a piece in this line.`);
-    return t(`Prendi ${gain}. In cambio cedi ${cost}.`,`You take ${gain} in exchange for ${cost}.`);
+    if(!given.length)return t(`Guadagni ${gain} senza perdere pezzi in questa sequenza.`,"You take {0} without losing a piece in this line.", gain);
+    return t(`Prendi ${gain}. In cambio cedi ${cost}.`,"You take {0} in exchange for {1}.", gain, cost);
   }
   return t(`Tra catture e promozioni guadagni ${balance} punti di materiale in questa sequenza.`,
-    `The captures and promotions in this line give you a net material gain of ${balance}.`);
+    "The captures and promotions in this line give you a net material gain of {0}.", balance);
 }
 
 function explain(moves:Move[],i:number,puzzle:Puzzle,lang:Language):Note {
@@ -56,7 +56,7 @@ function explain(moves:Move[],i:number,puzzle:Puzzle,lang:Language):Note {
 
   if(move.san.endsWith("#")){
     return note(t(`Il re in ${king} non può fuggire, catturare chi dà scacco o bloccare l’attacco.`,
-      `The king on ${king} cannot escape, capture the attacker or block the check.`),...checks);
+      "The king on {0} cannot escape, capture the attacker or block the check.", king),...checks);
   }
   if(!next)return note(exchange(moves,lang));
 
@@ -70,81 +70,81 @@ function explain(moves:Move[],i:number,puzzle:Puzzle,lang:Language):Note {
     const opened=source!==move.to&&before.get(source)?.type===follow.piece&&
       !before.attackers(target,move.color).includes(source);
     if(opened){
-      const path=source[0]===target[0]?t("la colonna "+source[0],"the "+source[0]+"-file"):
-        source[1]===target[1]?t("la traversa "+source[1],"rank "+source[1]):t("la diagonale","the diagonal");
-      const action=check?t(`dà scacco in ${move.to} e libera`,`checks on ${move.to} and opens`):t("libera","opens");
+      const path=source[0]===target[0]?t("la colonna "+source[0],"the {0}-file",source[0]):
+        source[1]===target[1]?t("la traversa "+source[1],"rank {0}",source[1]):t("la diagonale","the diagonal");
+      const action=check?t(`dà scacco in ${move.to} e libera`,"checks on {0} and opens", move.to):t("libera","opens");
       return note(t(`${piece} ${action} ${path}. Ora ${it[follow.piece]} in ${source} attacca ${target}.`,
-        `The ${en[move.piece]} ${action} ${path}. Your ${en[follow.piece]} on ${source} now attacks ${target}.`),threat);
+        "The {0} {1} {2}. Your {3} on {4} now attacks {5}.", en[move.piece], action, path, en[follow.piece], source, target),threat);
     }
     if(source===move.to&&check&&checks.some(a=>a.from===source)){
       return note(t(`${piece} dà scacco e attacca anche ${it[follow.captured]} in ${target}. Prima va salvato il re.`,
-        `The ${en[move.piece]} gives check and attacks the ${en[follow.captured]} on ${target}. The king must be saved first.`),...checks,threat);
+        "The {0} gives check and attacks the {1} on {2}. The king must be saved first.", en[move.piece], en[follow.captured], target),...checks,threat);
     }
     if(source===move.to){
       const other=board.board().flat().find(p=>p&&p.color===enemy&&p.square!==target&&p.type!=="p"&&
         board.attackers(p.square,move.color).includes(source));
       if(other&&puzzle.tactic?.motif==="fork")
         return note(t(`Da ${source} attacchi ${other.square} e ${target} insieme. Nella sequenza cade ${it[follow.captured]} in ${target}.`,
-          `From ${source} you attack ${other.square} and ${target} at once. In this line the ${en[follow.captured]} on ${target} falls.`),threat,arrow(source,other.square));
+          "From {0} you attack {1} and {2} at once. In this line the {3} on {4} falls.", source, other.square, target, en[follow.captured], target),threat,arrow(source,other.square));
     }
   }
 
   if(check&&checks.length>1)return note(t("È uno scacco doppio. Solo una mossa del re può neutralizzare entrambi gli attacchi.",
     "Double check. Only moving the king can deal with both attacks."),...checks);
-  if(move.promotion)return note(t(`Il pedone diventa ${it[move.promotion]} in ${move.to}.`,`The pawn promotes to a ${en[move.promotion]} on ${move.to}.`),...checks);
+  if(move.promotion)return note(t(`Il pedone diventa ${it[move.promotion]} in ${move.to}.`,"The pawn promotes to a {0} on {1}.", en[move.promotion], move.to),...checks);
   if(i%2===1){
     if(next.san.endsWith("#"))return note(t(`Dopo questa risposta puoi dare matto in ${next.to}. Controlla le fughe del re in ${board.findPiece({type:"k",color:move.color})[0]}.`,
-      `After this reply you can mate on ${next.to}. Check the escape squares of the king on ${board.findPiece({type:"k",color:move.color})[0]}.`),...checks);
+      "After this reply you can mate on {0}. Check the escape squares of the king on {1}.", next.to, board.findPiece({type:"k",color:move.color})[0]),...checks);
     if(next.captured&&board.get(next.to)?.color===move.color&&board.attackers(next.to,enemy).includes(next.from)){
       const attack=arrow(next.from,next.to);
       if(move.captured&&next.to===move.to&&moves[i-1].captured&&moves[i-1].to===move.to){
         return note(t(`${upper(side)} riprende in ${move.to}, ma ${it[next.piece]} in ${next.from} può catturare di nuovo.`,
-          `${side} takes back on ${move.to}, but your ${en[next.piece]} on ${next.from} can recapture.`),attack);
+          "{0} takes back on {1}, but your {2} on {3} can recapture.", side, move.to, en[next.piece], next.from),attack);
       }
-      const reply=move.captured?t(`${piece} prende ${it[move.captured]}.`,`The ${en[move.piece]} takes your ${en[move.captured]}.`):
-        t(`${piece} va in ${move.to}.`,`The ${en[move.piece]} moves to ${move.to}.`);
+      const reply=move.captured?t(`${piece} prende ${it[move.captured]}.`,"The {0} takes your {1}.", en[move.piece], en[move.captured]):
+        t(`${piece} va in ${move.to}.`,"The {0} moves to {1}.", en[move.piece], move.to);
       return note(t(`${reply} Ora ${it[next.piece]} in ${next.from} può catturare ${it[next.captured]} in ${next.to}.`,
-        `${reply} Your ${en[next.piece]} on ${next.from} can now take the ${en[next.captured]} on ${next.to}.`),attack);
+        "{0} Your {1} on {2} can now take the {3} on {4}.", reply, en[next.piece], next.from, en[next.captured], next.to),attack);
     }
     if(check)return note(t(`${upper(side)} risponde con uno scacco. Prima di proseguire devi proteggere il tuo re.`,
-      `${side} replies with check. You need to make your king safe first.`),...checks);
+      "{0} replies with check. You need to make your king safe first.", side),...checks);
     return note(t(`Dopo la risposta in ${move.to}, cerca ${next.san.endsWith("+")?"uno scacco":"la continuazione"} con ${it[next.piece]} in ${next.from}.`,
-      `After the reply on ${move.to}, look for ${next.san.endsWith("+")?"a check":"a follow-up"} with your ${en[next.piece]} on ${next.from}.`));
+      "After the reply on {0}, look for {1} with your {2} on {3}.", move.to, next.san.endsWith("+")?"a check":"a follow-up", en[next.piece], next.from));
   }
   if(next.to===move.to&&next.captured&&follow?.captured&&follow.to===move.to&&board.attackers(move.to,move.color).includes(follow.from)){
     return note(t(`${upper(it[follow.piece])} in ${follow.from} protegge ${move.to}. Se ${it[next.piece]} riprende, puoi catturare di nuovo.`,
-      `Your ${en[follow.piece]} on ${follow.from} guards ${move.to}. If the ${en[next.piece]} takes back, you can recapture.`),arrow(follow.from,move.to));
+      "Your {0} on {1} guards {2}. If the {3} takes back, you can recapture.", en[follow.piece], follow.from, move.to, en[next.piece]),arrow(follow.from,move.to));
   }
   if(moves.at(-1)!.san.endsWith("#")){
     const left=(moves.length-i-1)/2;
     const tactic=check?t("Lo scacco obbliga a difendersi.","The check forces a response."):t("Prepari la rete di matto.","You set up a mating net.");
     return note(t(`${tactic} In questa sequenza dai matto in ${moves.at(-1)!.to} ${left===1?"alla tua prossima mossa":"fra "+left+" tue mosse"}.`,
-      `${tactic} In this line you mate on ${moves.at(-1)!.to} ${left===1?"on your next move":"in "+left+" more moves"}.`),...checks);
+      "{0} In this line you mate on {1} {2}.", tactic, moves.at(-1)!.to, left===1?"on your next move":"in "+left+" more moves"),...checks);
   }
   if(check&&follow?.captured)return note(t(`Lo scacco ti fa guadagnare un tempo. Dopo la risposta, puoi prendere ${it[follow.captured]} in ${follow.to}.`,
-    `Check gains time. After the reply you can take the ${en[follow.captured]} on ${follow.to}.`),...checks);
+    "Check gains time. After the reply you can take the {0} on {1}.", en[follow.captured], follow.to),...checks);
   if(i>0&&move.captured)return note(t(`Prendi ${it[move.captured]} in ${move.to}. Osserva come cambia il bilancio dopo la risposta.`,
-    `You take the ${en[move.captured]} on ${move.to}. Watch how the exchange changes after the reply.`),...checks);
+    "You take the {0} on {1}. Watch how the exchange changes after the reply.", en[move.captured], move.to),...checks);
   // A motif can occur late in a line. Tie the explanation to the actual
   // sequence instead of claiming the first move already executes that motif.
   const payoff=moves.slice(i+2).findLast(m=>m.color===move.color&&m.captured);
   if(payoff?.captured){
     const target=it[payoff.captured]+" in "+payoff.to;
-    const goal="the "+en[payoff.captured]+" on "+payoff.to;
+    const goal=t(target,"the {0} on {1}",en[payoff.captured],payoff.to);
     if(next.captured&&next.to===move.to)
       return note(t(`Se ${it[next.piece]} prende in ${move.to}, nella sequenza puoi catturare ${target}.`,
-        `If the ${en[next.piece]} takes on ${move.to}, this line lets you take ${goal}.`),...checks);
+        "If the {0} takes on {1}, this line lets you take {2}.", en[next.piece], move.to, goal),...checks);
     if(check)
       return note(t(`Lo scacco in ${move.to} dà il tempo di preparare la cattura. Segui come cade ${target}.`,
-        `Check on ${move.to} buys time. See how you win ${goal}.`),...checks);
+        "Check on {0} buys time. See how you win {1}.", move.to, goal),...checks);
     if(move.captured)
       return note(t(`Prendi ${it[move.captured]} in ${move.to}. Nella sequenza catturi anche ${target}.`,
-        `You take the ${en[move.captured]} on ${move.to}. Follow the line to see how you also take ${goal}.`),...checks);
+        "You take the {0} on {1}. Follow the line to see how you also take {2}.", en[move.captured], move.to, goal),...checks);
     return note(t(`La mossa in ${move.to} prepara una cattura. Dopo la risposta in ${next.to}, segui come cade ${target}.`,
-      `The move to ${move.to} sets up a capture. After the reply on ${next.to}, see how you take ${goal}.`),...checks);
+      "The move to {0} sets up a capture. After the reply on {1}, see how you take {2}.", move.to, next.to, goal),...checks);
   }
   return note(t(`Dopo la risposta in ${next.to}, prosegui con ${it[follow.piece]} in ${follow.to} per conservare il vantaggio.`,
-    `After the reply on ${next.to}, move your ${en[follow.piece]} to ${follow.to} to keep the advantage.`),...checks);
+    "After the reply on {0}, move your {1} to {2} to keep the advantage.", next.to, en[follow.piece], follow.to),...checks);
 }
 
 export function hasContinuation(puzzle:Puzzle,played?:MoveAttempt) {

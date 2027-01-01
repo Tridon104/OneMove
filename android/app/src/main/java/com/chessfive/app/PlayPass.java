@@ -16,6 +16,21 @@ final class PlayPass implements PurchasesUpdatedListener {
     private String player;
     private ProductDetails product;
     private String offer;
+    private int generation;
+    private boolean restoring;
+    private void restore(){
+        if(restoring||client==null)return;
+        restoring=true;
+        final int request=++generation;
+        client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
+            (result,list)->activity.runOnUiThread(()->{
+                restoring=false;
+                if(request!=generation||client==null)return;
+                // Do not loop if Play also fails the ownership lookup.
+                if(result.getResponseCode()!=BillingClient.BillingResponseCode.OK){send("error");return;}
+                onPurchasesUpdated(result,list);
+            }));
+    }
 
     PlayPass(Launcher activity){ this.activity=activity; }
     private void send(String value){
@@ -24,10 +39,15 @@ final class PlayPass implements PurchasesUpdatedListener {
         });
     }
     private void query(){
+        product=null;
+        offer=null;
+        final int request=++generation;
         QueryProductDetailsParams.Product item=QueryProductDetailsParams.Product.newBuilder()
             .setProductId(PRODUCT).setProductType(BillingClient.ProductType.SUBS).build();
         client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder()
-            .setProductList(Collections.singletonList(item)).build(),(result,details)->{
+            .setProductList(Collections.singletonList(item)).build(),(result,details)->activity.runOnUiThread(()->{
+            if(request!=generation||client==null)return;
+            if(result.getResponseCode()!=BillingClient.BillingResponseCode.OK){send("unavailable");return;}
             for(ProductDetails p:details.getProductDetailsList()){
                 if(!PRODUCT.equals(p.getProductId())||p.getSubscriptionOfferDetails()==null)continue;
                 for(ProductDetails.SubscriptionOfferDetails o:p.getSubscriptionOfferDetails()){
@@ -42,7 +62,7 @@ final class PlayPass implements PurchasesUpdatedListener {
                 }
             }
             send("unavailable");
-        });
+        }));
     }
     void request(String command,JavaScriptReplyProxy reply){
         channel=reply;
@@ -70,8 +90,7 @@ final class PlayPass implements PurchasesUpdatedListener {
     private void run(String command){
         if(command.startsWith("price:")){query();return;}
         if(command.startsWith("restore:")){
-            client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
-                this::onPurchasesUpdated);
+            restore();
             return;
         }
         if(product==null||offer==null){send("unavailable");return;}
@@ -79,9 +98,12 @@ final class PlayPass implements PurchasesUpdatedListener {
             .setProductDetails(product).setOfferToken(offer).build();
         BillingResult result=client.launchBillingFlow(activity,BillingFlowParams.newBuilder()
             .setObfuscatedAccountId(player).setProductDetailsParamsList(Collections.singletonList(item)).build());
-        if(result.getResponseCode()!=BillingClient.BillingResponseCode.OK)send("error");
+        if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED)restore();
+        else if(result.getResponseCode()!=BillingClient.BillingResponseCode.OK)send("error");
     }
     @Override public void onPurchasesUpdated(BillingResult result,List<Purchase> list){
+        if(client==null||player==null)return;
+        if(result.getResponseCode()==BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED){restore();return;}
         if(result.getResponseCode()==BillingClient.BillingResponseCode.USER_CANCELED){send("cancel");return;}
         if(result.getResponseCode()!=BillingClient.BillingResponseCode.OK||list==null){send("error");return;}
         for(Purchase p:list){

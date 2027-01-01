@@ -2,7 +2,7 @@ import {TitleCrown} from "./art/highlights";
 import {AppArt,GameArt} from "./app-art";
 import {RoyalBoards} from "./royal-boards";
 import {BoardLab,useTrial} from "./video-rewards";
-import { useContext,useState } from "react";
+import { useContext,useState,useRef,useEffect,startTransition } from "react";
 import { Check, LockKeyhole, Pin, PinOff, Crown, Grid2X2, Shirt, ChevronRight } from "lucide-react";
 import { Pico } from "./art/pico";
 import { Profile } from "./home";
@@ -17,7 +17,7 @@ import { Medal } from "./art/medal";
 import { Icon } from "./art/icon";
 
 const allTitles=[...TITLES,...WELCOME_TITLES];
-type Props = { premium:boolean; progress: Progress; screen: "awards" | "collection"; save: (next: Partial<Progress>) => void };
+type Props = { initialGroup?:"boards"|"scarves"; premium:boolean; progress: Progress; screen: "awards" | "collection"; save: (next: Partial<Progress>) => void };
 
 export function Swatch({ theme }: { theme: BoardTheme }) {
   const renderArt=useContext(GameArt);
@@ -56,13 +56,28 @@ function TitleGrid({progress,save,premium,lockedInfo,close}:Pick<Props,"progress
 }
 
 function Awards({ progress, save, premium }: Omit<Props, "screen">) {
+  // Reserve the scroll range immediately. Mount the off-screen medals on
+  // approach or during idle time, whichever comes first.
+  const art=useContext(GameArt);
+  const grid=useRef<HTMLDivElement>(null);
+  const [renderMedals,setRenderMedals]=useState(()=>!art||typeof IntersectionObserver==="undefined");
+  useEffect(()=>{
+    if(renderMedals||!grid.current)return;
+    const show=()=>startTransition(()=>setRenderMedals(true));
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))show();
+    },{rootMargin:"200px 0px"});
+    observer.observe(grid.current);
+    const timer=setTimeout(show,600);
+    return ()=>{observer.disconnect();clearTimeout(timer)};
+  },[renderMedals]);
   const [choosingTitle,chooseTitle] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const lang = progress.language;
   const t = labels(lang);
   const badge = selected && badgeInfo(selected, lang);
   const has = (id: string) => progress.badges.includes(id);
-  const ordered = [...BADGES].sort((a,b) => Number(has(b.id)) - Number(has(a.id)));
+  const ordered = !renderMedals?[]:[...BADGES].sort((a,b) => Number(has(b.id)) - Number(has(a.id)));
   const stats = [
     ["flame", t("Serie attuale", "Day streak"), progress.streak],
     ["star", t("Puzzle risolti", "Puzzles solved"), progress.solves],
@@ -86,7 +101,7 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
         </div>
       </div>
       <h2>{t("Medaglie", "Badges")} <small>{progress.badges.length} / {BADGES.length}</small></h2>
-      <div className="medal-grid">
+      <div ref={grid} className="medal-grid" style={renderMedals?undefined:{minHeight:Math.ceil(BADGES.length/2)*180-14}}>
         {ordered.map(({id}) => {
           const info = badgeInfo(id, lang);
           const pinned = progress.featured === id;
@@ -126,12 +141,12 @@ function Awards({ progress, save, premium }: Omit<Props, "screen">) {
   );
 }
 
-export function Cabinet({progress, screen, save, date, premium}: Props & {date:string}) {
+export function Cabinet({initialGroup,progress, screen, save, date, premium}: Props & {date:string}) {
   const lang = progress.language;
   const t = labels(lang);
   const [lockedInfo,setLockedInfo] = useState<{title:string;requirement:string;progressText?:string}|null>(null);
   const trial=useTrial();
-  const [group,select]=useState<"boards"|"titles"|"scarves">("boards");
+  const [group,select]=useState<"boards"|"titles"|"scarves">(initialGroup??"boards");
   if (screen === "awards") return <Awards progress={progress} save={save} premium={premium}/>;
   const months = new Set(Object.keys(progress.daily).map(key=>key.slice(0,7)));
   const trophies = [...months].filter(month=>seasonDays(progress,month)>=5).sort().reverse();

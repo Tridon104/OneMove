@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {dailyEconomy,type GoogleData} from "@/lib/google-totals";
+import {dailyEconomy,reportFresh,type GoogleData} from "@/lib/google-totals";
 export type {GoogleData} from "@/lib/google-totals";
 type Daily={day:string};
 const eur=(n:number|null)=>n===null?"—":(n/1e6).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
@@ -34,7 +34,7 @@ export function Automatic({g,from,to,access,check}:{check:()=>Promise<boolean>;g
   const state=(provider:string)=>g.sync.find(s=>s.provider===provider);
   const plan=state("catalog");
   const test=g.billing==="test";
-  const fresh=(s:ReturnType<typeof state>)=>!!s?.success&&s.status==="ok"&&(g.asOf??Infinity)-s.success<86400000;
+  const fresh=(s:ReturnType<typeof state>)=>reportFresh(s,g.asOf??Date.now());
   const planLabel=g.billing==="off"?"Configurazione Play assente o disabilitata.":
     !plan?"In attesa della verifica del piano.":plan.status==="ok"&&!fresh(plan)?"Verifica del piano da aggiornare.":catalogue[plan.status]||"Piano non verificato.";
   const extra=new Map<string,number>();
@@ -48,7 +48,7 @@ export function Automatic({g,from,to,access,check}:{check:()=>Promise<boolean>;g
   const cost=ads.length?ads.reduce((v,r)=>v+r.micros,0):null;
   const net=daily.length&&daily.every(d=>d.play!==null)?orders.reduce((v,r)=>v+(r.currency==="EUR"?r.micros:0),0):null;
   const full=n>0&&complete===n;
-  const total=full&&net!==null&&earned!==null?net+earned:null;
+  const total=n>0&&daily.every(d=>d.revenue!==null)?daily.reduce((total,row)=>total+(row.revenue??0),0):null;
   async function connect(which:"costs"|"admob"){
     tell("");
     const tab=which==="admob"?window.open("about:blank","_blank"):null;
@@ -95,7 +95,7 @@ export function Automatic({g,from,to,access,check}:{check:()=>Promise<boolean>;g
       })}
     </div>
     <button className="plain-btn" disabled={checking} onClick={inspect}>{checking?"Controllo in corso…":"Verifica piano e aggiorna dati"}</button>
-    <small role="status">{result||"AdMob ogni ora, Play ogni 15 minuti. Le spese arrivano dallo script Google Ads."}</small>
+    <small role="status">{result||"Frequenze previste per la sincronizzazione · Play ogni 15 minuti, AdMob e script Ads ogni ora. Controlla l’orario effettivo sopra."}</small>
     <h3>Riepilogo economico</h3>
     <p>Dal {from.split("-").reverse().join("/")} al {to.split("-").reverse().join("/")}. Ogni servizio usa il proprio fuso orario. I dati più recenti possono cambiare.</p>
     <div className="acq-cards">{[
@@ -103,14 +103,14 @@ export function Automatic({g,from,to,access,check}:{check:()=>Promise<boolean>;g
       ["Google Play · netto EUR",eur(net),test?"Prove escluse dagli incassi":net===null?"In attesa della verifica":g.active+" abbonamenti paganti"],
       ["Google Ads",eur(cost),ads.length+"/"+n+" giorni · solo ChessFive"],
       ["Ricavi totali EUR",eur(total),"AdMob stimato + Play netto"],
-      ["Margine dopo Ads",eur(total!==null&&cost!==null?total-cost:null),complete+"/"+n+" giorni completi"],
-      ["ROAS",total!==null&&cost?(total/cost).toLocaleString("it-IT",{style:"percent",maximumFractionDigits:1}):"—",
-        cost===0?"Nessuna spesa registrata":"Ricavi totali / spesa Ads"],
+      ["Margine dopo Ads",eur(full&&total!==null&&cost!==null?total-cost:null),complete+"/"+n+" giorni completi"],
+      ["ROAS",full&&total!==null&&cost?(total/cost).toLocaleString("it-IT",{style:"percent",maximumFractionDigits:1}):"—",
+        full&&cost===0?"Nessuna spesa registrata":"Ricavi totali / spesa Ads"],
       ["Banner",eur(admob.length?sum("banner"):null),impressions(sum("banners"))+" · eCPM "+eur(sum("banners")?1000*sum("banner")/sum("banners"):null)],
       ["Con premio",eur(admob.length?sum("video"):null),impressions(sum("videos"))+" · eCPM "+eur(sum("videos")?1000*sum("video")/sum("videos"):null)]
     ].map(([label,v,h])=><article key={label}><b>{label}</b><strong>{v}</strong><small>{h}</small></article>)}</div>
     {!!g.pending&&<p role="status">{g.pending} ordini Play in attesa di verifica nei 90 giorni. Il margine resta sospeso fino alla riconciliazione.</p>}
-    {!full&&<p>Il totale e il margine richiedono dati aggiornati in euro per l’intero periodo. Un trattino indica un dato non disponibile.</p>}
+    {!full&&<p>Le singole fonti mostrano gli ultimi valori disponibili. Per i ricavi totali servono AdMob e Play aggiornati in euro per tutto il periodo. Margine e ROAS richiedono anche i costi Ads. Un trattino indica un dato non disponibile.</p>}
     <details><summary>Ricavi e spese per giorno · {complete}/{n} giorni completi</summary>
       <p>Il margine sottrae la spesa Ads alla somma di AdMob e Play netto. Il trattino indica dati mancanti, provvisori o di prova. Le valute diverse da EUR restano separate.</p>
       <div className="cf-finance-days">

@@ -1,6 +1,6 @@
-# ChessFive Android 1.13.0
+# ChessFive Android 1.17.0
 
-The Android shell opens a signed local React bundle at the ChessFive origin through a WebView request allowlist. It works offline on first launch. Login, score submission, ads and sync require connectivity. Play uses com.chessfive.daily, separate from the direct builds using com.chessfive.app. Sync guest progress before switching apps. Keep the same signing key and application ID for subsequent Play uploads. Game and puzzle changes require a new APK. Run npm ci in the repository root before starting Gradle. The task bundleGame builds the APK assets from android/ui and the shared components. No Next.js service or production credential is needed for this step. A restricted AndroidX message listener accepts only the main frame of the active origin. Only the adult game can reach the account API and the native ad bridge. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
+The Android shell opens a signed local React bundle at the ChessFive origin through a WebView request allowlist. It works offline on first launch. Login, score submission, ads and sync require connectivity. The Play bundle and its companion APK use com.chessfive.daily. Legacy direct builds used com.chessfive.app. A locally signed APK may have a different signing certificate from the Play install. Sync guest progress before switching apps. Keep the same signing key and application ID for subsequent Play uploads. Game and puzzle changes require a new APK. Run npm ci in the repository root before starting Gradle. The task bundleGame builds the APK assets from android/ui and the shared components. No Next.js service or production credential is needed for this step. A restricted AndroidX message listener accepts only the main frame of the active origin. Only the adult game can reach the account API and the native ad bridge. External sites open outside the game. Keep installation prompts, Stripe checkout, Adsterra and web rewarded ads disabled inside the app. A URL flag alone cannot invoke the SDK. No paid entitlements are granted by the Android marker.
 
 Version 1.0 used a Trusted Web Activity. Sign in with email before switching to 1.1 because the system browser and WebView use separate guest storage. Accounts sync through the existing API.
 
@@ -11,6 +11,16 @@ This directory and the shared code under ../src are one project. See PASSAGGIO.m
 ## First launch
 
 Adults choose analytics and AdMob permissions before reaching the game when either choice is missing. Existing choices are preserved. The local game skips this step. Both modes ask for a Daily Five level once and offer changes from Home. Each day uses one band. After the first answer or hint the level is locked for that day. Three consecutive completions with at least four first-try solves each at the same level unlock an optional suggestion, never an automatic promotion. Historical challenges keep their own course.
+
+## Release 31 checks
+
+Use the default test build for both existing test tracks. Upload the signed AAB once to internal testing, then select that same version from the library on the existing closed Alpha track. Keep countries, tester groups and enrollment unchanged. Review the publishing overview before submitting. Billing eligibility still depends on the server test allowlist and Play license testing.
+
+On a device installed from Play, open an invitation from messaging with the app closed and again while playing. Only /sfida and /gruppo should open the game. A game in progress takes precedence. Web fallback keeps the fragment. Check the association with `adb shell pm get-app-links com.chessfive.daily`. The app-links certificate is the Play signing certificate.
+
+On an adult test account, try the optional Settings checks for a local reminder, a non-fatal Crashlytics test and the chessfive_test event. Confirm the results on the device and in Firebase. Check opt-out separately. A local reminder does not test remote FCM delivery.
+
+The separate live-ads candidate uses code 32. Keep it offline until production is approved, the store association and consent flow are confirmed and billing is ready. Building it never authorizes production rollout.
 
 ## Test build
 
@@ -59,8 +69,9 @@ Run the web checks from the repository root against a local production build wit
 
 ```sh
 node android/ui/build.mjs
-javac -d android/build android/app/src/main/java/com/chessfive/app/SkyFlight.java android/art/SkyFlightTest.java
-java -ea -cp android/build com.chessfive.app.SkyFlightTest
+node android/art/render.mjs
+javac -encoding UTF-8 -d android/build android/app/src/main/java/com/chessfive/app/LaunchLayout.java android/art/LaunchLayoutTest.java
+java -cp android/build com.chessfive.app.LaunchLayoutTest
 node android/ui/smoke.mjs
 node android/ui/age-smoke.mjs
 node android/ui/first-run-smoke.mjs

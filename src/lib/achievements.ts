@@ -1,5 +1,5 @@
 import { BADGES } from "./rewards";
-import type { Language } from "./language";
+import { labels,type Language } from "./language";
 import type { Progress } from "./progress";
 
 type Milestone = {
@@ -37,8 +37,8 @@ const milestones: Record<string, Milestone> = {
 export function badgeInfo(id: string, language: Language) {
   const badge = BADGES.find(b => b.id === id) ?? BADGES[0];
   const info = milestones[badge.id];
-  return { ...info, id: badge.id, name: language === "it" ? info.it : badge.name,
-    detail: language === "it" ? info.detail : badge.detail };
+  return { ...info, id: badge.id, name: labels(language)(info.it,badge.name),
+    detail: labels(language)(info.detail,badge.detail) };
 }
 
 export function badgeCount(progress: Progress, id: string) {

@@ -43,12 +43,15 @@ export function CalendarArt({day}:{day:string}){
 
 // The day key is already UTC. Avoid loading locale date tables during first paint.
 const months={
+  es:"enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" "),
+  fr:"janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" "),
+  pt:"janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split(" "),
   en:"January February March April May June July August September October November December".split(" "),
   it:"gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(" ")
 };
-function dayLabel(date:string,lang:"en"|"it"){
+function dayLabel(date:string,lang:keyof typeof months){
   const month=months[lang][Number(date.slice(5,7))-1],day=Number(date.slice(8));
-  return lang==="it"?day+" "+month:month+" "+day;
+  return lang==="en"?month+" "+day:day+(lang==="pt"||lang==="es"?" de ":" ")+month;
 }
 
 export function GameHome({coach,progress,date,daily,rush,archive,chapters,cup,chest,profile,claim,week,info,reminder}:ComponentProps<typeof Home>){

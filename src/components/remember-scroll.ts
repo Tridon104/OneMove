@@ -13,9 +13,10 @@ export function rememberScroll(key:string,element?:HTMLElement,atTop=false){
   const nativeEnd="onscrollend" in target;
   const read=()=>{
     position=element?element.scrollTop:window.scrollY;
-    if(nativeEnd)return;
+    // Chromium also fires scrollend for programmatic scrollTo on each frame.
+    // Debounce writes so long lists do not synchronize storage mid-gesture.
     if(timer!==undefined)clearTimeout(timer);
-    timer=window.setTimeout(flush,180);
+    timer=window.setTimeout(flush,nativeEnd?80:180);
   };
   const flush=()=>{
     clearTimeout(timer);
@@ -23,15 +24,17 @@ export function rememberScroll(key:string,element?:HTMLElement,atTop=false){
     if(saved===position)return;
     try{sessionStorage.setItem(key,String(position));saved=position;}catch{}
   };
-  target.addEventListener("scroll",read,{passive:true});
-  if(nativeEnd)target.addEventListener("scrollend",flush,{passive:true});
-  document.addEventListener("visibilitychange",flush);
-  window.addEventListener("pagehide",flush);
+  const sample=nativeEnd?"scrollend":"scroll";
+  target.addEventListener(sample,read,{passive:true});
+  const save=()=>{read();flush();};
+  document.addEventListener("visibilitychange",save);
+  window.addEventListener("pagehide",save);
   return ()=>{
-    target.removeEventListener("scroll",read);
-    if(nativeEnd)target.removeEventListener("scrollend",flush);
-    document.removeEventListener("visibilitychange",flush);
-    window.removeEventListener("pagehide",flush);
+    target.removeEventListener(sample,read);
+    document.removeEventListener("visibilitychange",save);
+    window.removeEventListener("pagehide",save);
+    // React may have detached the previous page. Reading layout here can
+    // both overwrite its saved position with zero and force a second layout.
     flush();
   };
 }

@@ -44,6 +44,11 @@ for(const [page,entry] of [["index","game"],["gate","gate"]]){
   }
   preload(outdir+"/"+entry+".js");
   const links=[...chunks].map(file=>`<link rel="modulepreload" href="/_game/${basename(file)}">`);
+  if(entry==="game"){
+    // Read the first scene in parallel with JS, not after React's first layout.
+    for(const art of ["valley","plinth","symbols"])
+      links.push(`<link rel="preload" as="image" href="/_game/${art}.webp">`);
+  }
   for(const file of Object.keys(metafile.outputs)){
     if(/-latin-wght-normal-.*woff2$/.test(file))
       links.push(`<link rel="preload" as="font" type="font/woff2" crossorigin href="/_game/${basename(file)}">`);

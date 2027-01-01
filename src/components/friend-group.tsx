@@ -86,7 +86,7 @@ export function FriendGroup({progress,cup}:{progress:Progress;cup:()=>void}) {
   }
 
   async function invite(){
-    const url=location.origin+"/?view=friends#group="+current;
+    const url=location.origin+"/gruppo#group="+current;
     try{
       if(mobilePort())mobilePort()?.postMessage("share:"+url);
       else if(navigator.share)await navigator.share({title:"ChessFive",url});

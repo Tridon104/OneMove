@@ -25,7 +25,11 @@ public final class GameServices extends Application {
     @Override public void onCreate(){
         super.onCreate();
         if(!adult(this))return;
-        if(prefs(this).getBoolean("crash",false)||prefs(this).getBoolean("push",false))init(this);
+        SharedPreferences p=prefs(this);
+        if(p.getBoolean("push",false)){
+            if(init(this)&&(!p.getBoolean("joined",false)||!topic().equals(p.getString("topic",""))))
+                push(this,true,()->{});
+        }else if(p.getBoolean("crash",false))init(this);
     }
     static boolean allowed(Context c){return adult(c)&&NotificationManagerCompat.from(c).areNotificationsEnabled();}
     static boolean crash(Context c,boolean on){
@@ -43,6 +47,9 @@ public final class GameServices extends Application {
         prefs(c).edit().putBoolean("push",on).putBoolean("joined",false).apply();
         sdk.setAutoInitEnabled(on);
         if(on){
+            String old=prefs(c).getString("topic","chessfive_internal");
+            if(!old.equals(topic()))sdk.unsubscribeFromTopic(old);
+            prefs(c).edit().putString("topic",topic()).apply();
             sdk.subscribeToTopic(topic()).addOnCompleteListener(result->{
                 if(prefs(c).getBoolean("push",false))prefs(c).edit().putBoolean("joined",result.isSuccessful()).apply();
                 callback.run();
@@ -67,24 +74,37 @@ public final class GameServices extends Application {
         if(next.getTimeInMillis()<=System.currentTimeMillis())next.add(Calendar.DATE,1);
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.getTimeInMillis(),pi);
     }
-    static void show(Context c,boolean news){
-        if(!allowed(c))return;
+    static void show(Context c,boolean news){deliver(c,news,false);}
+    static boolean testCrashReport(Context c){
+        if(!BuildConfig.TEST_ADS||!prefs(c).getBoolean("crash",false)||!init(c))return false;
+        FirebaseCrashlytics.getInstance().recordException(new IllegalStateException("ChessFive internal diagnostic test"));
+        return true;
+    }
+    static boolean deliver(Context c,boolean news,boolean preview){
+        if(!allowed(c)||(preview&&!BuildConfig.TEST_ADS))return false;
         SharedPreferences p=prefs(c);
         long now=System.currentTimeMillis(),day=now/86400000L;
-        if(p.getLong("shown",-1)==day||(!news&&day==p.getLong("done",-1)))return;
-        if(news?!p.getBoolean("push",false):p.getInt("hour",0)==0)return;
-        boolean it="it".equals(c.getSharedPreferences("ui",0).getString("language","en"));
+        if(!preview&&(p.getLong("shown",-1)==day||(!news&&day==p.getLong("done",-1))))return false;
+        if(news?!p.getBoolean("push",false):p.getInt("hour",0)==0)return false;
+        Context local=Launcher.localized(c);
         String channel=news?"pico":"daily";
         NotificationManager manager=c.getSystemService(NotificationManager.class);
         if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(new NotificationChannel(channel,
-            news?"Pico Coach":"Daily Five",NotificationManager.IMPORTANCE_DEFAULT));
+            news?"Pico Coach":local.getString(R.string.daily),NotificationManager.IMPORTANCE_DEFAULT));
+        if(Build.VERSION.SDK_INT>=26){
+            NotificationChannel active=manager.getNotificationChannel(channel);
+            if(active==null||active.getImportance()==NotificationManager.IMPORTANCE_NONE)return false;
+        }
         Intent game=new Intent(c,Launcher.class).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open=PendingIntent.getActivity(c,1,game,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        String body=news?(it?"Quale pezzo è senza difesa? Allenati con Pico.":"Which piece is undefended? Practise with Pico."):
-            (it?"Cinque posizioni, una sfida. Trova la prima mossa di oggi!":"Five puzzles, one challenge. Find today’s first move!");
+        String body=local.getString(preview?R.string.test_notification:news?R.string.coach_notice:R.string.daily_notice);
         Notification n=new NotificationCompat.Builder(c,channel).setSmallIcon(R.drawable.rook_status)
-            .setContentTitle(news?"Pico Coach":"Daily Five").setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setContentTitle(news?"Pico Coach":local.getString(R.string.daily)).setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(open).setColor(0xff008c73).setAutoCancel(true).setTimeoutAfter(21600000L).build();
-        try{manager.notify(51,n);p.edit().putLong("shown",day).apply();}catch(SecurityException ignored){}
+        try{
+            manager.notify(preview?52:51,n);
+            if(!preview)p.edit().putLong("shown",day).apply();
+            return true;
+        }catch(SecurityException ignored){return false;}
     }
 }

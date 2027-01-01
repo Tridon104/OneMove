@@ -180,3 +180,86 @@ nav .premium-tab[aria-current], .top nav .premium-tab[aria-current] {
 .plan-jump {display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 16px;min-height:44px;background:#ffe69d;color:#482903;border-radius:22px;font-size:15px;font-weight:900;margin-top:12px}
 .plan-jump svg {transform:rotate(90deg)}
 .premium-fine a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:#443782}
+
+/* The daily allowance and the tools that never draw from it stay separate. */
+.premium-hero[data-active=true] {display:grid;grid-template-columns:25% 1fr;gap:2px 6px;padding:13px 15px 15px;text-align:left}
+.premium-hero[data-active=true] .royal-crest {grid-row:1/3;width:100%;animation:none}
+.premium-hero[data-active=true] h1 {align-self:end;font-size:clamp(20px,5.75vw,29px)}
+.premium-hero[data-active=true] p {align-self:start;margin:0;color:#e5faff}
+.daily-wallet {width:100%;position:relative;display:grid;grid-template-columns:23% minmax(0,1fr);align-items:center;text-align:left;padding:14px 12px 12px 6px;margin:10px 0 20px;gap:8px;color:#69390b;border-radius:20px;border:1px solid #f6d487;box-shadow:0 3px #f4d791;background:radial-gradient(circle at 8% 50%,#ffe39a,transparent 30%),linear-gradient(115deg,#fff1bc,#fffaf0)}
+.wallet-art svg {width:100%;height:auto}
+.wallet-copy {display:grid;min-width:0;gap:4px;font-size:14px;font-weight:780;line-height:1.24}
+.wallet-copy strong,.wallet-count {font:620 clamp(17px,4.7vw,21px)/1.14 var(--display)}
+.daily-wallet:has(.wallet-count) .wallet-copy strong {padding-right:44px}
+.wallet-count {position:absolute;top:11px;right:10px;background:#ffe394;color:#683409;border-radius:10px;padding:3px 7px;font-size:16px}
+.wallet-copy b {display:flex;align-items:center;color:#69390b;gap:3px;margin-top:3px;font-weight:940}
+.wallet-meter {display:flex;gap:4px;margin:5px 0 3px}
+.wallet-meter i {height:8px;border-radius:10px;flex:1;background:#e8d9ba}
+.wallet-meter i[data-full=true] {background:linear-gradient(#ffca30,#ff9b0a);box-shadow:inset 0 -2px #e6850a}
+.pass-heading {font:620 clamp(18px,5vw,22px)/1.2 var(--display);color:#006b5c;margin:0 0 3px}
+.pass-tools>:is(button,div) {display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;text-align:left;align-items:center;width:100%;padding:12px 0;line-height:1.22}
+.pass-tools>*+* {border-top:1px solid #e4edf5}
+.pass-tools strong {font:610 clamp(16px,4.6vw,19px)/1.16 var(--display);color:#1b3652}
+.pass-tools small {display:block;margin-top:3px;font-size:14px;font-weight:740;color:#465e75}
+.pass-tools button>svg {color:#00765f}
+.pass-tools .perk-icon svg {max-width:90%;max-height:90%;height:auto}
+.perk-coach {background:#dff5ff}
+.perk-scarves {background:#fff0c8}
+.perk-coach svg,.perk-scarves svg {width:86%}
+.premium-body>.royal-boards {margin:8px 0 14px}
+.cabinet :is(.collection-groups,.cf-lab) {scroll-margin-top:14px}
+.cf-lab .studio-included {color:#006856;display:flex;align-items:center;gap:6px;border-radius:12px;margin:4px 0 12px;padding:9px 10px;background:#dcf9ed;font-size:14px;font-weight:850}
+.studio-included svg,.board-loan summary svg {flex:none}
+.studio-colors button[aria-pressed=true] {box-shadow:inset 0 0 0 2px #008d76;background:#d9faee;color:#006655}
+.cf-lab .studio-save {width:100%;margin:12px auto 6px}
+.cf-lab .studio-save:disabled {background:#dcfaef;box-shadow:none;color:#006153;opacity:1}
+.trial-confirm {display:grid;justify-items:center;gap:10px;text-align:center;padding:12px 0}
+.trial-confirm strong {font:620 21px var(--display)}
+.trial-confirm .action {width:100%;margin-top:5px}
+.trial-confirm .plain-btn {min-height:44px}
+.cabinet .board-studio {margin-bottom:0}
+.cabinet .board-loan {margin-top:0}
+body .pass-tools .perk-scarves svg.tile-art {width:100%;max-width:100%}
+
+/* Board shortcuts use the same illustrations when expanded or collapsed. */
+.cabinet .cf-lab {
+  --edge:#9ad9cb;--ink:#084f49;--arrow:#fff;--chevron:#07836d;
+  --landscape:radial-gradient(ellipse 75% 65% at 0% 123%,#54d4bd 0 66%,transparent 67%),
+    radial-gradient(ellipse 68% 66% at 32% 140%,#99ecd1 0 79%,transparent 80%),
+    radial-gradient(ellipse 48% 95% at 95% -42%,#fff5 0 75%,transparent 76%),
+    linear-gradient(118deg,#a8eee9,#dafbf1 70%,#bcf4e3);
+  padding:0 12px;border:0;border-radius:22px;background:#fff;box-shadow:0 4px var(--edge);
+}
+.cabinet .board-loan {
+  --edge:#423597;--ink:#fff;--arrow:#ffffff30;--chevron:#fff;
+  --landscape:radial-gradient(ellipse 63% 74% at 5% 137%,#4fa1ff 0 70%,transparent 71%),
+    radial-gradient(ellipse 70% 66% at 29% 134%,#7d85fa 0 76%,transparent 77%),
+    radial-gradient(ellipse 55% 140% at 108% -63%,#ffffff12 0 85%,transparent 86%),
+    linear-gradient(110deg,#7464eb,#5544bf 68%,#6050d6);
+}
+.cabinet .cf-lab>summary {
+  color:var(--ink);background:var(--landscape);border-radius:21px;
+  margin:0 -12px;padding:8px 13px 8px 5px;gap:7px;line-height:1.12;
+  display:grid;grid-template-columns:26% minmax(0,1fr) auto;
+  font:625 clamp(17px,5.1vw,21px)/1.12 var(--display);text-align:left;
+  min-height:82px;box-shadow:inset 0 2px #ffffff42;list-style:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.cabinet .cf-lab>summary::-webkit-details-marker {display:none}
+.cabinet .cf-lab>summary::after {content:none}
+.cabinet .cf-lab>summary:focus-visible {outline:3px solid #197bdc;outline-offset:3px}
+.cabinet .cf-lab>summary:active {transform:translateY(2px)}
+.cabinet .cf-lab>summary .board-badge {width:100%;height:auto;max-height:82px}
+.cabinet .cf-lab>summary .board-arrow {width:32px;height:32px;border-radius:50%;padding:6px;color:var(--chevron);background:var(--arrow)}
+.cabinet .cf-lab[open] {padding-bottom:15px;box-shadow:0 4px #dce8f1,inset 0 0 0 1px #dce8f1}
+.cabinet .cf-lab[open]>summary {border-radius:21px 21px 12px 12px;margin-bottom:12px}
+.cabinet .cf-lab[open]>summary .board-arrow {transform:rotate(180deg)}
+.cabinet .board-loan>summary small {
+  display:flex;align-items:center;gap:5px;margin-top:5px;color:#fff4bb;
+  font:890 clamp(13px,3.95vw,16px)/1.2 "Nunito Variable",sans-serif;
+}
+.cabinet .board-loan>summary small svg {color:inherit}
+@media (max-width:355px) {
+  .cabinet .cf-lab>summary {padding-right:9px;gap:4px;grid-template-columns:24% minmax(0,1fr) auto}
+  .cabinet .cf-lab>summary .board-arrow {width:27px;height:27px;padding:4px}
+}

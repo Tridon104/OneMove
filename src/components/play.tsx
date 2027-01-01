@@ -125,7 +125,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
   const info = feedback?.message ?? (tutorial ? selected===coach.answer.from?coach.second:coach.first : hint === 2 ? coach.second : hint === 1 ? coach.first :
     extra&&clue===index?coach.why:selected ? t("I punti indicano le mosse, i cerchi le catture.", "Dots show moves, rings show captures.") :
     practice ? t("Puoi riprovare senza perdere vite o punti.", "Try again without losing lives or points.") :
-    t(`Tocca o trascina un pezzo ${color.toLowerCase()}.`, `Tap or drag a ${color.toLowerCase()} piece.`));
+    t(`Tocca o trascina un pezzo ${color.toLowerCase()}.`, "Tap or drag a {0} piece.", color.toLowerCase()));
 
   function retry() {
     setPreview(false);
@@ -175,7 +175,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     }
     if (!from) {
       if (!piece || canRetry) return;
-      setFeedback({ kind: "invalid", message: t(`Scegli prima un pezzo ${color.toLowerCase()}.`, `Choose a ${color.toLowerCase()} piece first.`) });
+      setFeedback({ kind: "invalid", message: t(`Scegli prima un pezzo ${color.toLowerCase()}.`, "Choose a {0} piece first.", color.toLowerCase()) });
       return;
     }
     const move = { from, to: square, promotion: "q" };
@@ -188,7 +188,7 @@ export function PlayScreen({ initial, progress, onLeave, onFinish, archiveDate }
     if (verdict.reason === "illegal") {
       setFeedback({ kind: "invalid", message: t(
         `${from} → ${square} non è consentita. Scegli una casella evidenziata o un altro pezzo.`,
-        `${from} → ${square} is illegal. Choose a marked square or another piece.`,
+        "{0} → {1} is illegal. Choose a marked square or another piece.", from, square,
       ) });
       return;
     }

@@ -2,7 +2,7 @@ import {weeklyXP} from "./daily-summary";
 import type { LessonReview } from "./lesson-review";
 import type { PuzzleTheme } from "./puzzles";
 import { compareScores, cupPoints, weekDates, type CupRound } from "./cup";
-import type { Language } from "./language";
+import { asLanguage,type Language } from "./language";
 import type { Journal } from "./missions";
 import type { Run } from "./session";
 import type { Invite } from "./challenge";
@@ -154,12 +154,12 @@ let appLanguage: Language | undefined;
 export function setAppLanguageFallback(value: Language) { appLanguage=value; }
 
 export function parseProgress(raw: string): Progress {
-  const browserLanguage: Language = appLanguage ?? (typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("it") ? "it" : "en");
+  const browserLanguage: Language = appLanguage ?? (asLanguage(typeof navigator !== "undefined" ? navigator.language : null));
   if (!raw) return {...defaultProgress(),language:browserLanguage};
   try {
     const saved = JSON.parse(raw);
     // Previous builds wrote Italian on every save, even without a language choice.
-    const language: Language = saved?.languageChosen ? saved.language === "it" ? "it" : "en" : browserLanguage;
+    const language: Language = saved?.languageChosen ? asLanguage(saved.language) : browserLanguage;
     return unlockLevels({ ...defaultProgress(), ...saved, language });
   } catch {
     return defaultProgress();

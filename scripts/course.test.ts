@@ -197,3 +197,58 @@ test("Philidor keeps the rook safe and Lucena survives a rook exchange",()=>{
     bridge.undo();
   }
 });
+
+import {workshops} from "../src/lib/workshops";
+import {replies} from "../src/lib/workshop-replies";
+
+test("the first suggested path follows the selected daily level",()=>{
+  for (const [i,dailyTrack] of ([4,5,6,7,8] as const).entries()){
+    assert.equal(plan({dailyTrack},"2027-01-01").next.band,course[[0,2,3,4,5][i]]);
+  }
+});
+
+test("workshop responses are legal after each alternative and stop at terminal positions",()=>{
+  const positions=new Set<string>();
+  const sources=new Set<string>();
+  for (const [level,unit] of workshops.entries()){
+    assert.equal(unit.lessons.length,3);
+    for(const task of [...unit.lessons,unit.test]){
+      assert.ok(task.fen&&!positions.has(task.fen));
+      positions.add(task.fen);
+      if(level){
+        assert.match(task.source!,/^https:\/\/lichess\.org\/training\/[a-zA-Z0-9]{5}$/);
+        sources.add(task.source!);
+      }
+      const line=steps(task);
+      assert.equal(replies[task.id]?.length,line.length,task.id);
+      for(const [index,{fen,answer}] of line.entries()){
+        const board=new Chess(fen);
+        const row=replies[task.id][index];
+        let count=0;
+        for(const m of board.moves({verbose:true})){
+          if(m.lan===answer.lan)continue;
+          board.move(m);
+          if(!board.isGameOver()){
+            const reply=row[m.lan];
+            assert.ok(reply,task.id+" "+m.lan);
+            assert.equal(board.move({from:reply.slice(0,2),to:reply.slice(2,4),promotion:reply[4]}).lan,reply);
+            board.undo();
+            count++;
+          }
+          board.undo();
+        }
+        assert.equal(Object.keys(row).length,count,task.id);
+      }
+    }
+  }
+  assert.equal(sources.size,20);
+});
+
+test("the b8 workshop has both a queen capture and mating promotions",()=>{
+  const final=steps(studies.find(l=>l.id==="field-00lrq")!).at(-1)!;
+  for(const san of ["Qxb8#","axb8=Q#","axb8=R#"]){
+    const game=new Chess(final.fen);
+    game.move(san);
+    assert.ok(game.isCheckmate());
+  }
+});

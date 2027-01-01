@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-110 -158 220 220">
+  <!-- Companion pieces for strategy.svg. Every sculpt rests on the same baseline. -->
+  <defs>
+    <g id="bishop">
+      <use xlink:href="#whiteBase"/>
+      <path d="M-29 -31Q-15 -54 -18 -76H18Q15 -54 29 -31Q0 -24 -29 -31" fill="url(#ivory)"/>
+      <path d="M-24 -76Q-41 -96 -20 -121L0 -143Q5 -142 10 -134L-8 -110Q-9 -101 0 -105L19 -126Q42 -100 23 -76Z" fill="url(#ivory)"/>
+      <path d="M-27 -85Q1 -67 28 -105Q32 -93 20 -77H-20Z" fill="#e99c2a"/>
+      <path d="M-19 -100L-12 -114" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <circle cy="-142" r="10.5" fill="url(#goldBand)"/>
+      <path d="M-29 -72Q-29 -83 0 -83Q29 -83 29 -72V-69Q29 -60 0 -60Q-29 -60 -29 -69" fill="#d27623"/>
+      <ellipse cy="-73" rx="29" ry="9" fill="url(#goldBand)"/>
+      <path d="M-12 -54L-16 -42" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="queen">
+      <use xlink:href="#whiteBase"/>
+      <path d="M-30 -30Q-15 -57 -23 -85H23Q15 -57 30 -30Q0 -24 -30 -30" fill="url(#ivory)"/>
+      <path d="M-24 -75L-44 -129L-18 -109L0 -148L18 -109L44 -129L24 -75Q0 -67 -24 -75" fill="url(#ivory)" stroke="#da762a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-33 -100Q-5 -81 37 -111L23 -78H-24Z" fill="url(#goldBand)"/>
+      <path d="M0 -123L11 -108L0 -94L-11 -108Z" fill="#f45357" stroke="#fff8d5" stroke-width="4"/>
+      <g fill="url(#goldBand)"><circle cy="-146" r="10"/><circle cx="-43" cy="-129" r="9"/><circle cx="43" cy="-129" r="9"/></g>
+      <path d="M-30 -73Q-30 -83 0 -83Q30 -83 30 -73V-69Q30 -61 0 -61Q-30 -61 -30 -69" fill="#cf6825"/>
+      <ellipse cy="-75" rx="30" ry="8" fill="url(#goldBand)"/>
+      <path d="M-14 -53L-17 -41" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <!-- Low plinths match the perspective of the board and leave the crown unobscured. -->
+    <linearGradient id="top" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#208672"/><stop offset="1" stop-color="#69ffe0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#00836c"/><stop offset=".37" stop-color="#19d7af"/><stop offset="1" stop-color="#039378"/>
+    </linearGradient>
+    <g id="plinth">
+      <path d="M-82 10V27Q-80 39 -66 39H66Q80 39 82 27V10Z" fill="#0b233b"/>
+      <path d="M-82 8V21Q-82 33 -66 33H66Q82 33 82 21V8Z" fill="url(#edge)"/>
+      <path d="M-81 5L-68 -20Q-66 -25 -51 -25H51Q66 -25 68 -20L81 5Q85 17 70 17H-70Q-85 17 -81 5Z" fill="url(#top)" stroke="#acf9e1" stroke-width="3.5"/>
+      <ellipse cx="0" cy="-2" rx="65" ry="16" fill="url(#shadow)"/>
+      <path d="M-64 17H-30" stroke="#f8fff8" stroke-linecap="round" stroke-width="4"/>
+    </g>
+  </defs>
+</svg>

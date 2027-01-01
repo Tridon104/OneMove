@@ -50,8 +50,11 @@ body button:enabled:active:not([data-square]),body .bottom-navigation button:act
 }
 body .modal:not(:has(.study)){animation-duration:135ms}
 body .game-home .valley,body .game-home .launchpad,body .summit,
-body .cup-page .cup-lobby,body .friends>.duel,body .play-session .game-bar{
-  animation-duration:130ms
+body .cup-page .cup-lobby,body .friends>.duel{
+  animation:none
+}
+body .play-session .game-bar,body .bottom-navigation button[aria-current] [data-icon]{
+  animation:arrive-game 120ms ease-out
 }
 body .stats [data-stat] svg,body .route .crest:last-child{filter:none}
 body .theme-grid>.board-option,body .title-grid>.title-option,body .archive-tile{

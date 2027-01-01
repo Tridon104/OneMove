@@ -82,3 +82,23 @@ test("AdMob can report a EUR estimate, never accept delayed data as fresh",()=>{
   assert.equal(rows("REPORT_CURRENCY_NOT_ACCOUNT_CURRENCY")[0].banner,0);
   assert.throws(()=>rows("DATA_DELAYED"));
 });
+
+test("Revenue is independent of ad spend but stale reports cannot produce margins",()=>{
+  const day="2026-10-12",now=Date.parse(day);
+  const g:GoogleData={sync:["play","admob"].map(provider=>({provider,success:now,status:"ok"})),
+    admob:[{day,banner:75,video:120,banners:2,videos:3}],ads:[],active:0,sales:[]};
+  const row=()=>dailyEconomy(g,day,day,now)[0];
+  assert.equal(row().revenue,195);
+  assert.equal(row().margin,null);
+  g.ads.push({day,micros:50});
+  g.sync.push({provider:"ads",success:now-180*60000,status:"ok"});
+  assert.equal(row().revenue,195);
+  assert.equal(row().margin,null);
+  g.sync[2].success=now;
+  assert.equal(row().margin,145);
+  g.sync[0].success=now-60*60000;
+  assert.equal(row().revenue,null);
+  g.sync[0].success=now;
+  g.billing="test";
+  assert.equal(row().revenue,null);
+});

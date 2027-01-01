@@ -1,6 +1,34 @@
-export type Language = "it" | "en";
+import translations from "./locales.json";
+export const languages = {it:"Italiano",es:"Español",fr:"Français",pt:"Português",en:"English"} as const;
+export type Language = keyof typeof languages;
+export const languageCodes = Object.keys(languages) as Language[];
+export function asLanguage(tag?:string|null): Language {
+  const code=tag?.toLowerCase().split(/[-_]/)[0];
+  return code && Object.hasOwn(languages,code) ? code as Language : "en";
+}
+
+const catalog:Record<string,string[]> = translations;
+const column = {es:0,fr:1,pt:2};
+const fragments:Record<string,string[]> = {
+  king:["rey","roi","rei"],queen:["dama","dame","dama"],rook:["torre","tour","torre"],
+  bishop:["alfil","fou","bispo"],knight:["caballo","cavalier","cavalo"],pawn:["peón","pion","peão"],
+  "a check":["un jaque","un échec","um xeque"],"a follow-up":["cómo continuar","une suite","uma continuação"],
+  " with check":[" con jaque"," avec échec"," com xeque"],"on your next move":["en tu próxima jugada","au prochain coup","no próximo lance"],
+};
+function fragment(value:string|number,index:number){
+  const key=String(value);
+  if(Object.hasOwn(fragments,key))return fragments[key][index];
+  const count=key.match(/^in (\d+) more moves$/);
+  return count ? ["en "+count[1]+" jugadas","en "+count[1]+" coups","em "+count[1]+" lances"][index] : key;
+}
 export const labels = (language: Language) =>
-  (italian: string, english: string) => language === "it" ? italian : english;
+  (italian: string, english: string, ...args:(number|string)[]) => {
+    if(language==="it") return italian;
+    const i=language==="en"?-1:column[language];
+    const text=i>=0 && Object.hasOwn(catalog,english) ? catalog[english][i] : english;
+    if(!args.length)return text;
+    return text.replace(/\{(\d+)\}/g,(_,n)=>i<0?String(args[+n]):fragment(args[+n],i));
+  };
 
 const italianNames: Record<string, string> = {
   "Royal Blue":"Blu reale", "Rose Garden":"Roseto", "Pine Grove":"Pineta",
@@ -107,13 +135,12 @@ const italianNames: Record<string, string> = {
 };
 
 export function localName(value: string, language: Language) {
-  return language === "it" ? italianNames[value] ?? value : value;
+  return labels(language)(italianNames[value] ?? value,value);
 }
 
 // Friendly labels for the five progressively harder daily stages.
 export function dailyDifficulty(index: number, language: Language) {
-  const names = language === "it"
-    ? ["Base", "Facile", "Medio", "Difficile", "Esperto"]
-    : ["Starter", "Easy", "Medium", "Hard", "Expert"];
-  return names[index] ?? labels(language)("Puzzle", "Puzzle");
+  const it = ["Base", "Facile", "Medio", "Difficile", "Esperto"];
+  const en = ["Starter", "Easy", "Medium", "Hard", "Expert"];
+  return labels(language)(it[index] ?? "Puzzle", en[index] ?? "Puzzle");
 }

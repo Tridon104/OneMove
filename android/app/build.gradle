@@ -50,8 +50,8 @@ android {
         applicationId 'com.chessfive.daily'
         minSdk 24
         targetSdk 36
-        versionCode 21
-        versionName '1.14.1'
+        versionCode (production ? 32 : 31)
+        versionName '1.17.0'
         manifestPlaceholders = [adMobApp:units[0]]
         buildConfigField 'boolean', 'HAS_FIREBASE', (androidClient != null).toString()
         if (androidClient) {

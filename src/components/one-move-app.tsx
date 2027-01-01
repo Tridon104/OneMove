@@ -10,7 +10,7 @@ import {PicoTraining, CoachLink,CoachActions} from "./pico-training";
 import {DailySummary} from "./daily-summary";
 import {useInstallPrompt} from "./next-daily";
 import { Brand } from "@/components/brand";
-import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {Information} from "./information";
 import {Consent} from "./consent";
 import {Sponsor,SponsorContext} from "./sponsor";
@@ -39,7 +39,8 @@ import { Chest } from "./art/chest";
 import { Treasure, claimChest } from "./treasure";
 import { RoundSummary } from "./round-summary";
 import { Icon } from "./art/icon";
-import { dailyDifficulty, labels, localName } from "@/lib/language";
+import {LanguageList} from "./language-picker";
+import { languages, asLanguage, dailyDifficulty, labels, localName } from "@/lib/language";
 import { claimMission, type Mission } from "@/lib/missions";
 import { reserveReady,defaultProgress, getProgressSnapshot, getServerProgressSnapshot, loadProgress,
   parseProgress, saveProgress, seasonDays, subscribeProgress, type Progress } from "@/lib/progress";
@@ -154,10 +155,8 @@ function Settings({ progress, info, basics, cloud, access }: { access:()=>void; 
   return <div className="settings-list">
     <AccountLink cloud={cloud} progress={progress} open={access}/>
     <div className="setting language-setting"><div className="setting-label"><Languages/>{t("Lingua", "Language")}</div>
-      <div className="language-options" role="group" aria-label={t("Lingua","Language")}>{(["it","en"] as const).map(lang =>
-        <button key={lang} aria-pressed={lang === progress.language} onClick={() => saveSettings({ language: lang, languageChosen: true })}>
-          <span>{lang.toUpperCase()}</span><small>{lang==="it"?"Italiano":"English"}</small>
-        </button>)}</div>
+      <div className="language-options"><LanguageList language={progress.language}
+        onSelect={language=>saveSettings({ language, languageChosen:true })}/></div>
     </div>
     {(["muted","reducedMotion","haptics"] as const).map(pref => {
       const sound = pref === "muted";
@@ -231,7 +230,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     if (typeof window === "undefined" || incoming()) return;
     const params=new URLSearchParams(window.location.search);
     const view=params.get("view");
-    const resume = loadProgress().resume;
+    const resume = progress.resume;
     if(view==="play"&&params.has("mode")&&resume?.run.mode!==params.get("mode"))return;
     if(view && view!=="play" && !(view==="archive" && params.get("playing")==="1" && resume?.archiveDay===params.get("day")))return;
     return resume?.run.date === todayKey() && resume.run.puzzles[resume.run.index] ? resume : undefined;
@@ -243,6 +242,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const [fromResults,setFromResults]=useState(false);
   const [note, setNote] = useState("");
   const [invite, setInvite] = useState<Invite | null>(incoming);
+  const [collectionTarget,setCollectionTarget]=useState<"scarves"|"boards">();
   const [screen, setScreen] = useState<Screen>(()=>invite?.kind === "cup" ? "cup" : readView().screen);
   const [archiveDate,setArchiveDate] = useState(()=>saved?.archiveDay ?? readView().day);
   const [archiveGame,setArchiveGame] = useState(!!saved?.archiveDay);
@@ -282,6 +282,47 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     return () => window.removeEventListener("hashchange", receive);
   }, [game]);
 
+  // Defer warm links while a game or modal owns input. Never discard an active run.
+  const [pendingLink,queueLink]=useState("");
+  const [groupRevision,setGroupRevision]=useState(0);
+  useEffect(()=>{
+    if(!appHome||isLocalPlay())return;
+    const receive=(event:Event)=>{
+      const hash=(event as CustomEvent).detail;
+      if(typeof hash!=="string"||hash.length>65)return;
+      if(!/^#group=[a-f0-9]{32}$/.test(hash)&&!readInvite(hash,todayKey()))return;
+      event.preventDefault();
+      queueLink(hash);
+    };
+    window.addEventListener("cf-invitation",receive);
+    mobilePort()?.postMessage("invites-ready");
+    return ()=>window.removeEventListener("cf-invitation",receive);
+  },[appHome]);
+  const openLink=useEffectEvent((hash:string)=>{
+    queueLink("");
+    if(hash.startsWith("#group=")){
+      setGroupRevision(n=>n+1);
+      setInvite(null);
+      setScreen("friends");
+      history.replaceState(history.state,"","/?view=friends"+hash);
+    }else{
+      history.replaceState(history.state,"",location.pathname+location.search+hash);
+      window.dispatchEvent(new Event("hashchange"));
+    }
+  });
+  useEffect(()=>{
+    if(!pendingLink||game||cupPlaying||panel)return;
+    // Some subviews, including Join group, manage their own dialog.
+    if(!document.querySelector(".modal")){openLink(pendingLink);return}
+    const observer=new MutationObserver(()=>{
+      if(document.querySelector(".modal"))return;
+      observer.disconnect();
+      openLink(pendingLink);
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    return ()=>observer.disconnect();
+  },[pendingLink,game,cupPlaying,panel]);
+
   function openAccount(){
     if(isLocalPlay())return;
     setAccountReturn(panel);
@@ -316,6 +357,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   }, [note]);
 
   function navigate(to: Screen) {
+    setCollectionTarget(undefined);
     if(isLocalPlay() && (to==="cup" || to==="friends" || to==="premium"))return;
     if(appHome && screen===to)window.scrollTo({top:0,behavior:progress.reducedMotion?"instant":"smooth"});
     if(appHome && to!==screen)switchingAtTop.current=window.scrollY===0;
@@ -424,7 +466,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   }
 
   const openDaily=useEffectEvent((lang:string|null)=>{
-    if(!progress.languageChosen && (lang==="it"||lang==="en"))saveSettings({language:lang,languageChosen:true});
+    if(!progress.languageChosen && lang && Object.hasOwn(languages,lang))saveSettings({language:asLanguage(lang),languageChosen:true});
     start("daily");
   });
   const serverSnapshot=raw==="__server__";
@@ -432,8 +474,14 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
     if(!date||serverSnapshot||game||cupPlaying)return;
     const atTop=switchingAtTop.current;
     switchingAtTop.current=false;
-    return rememberScroll("one-move-page-scroll:"+screen,undefined,atTop);
-  },[screen,date,game,cupPlaying,serverSnapshot]);
+    const cleanup=rememberScroll("one-move-page-scroll:"+screen,undefined,atTop);
+    if(screen==="collection"&&collectionTarget){
+      const target=document.querySelector<HTMLElement>(collectionTarget==="boards"?".cabinet .cf-lab":".cabinet .collection-groups");
+      if(target instanceof HTMLDetailsElement)target.open=true;
+      target?.scrollIntoView({block:"start",behavior:"instant"});
+    }
+    return cleanup;
+  },[screen,date,game,cupPlaying,serverSnapshot,collectionTarget]);
 
   useEffect(() => {
     if (!date || serverSnapshot) return;
@@ -532,8 +580,9 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
   const install=installOffer&&Object.values(progress.daily).filter(d=>d?.completed).length>=2?installOffer:null;
   const sameDaily = invite?.date === date && (invite.course??1) === dailyTrack(progress,date);
   const saveOffer=isLocalPlay()?null:<SavePrompt progress={progress} cloud={cloud} open={openAccount}/>;
-  // Only tab changes are interruptible. Keep board input and game exits urgent.
-  const switchTab=appHome?(to:Screen)=>startTransition(()=>navigate(to)):navigate;
+  // These are synchronous, local screens. Commit the tap in the input event
+  // instead of letting background updates interrupt and restart navigation.
+  const switchTab=navigate;
   const header = <Header online={online} progress={progress} screen={screen} navigate={switchTab} settings={() => setPanel("settings")} xp={() => setPanel("xp")} streak={() => setPanel("streak")} />;
   const bottomNav = <BottomNavigation progress={progress} screen={screen} navigate={switchTab}/>;
   const footer = appHome ? null : <footer className="app-footer wrap" aria-label={t("Informazioni sul sito","Site information")}><span>ChessFive</span>{(["privacy","terms","contact"] as const).map((view,i)=><a key={view} href={"?view="+view} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();setPanel(view);}}>{[t("Privacy","Privacy"),t("Regole e condizioni","Rules & terms"),t("Contatti","Contact")][i]}</a>)}</footer>;
@@ -572,8 +621,8 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
       {screen === "home" ?
         <HomeView coach={()=>setPanel("training")} week={()=>setPanel("streak")} premiumLink={premiumLink} reminder={cloud.user?.id&&cloud.user.reminders&&!cloud.user.reminder&&!cloud.offline&&!cloud.mismatch?openAccount:undefined} install={install} progress={progress} date={date} daily={() => start("daily")} rush={rush}
           archive={() => {setArchiveDate("");setPanel("archive");}} chapters={() => setPanel("chapters")} cup={toCup} claim={collect} profile={() => setPanel("trophy")} chest={chest} info={()=>setPanel("info")}/> :
-        screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} collection={()=>navigate("collection")}/> :
-        screen === "friends" ? <Friends progress={progress} date={date} cup={toCup}
+        screen === "premium" ? <Premium progress={progress} date={date} cloud={cloud} account={openAccount} coach={()=>setPanel("training")} collection={target=>{navigate("collection");setCollectionTarget(target);}}/> :
+        screen === "friends" ? <Friends key={groupRevision} progress={progress} date={date} cup={toCup}
           daily={record?.completed ? dailyInvite(startRun("daily", dailyPuzzles(date, record.course ?? 1), progress, date),date) : null}
           play={()=>start("daily")}
           rematch={target=>start("training",dailyPuzzles(target.date,target.course ?? 1),target)}/> : <>
@@ -587,7 +636,7 @@ export function OneMoveApp({appHome}:{appHome?:typeof Home} = {}) {
             <button aria-pressed={screen === "awards"} onClick={() => switchTab("awards")}>{t("Traguardi","Awards")}</button>
             <button aria-pressed={screen === "collection"} onClick={() => switchTab("collection")}>{t("Collezione","Collection")}</button>
           </div>
-          <Cabinet premium={adFree&&!cloud.mismatch} date={date} progress={progress} screen={screen} save={saveSettings} />
+          <Cabinet initialGroup={collectionTarget} premium={adFree&&!cloud.mismatch} date={date} progress={progress} screen={screen} save={saveSettings} />
         </>}
     </main>{footer}{!appHome&&bottomNav}</>}
     {appHome&&!cupPlaying&&bottomNav}

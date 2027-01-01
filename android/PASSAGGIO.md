@@ -19,7 +19,9 @@ La Home permette di cambiare livello. Dopo una risposta o un aiuto il nuovo live
 ## Dove intervenire
 
 - `android/app/src/main` contiene il launcher Android, la gestione audio e AdMob, le risorse e il manifest.
-- La scena di avvio è in `android/art/flight.svg` e `android/art/sky.svg`. Dopo una modifica, esegui `node android/art/render.mjs` dalla radice e includi i tre WebP generati in `drawable-nodpi`. In `SkyFlight.java` trovi le coordinate, il movimento e le cinque stelle. `LaunchScreen.java` gestisce avanzamento, accessibilità e riprova. Il simbolo alato appare all’avvio di sistema da Android 12.
+- La schermata di avvio riprende Pico e la torre della Home. Per modificare la scena parti da `strategy.svg`, `valley.svg`, `rank.svg` e `wordmark.svg` in `android/art`. Esegui `node android/art/render.mjs` dalla radice per generare le due composizioni, l’icona di avvio e i cinque pezzi in `drawable-nodpi`.
+- La scritta usa Fredoka, incluso nel pacchetto Android. Per aggiornare il carattere dal pacchetto web usa `python3 android/art/type.py` con fontTools e Brotli. La licenza si trova in `android/app/src/main/res/raw/fredoka_license.txt`.
+- `LaunchLayout.java` calcola il ritaglio in base alle dimensioni dello schermo. `LaunchScreen.java` carica la scena in un thread separato e illumina i pezzi in base al caricamento della WebView. Il primo fotogramma del gioco completa la sequenza.
 - `android/ui/sprites.mjs` genera durante la compilazione le immagini WebP di pezzi, medaglie e paesaggi dai disegni React condivisi. `android/ui/motion.css` regola le transizioni. Verifica le mosse al tocco e con trascinamento dopo aver cambiato la grafica o i gesti.
 - `android/ui/samples.mjs` genera gli effetti WAV durante la build. `GameAudio.java` precarica e alterna tre varianti per tocco, navigazione e mossa.
 - `android/ui/paint.tsx` e `android/ui/bonus.tsx` contengono il selettore colori e le illustrazioni dei bonus. Le regole dei premi rimangono in `src/lib/video-rewards.ts`.

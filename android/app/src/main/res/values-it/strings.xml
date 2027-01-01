@@ -6,4 +6,13 @@
     <string name="retry">Riprova</string>
     <string name="launching">Preparo la scacchiera…</string>
     <string name="launch_error">Impossibile aprire ChessFive</string>
+    <string name="test_ads">Annunci di prova</string>
+    <string name="in_app_ads">Annunci nell’app</string>
+    <string name="ads_consent">AdMob di Google usa dati del dispositivo per mostrare banner fuori dalle partite e annunci facoltativi con premio. Puoi cambiare scelta nelle Impostazioni.</string>
+    <string name="disable">Disattiva</string>
+    <string name="accept">Accetta</string>
+    <string name="google_privacy">Privacy Google</string>
+    <string name="coach_notice">Quale pezzo è senza difesa? Allenati con Pico.</string>
+    <string name="daily_notice">Cinque posizioni, una sfida. Trova la prima mossa di oggi!</string>
+    <string name="test_notification">Notifica di prova su questo telefono.</string>
 </resources>

@@ -44,10 +44,22 @@ public final class Launcher extends ComponentActivity {
         if(serviceReply==null||isDestroyed())return;
         var p=GameServices.prefs(this);
         serviceReply.postMessage(result+":"+p.getInt("hour",0)+":"+p.getBoolean("push",false)+":"+
-            p.getBoolean("crash",false)+":"+GameServices.allowed(this)+":"+p.getBoolean("joined",false));
+            p.getBoolean("crash",false)+":"+GameServices.allowed(this)+":"+p.getBoolean("joined",false)+":"+BuildConfig.TEST_ADS);
     }
     private void setting(String data){
         if(!GameServices.adult(this)||data==null||data.length()>35)return;
+        if(BuildConfig.TEST_ADS&&data.equals("preview")){
+            notifySettings(GameServices.deliver(this,GameServices.prefs(this).getInt("hour",0)==0,true)?"preview":"denied");
+            return;
+        }
+        if(BuildConfig.TEST_ADS&&data.equals("analytics")){
+            notifySettings(stats!=null&&stats.testEvent()?"analytics":"unavailable");
+            return;
+        }
+        if(BuildConfig.TEST_ADS&&data.equals("diagnostic")){
+            notifySettings(GameServices.testCrashReport(this)?"recorded":"error");
+            return;
+        }
         if(data.matches("done:[0-9]{5}")){
             long day=System.currentTimeMillis()/86400000;
             if(day==Long.parseLong(data.substring(5))){
@@ -74,10 +86,19 @@ public final class Launcher extends ComponentActivity {
         }
         notifySettings("ok");
     }
-    private String language(){
-        String system=getResources().getConfiguration().getLocales().get(0).getLanguage();
-        return getSharedPreferences("ui",0).getString("language","it".equals(system)?"it":"en");
+    private static String supported(String tag){
+        return tag!=null && tag.matches("it|es|fr|pt|en") ? tag : "en";
     }
+    private static String language(android.content.Context c){
+        String system=c.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        return supported(c.getSharedPreferences("ui",0).getString("language",system));
+    }
+    static android.content.Context localized(android.content.Context c){
+        android.content.res.Configuration config=new android.content.res.Configuration(c.getResources().getConfiguration());
+        config.setLocale(java.util.Locale.forLanguageTag(language(c)));
+        return c.createConfigurationContext(config);
+    }
+    private String language(){return language(this);}
     private boolean gameVisible, resumed;
     private String deferredBanner="";
     private GameAudio sounds;
@@ -98,11 +119,49 @@ public final class Launcher extends ComponentActivity {
             if(result.getResultCode()!=RESULT_OK || intent==null || intent.getData()==null || data==null)return;
             try(OutputStream out=getContentResolver().openOutputStream(intent.getData())) {
                 if(out!=null)out.write(data);
-            } catch(Exception e) { Toast.makeText(this,R.string.save_error,Toast.LENGTH_SHORT).show(); }
+            } catch(Exception e) { Toast.makeText(this,localized(this).getText(R.string.save_error),Toast.LENGTH_SHORT).show(); }
         });
 
     private boolean trusted(Uri url) {
         return url!=null && "https".equals(url.getScheme()) && origin.equals("https://"+url.getEncodedAuthority());
+    }
+
+    // Never open an arbitrary incoming URL in the privileged WebView.
+    private String pendingInvite;
+    private static String invitation(Intent intent) {
+        if(intent==null || !Intent.ACTION_VIEW.equals(intent.getAction()))return null;
+        Uri uri=intent.getData();
+        if(uri==null || !"https".equals(uri.getScheme()) || !"chessfive.com".equals(uri.getEncodedAuthority())
+                || uri.getEncodedQuery()!=null)return null;
+        String code=uri.getEncodedFragment();
+        if(code==null||code.length()>64)return null;
+        if("/gruppo".equals(uri.getEncodedPath()) && code.matches("group=[a-f0-9]{32}"))return code;
+        if("/sfida".equals(uri.getEncodedPath()) && code.matches("(daily|cup|duel|five|tactics|level[1-5]|pico[1-5])=[0-9]{8}[.][01]{5,8}([.][0-9]{1,10})?"))return code;
+        return null;
+    }
+    private void deliverInvitation(){
+        if(pendingInvite==null || !SITE.equals(origin) || web==null || web.getUrl()==null ||
+                !trusted(Uri.parse(web.getUrl())) || !GameServices.adult(this))return;
+        final String code=pendingInvite;
+        String js="window.dispatchEvent(new CustomEvent('cf-invitation',{cancelable:true,detail:"+
+                org.json.JSONObject.quote("#"+code)+"}))";
+        web.evaluateJavascript(js,result->{
+            if("false".equals(result)&&code.equals(pendingInvite))pendingInvite=null;
+        });
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        String code=invitation(intent);
+        if(code==null){
+            if(intent!=null && intent.getAction()!=null && intent.getAction().startsWith("com.chessfive.daily.")){
+                setIntent(intent);recreate();
+            }
+            return;
+        }
+        if(GATE.equals(origin)){setIntent(intent);return;}
+        if(!SITE.equals(origin))return;
+        pendingInvite=code;
+        deliverInvitation();
     }
 
     private String launchUrl() {
@@ -111,6 +170,12 @@ public final class Launcher extends ComponentActivity {
             .appendQueryParameter("ui",language());
         if(GATE.equals(origin))return game.appendQueryParameter("mode",mode).build().toString();
         if(SITE.equals(origin) && GameAds.needsChoice(this))game.appendQueryParameter("adChoice","ask");
+        String code=SITE.equals(origin)?invitation(getIntent()):null;
+        if(code!=null){
+            if(code.startsWith("group="))game.appendQueryParameter("view","friends");
+            game.encodedFragment(code);
+            setIntent(new Intent(this,Launcher.class).setAction(Intent.ACTION_MAIN));
+        }
         String action = getIntent().getAction();
         if ("com.chessfive.daily.DAILY".equals(action)) game.appendQueryParameter("start", "daily");
         if (SITE.equals(origin) && "com.chessfive.daily.CUP".equals(action)) game.appendQueryParameter("view", "cup");
@@ -143,8 +208,6 @@ public final class Launcher extends ComponentActivity {
         stage.addView(slot,new FrameLayout.LayoutParams(-1,-2));
         LaunchScreen splash=new LaunchScreen(this,()->web.loadUrl(start),()->{
             stage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-            androidx.core.view.WindowCompat.getInsetsController(getWindow(),root)
-                .setAppearanceLightStatusBars(true);
             gameVisible=true;
             if(ads!=null && !deferredBanner.isEmpty())ads.banner(deferredBanner);
         });
@@ -157,7 +220,7 @@ public final class Launcher extends ComponentActivity {
         screen.addView(splash,-1,-1);
         setContentView(screen);
         androidx.core.view.WindowCompat.getInsetsController(getWindow(),screen)
-            .setAppearanceLightStatusBars(false);
+            .setAppearanceLightStatusBars(true);
         splash.begin();
         // Keep Chromium library loading off the animation thread. Only create
         // the View when startup has completed. Old providers retain a fallback.
@@ -246,7 +309,7 @@ public final class Launcher extends ComponentActivity {
                         && w.getUrl()!=null && trusted(Uri.parse(w.getUrl())) && url.getEncodedPath()!=null
                         && url.getEncodedPath().matches("/choose/(adult|teen|blocked)")){
                         mode=url.getLastPathSegment();
-                        getSharedPreferences("ui",0).edit().putString("language","it".equals(url.getQueryParameter("ui"))?"it":"en").apply();
+                        getSharedPreferences("ui",0).edit().putString("language",supported(url.getQueryParameter("ui"))).apply();
                         // Recheck periodically. No date of birth or identifier leaves this device.
                         age.edit().putString("mode",mode).putLong("until",System.currentTimeMillis()+365L*86400000).apply();
                         recreate();
@@ -313,8 +376,9 @@ public final class Launcher extends ComponentActivity {
                     if(!main || !trusted(origin) || view.getUrl()==null || !trusted(Uri.parse(view.getUrl())))return;
                     String data=message.getData();
                     if(data==null)return;
-                    if(data.equals("ready"))splash.whenDrawn(web);
-                    else if(data.equals("language:it") || data.equals("language:en")){
+                    if(data.equals("invites-ready"))deliverInvitation();
+                    else if(data.equals("ready"))splash.whenDrawn(web);
+                    else if(data.matches("language:(it|es|fr|pt|en)")){
                         getSharedPreferences("ui",0).edit().putString("language",data.substring(9)).apply();
                     }
                     else if(data.equals("motion:on") || data.equals("motion:off")){
@@ -369,6 +433,8 @@ public final class Launcher extends ComponentActivity {
     }
 
     @Override protected void onPause() { resumed=false;sounds.pause();if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause(); }
-    @Override protected void onResume() { super.onResume();resumed=true;if(web!=null)web.onResume();sounds.resume();if(ads!=null)ads.resume(); }
+    @Override protected void onResume() { super.onResume();resumed=true;if(web!=null)web.onResume();
+        if(GameServices.adult(this)&&GameServices.prefs(this).getInt("hour",0)!=0)GameServices.schedule(this);
+        sounds.resume();if(ads!=null)ads.resume(); }
     @Override protected void onDestroy() { sounds.destroy();if(stats!=null)stats.close();if(pass!=null)pass.close();if(ads!=null)ads.destroy();if(web!=null)web.destroy();super.onDestroy(); }
 }

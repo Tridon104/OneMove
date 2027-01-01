@@ -20,7 +20,7 @@ try{
     return route.abort();
   });
   await page.exposeFunction("traceMessage",msg=>{
-    if(!/^(ready$|tap$|language:(it|en)$|motion:|sfx:)/.test(msg))errors.push(msg);
+    if(!/^(ready$|tap$|language:(it|en|es|fr|pt)$|motion:|sfx:)/.test(msg))errors.push(msg);
   });
   await page.addInitScript(()=>{
     window.sent=[];
@@ -34,10 +34,10 @@ try{
     assert.ok(await go.isDisabled());
     assert.equal(await page.locator('[aria-pressed=true]').count(),0);
     assert.equal(await page.locator("#age-title").innerText(),"How old are you?");
-    if(index===1)await page.getByText("Italiano",{exact:true}).tap();
+    if(index===1){await page.locator(".locale-open").tap();await page.locator(".locale-dialog [lang=it]").tap();}
     await page.locator(".age-options button").nth(index).tap();
     const clicks=await page.evaluate(()=>window.sent.filter(m=>m==="sfx:tap").length);
-    assert.equal(clicks,index===1?2:1);
+    assert.equal(clicks,index===1?3:1);
     await go.tap();
     await page.waitForURL("**/choose/"+band+"?ui="+(index===1?"it":"en"));
   }

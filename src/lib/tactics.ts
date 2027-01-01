@@ -1,5 +1,5 @@
 import type { Puzzle, PuzzleTheme } from "./puzzles";
-import type { Language } from "./language";
+import { labels,type Language } from "./language";
 
 const ideas = {
   mateIn1: ["Il re è sotto scacco e non ha difese.", "The king is in check with no legal escape."],
@@ -26,7 +26,7 @@ export type Motif = keyof typeof ideas;
 export type TacticRow = [id: string, fen: string, rating: number, motif: Motif, last: string, line: string, replies: string];
 
 export function idea(motif: Motif, language: Language) {
-  return ideas[motif][language === "it" ? 0 : 1];
+  return labels(language)(ideas[motif][0],ideas[motif][1]);
 }
 
 // Each UTC day selects one complete set. Rows are ordered by increasing puzzle rating.

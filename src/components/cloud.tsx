@@ -59,7 +59,11 @@ export function useCloud(){
         retry=false;
         identified=true;
         verify(!!data.id);
-        set(data);
+        // The sync payload can contain a year of history. Keep it out of React
+        // state and skip rerendering the whole game on unchanged account polls.
+        const identity={...data};
+        delete identity.progress;
+        set(previous=>previous&&JSON.stringify(previous)===JSON.stringify(identity)?previous:identity);
         if(data.id){
           const {portable,mergeProgress}=await import("@/lib/sync");
           const owner=localStorage.getItem(ownerKey);
@@ -79,13 +83,16 @@ export function useCloud(){
           const local=loadProgress();
           const remote=data.progress?portable(data.progress):undefined;
           const previous=localStorage.getItem("cf_revision");
-          const clean=JSON.stringify(portable(local))===localStorage.getItem("cf_synced");
+          const before=JSON.stringify(portable(local));
+          const oldClub=local.club;
+          const clean=before===localStorage.getItem("cf_synced");
           const merged=!remote||previous===String(data.revision)?local:clean?{...local,...remote}:mergeProgress(local,remote);
           const run=merged.resume?.run;
-          if(run?.mode==="daily"&&merged.daily[run.date]?.marks.length>run.index)delete merged.resume;
+          const stale=run?.mode==="daily"&&merged.daily[run.date]?.marks.length>run.index;
+          if(stale)delete merged.resume;
           if(data.code!=null&&data.code!==merged.club){merged.club=data.code;merged.clubName=undefined;}
-          const serialized=JSON.stringify(portable(merged));
-          if(serialized!==JSON.stringify(portable(loadProgress()))||merged.club!==loadProgress().club)saveProgress(merged);
+          const serialized=merged===local&&oldClub===merged.club&&!stale?before:JSON.stringify(portable(merged));
+          if(stale||serialized!==before||merged.club!==oldClub)saveProgress(merged);
           if(serialized!==JSON.stringify(remote)){
             const updated=await call({action:"sync",id:data.id,revision:data.revision,progress:JSON.parse(serialized)});
             if(localStorage.getItem(ownerKey)===data.id)localStorage.setItem("cf_revision",String(updated.revision));
@@ -132,7 +139,7 @@ function GuestOffer({progress,open}:{progress:Progress;open:()=>void}){
     <section>
       <CloudShield/>
       <div><strong>{t("Salva i tuoi progressi","Save your progress")}</strong>
-        <p>{progress.xp?t("Ritrova "+progress.xp+" XP e i tuoi premi su ogni dispositivo.","Sync your "+progress.xp+" XP and rewards across devices."):
+        <p>{progress.xp?t("Ritrova "+progress.xp+" XP e i tuoi premi su ogni dispositivo.","Sync your {0} XP and rewards across devices.",progress.xp):
           t("Ritrova serie e premi su ogni dispositivo.","Sync your streak and rewards across devices.")}</p>
       </div>
     </section>
@@ -140,7 +147,7 @@ function GuestOffer({progress,open}:{progress:Progress;open:()=>void}){
       <button onClick={()=>setVisible(false)}>{t("Più tardi","Later")}</button></div>
   </aside>;
   return <aside className="save-offer">
-    <strong><CircleUserRound size={21}/>{progress.xp?t("Salva i tuoi "+progress.xp+" XP","Keep your "+progress.xp+" XP"):t("Salva i tuoi progressi","Save your progress")}</strong>
+    <strong><CircleUserRound size={21}/>{progress.xp?t("Salva i tuoi "+progress.xp+" XP","Keep your {0} XP",progress.xp):t("Salva i tuoi progressi","Save your progress")}</strong>
     <p>{t("Ritrova serie, lezioni e premi anche su un altro telefono.","Keep your streak, lessons and rewards when you switch phones.")}</p>
     <div><button onClick={open}>{t("Accedi gratis","Sign in for free")}<ChevronRight size={17}/></button>
       <button onClick={()=>setVisible(false)}>{t("Più tardi","Later")}</button></div>

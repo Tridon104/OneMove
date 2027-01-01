@@ -72,7 +72,6 @@ final class GameAds {
         return consent;
     }
 
-    private String tr(String it,String en) { return "it".equals(host.getSharedPreferences("ui",0).getString("language","en")) ? it : en; }
     private boolean permitted() {
         return !closed && preferences.getBoolean("allowed",false)
             && (BuildConfig.TEST_ADS || consent().canRequestAds());
@@ -81,15 +80,15 @@ final class GameAds {
     void preferences() {
         if (closed || asking || initializing || !foreground) return;
         asking=true;
+        android.content.Context local=Launcher.localized(host);
         AlertDialog.Builder dialog = new AlertDialog.Builder(host)
-            .setTitle(BuildConfig.TEST_ADS ? tr("Annunci di prova","Test ads") : tr("Annunci nell’app","In-app ads"))
-            .setMessage(tr("AdMob di Google usa dati del dispositivo per mostrare banner fuori dalle partite e annunci facoltativi con premio. Puoi cambiare scelta nelle Impostazioni.",
-                "Google AdMob uses device data to show banners outside play and optional rewarded ads. You can change this in Settings."))
-            .setNegativeButton(tr("Disattiva","Disable"),(d,i)->choose(false))
-            .setPositiveButton(tr("Accetta","Accept"),(d,i)->choose(true))
+            .setTitle(BuildConfig.TEST_ADS ? local.getText(R.string.test_ads) : local.getText(R.string.in_app_ads))
+            .setMessage(local.getText(R.string.ads_consent))
+            .setNegativeButton(local.getText(R.string.disable),(d,i)->choose(false))
+            .setPositiveButton(local.getText(R.string.accept),(d,i)->choose(true))
             .setOnCancelListener(d->choose(false));
         if (!BuildConfig.TEST_ADS && consent().getPrivacyOptionsRequirementStatus()==ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
-            dialog.setNeutralButton(tr("Privacy Google","Google privacy"),(d,i)->{
+            dialog.setNeutralButton(local.getText(R.string.google_privacy),(d,i)->{
                 removeBanner();
                 UserMessagingPlatform.showPrivacyOptionsForm(host,error->{
                     asking=false;

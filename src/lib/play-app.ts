@@ -3,7 +3,8 @@
 export function isPlayApp() {
   if (typeof window === "undefined") return false;
   if (new URLSearchParams(location.search).get("app") === "android" ||
-      document.referrer.startsWith("android-app://com.chessfive.app/")) return true;
+      document.referrer.startsWith("android-app://com.chessfive.app/") ||
+      document.referrer.startsWith("android-app://com.chessfive.daily/")) return true;
   try { return sessionStorage.getItem("cf-android") === "1"; }
   catch { return false; }
 }

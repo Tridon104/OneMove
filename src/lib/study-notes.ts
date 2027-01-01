@@ -1,7 +1,9 @@
+import {fieldNotes} from "./workshops";
 // Explanations for quiet moves and transitions that a check or an attack
 // arrow alone does not explain. Move keys include the promotion piece.
 type Pair=[string,string];
 export const notes:Record<string,Record<string,Pair>>={
+  ...fieldNotes,
   "lab-00cfq":{
     c7c8:["La torre taglia l’ottava traversa. Il Nero può solo mettere la sua torre in d8.","Your rook covers the back rank. Black can only block with the rook on d8."],
     c8d8:["Il re non ha vie di fuga. I pedoni occupano f7 e g7, il cavallo bianco controlla h7.","The king has no escape. Pawns occupy f7 and g7, and the white knight covers h7."]

@@ -30,7 +30,7 @@ export function BonusFace({kind,label,language,busy,pass,credits,parts}:BonusFac
     kind==="double"?t("XP doppi","Double XP"):chest?label.split(" · ")[0]:label;
   const amount=chest?label.split(" · ")[1]:null;
   const action=busy?t("Attendi…","Please wait…"):pass?kind==="freeze"?t("Incluso ogni 7 giorni","Included weekly"):
-    t("Usa bonus Premium","Use Premium credits")+" × "+credits:t("Guarda 1 annuncio","Watch 1 ad");
+    credits===1?t("Usa 1 bonus","Use 1 credit"):t("Usa bonus Premium","Use Premium credits")+" × "+credits:t("Guarda 1 annuncio","Watch 1 ad");
   return <>
     <span className="prize-art" aria-hidden="true"><Prize kind={kind}/></span>
     <span className="prize-copy">

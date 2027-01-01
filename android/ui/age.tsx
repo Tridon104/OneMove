@@ -1,16 +1,18 @@
+import {LanguagePicker} from "@/components/language-picker";
+import {asLanguage,labels} from "@/lib/language";
 import {useState} from "react";
 import {Pico} from "@/components/art/pico";
 import {Brand} from "@/components/brand";
 import {Check, ShieldCheck} from "lucide-react";
 
 export function AgeScreen(){
-  const [it,setIt]=useState(new URLSearchParams(location.search).get("ui")==="it");
+  const [language,setLanguage]=useState(()=>asLanguage(new URLSearchParams(location.search).get("ui")));
   const [band,choose]=useState("");
   const blocked=new URLSearchParams(location.search).get("mode")==="blocked";
-  const t=(a:string,b:string)=>it?a:b;
-  return <main className="age-screen" lang={it?"it":"en"}>
+  const t=labels(language);
+  return <main className="age-screen" lang={language}>
     <div className="age-box">
-      <div className="age-brand"><Brand/><button onClick={()=>setIt(!it)}>{it?"English":"Italiano"}</button></div>
+      <div className="age-brand"><Brand/><LanguagePicker language={language} onSelect={setLanguage}/></div>
       <Pico mood="wave"/>
       <section>
         {blocked?<><h1>{t("ChessFive dai 13 anni","ChessFive is for ages 13+")}</h1>
@@ -21,7 +23,7 @@ export function AgeScreen(){
             {[["blocked",t("Meno di 13","Under 13")],["teen","13–17"],["adult","18+"]].map(([value,label])=>
               <button key={value} aria-pressed={band===value} onClick={()=>choose(value)}>{label}{band===value&&<Check size={20}/>}</button>)}
           </div>
-          <button className="action" disabled={!band} onClick={()=>location.replace("/choose/"+band+"?ui="+(it?"it":"en"))}>{t("Continua","Continue")}</button>
+          <button className="action" disabled={!band} onClick={()=>location.replace("/choose/"+band+"?ui="+(language))}>{t("Continua","Continue")}</button>
           <small><ShieldCheck size={20}/>{t("La scelta rimane sul dispositivo per un anno. Non chiediamo la tua data di nascita.","Your choice stays on this device for one year. We don't ask for your birthday.")}</small>
         </>}
       </section>

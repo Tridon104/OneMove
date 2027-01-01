@@ -8,7 +8,7 @@ import {useEffect,useRef,useState} from "react";
 type Report={id:string;type:string;created:number;context:string;note:string;release:string};
 type Data=AndroidData&{
   today:string;money:MoneyData;
-  mail?:{used:number;login:number;reminder:number};
+  mail?:{next:number|null;used:number;login:number;reminder:number};
   funnel:{cohort:string;source:string;event:string;n:number}[];
   daily:{day:string;event:string;total:number}[];
   reports:Report[];
@@ -124,7 +124,12 @@ export function Dashboard(){
         <p>Le nuove metriche partono dalla versione 1.3.14. Per confronti omogenei scegli adesioni successive al rilascio. Le azioni della landing sono conteggiate una volta per browser al giorno.</p>
         <details><summary>Eventi giornalieri · 30 giorni</summary>{data.daily.map(r=><p key={r.day+r.event}>{r.day} · {r.event} · {r.total}</p>)}</details>
       </section>
-      {data.mail&&<section><h2>Email · ultime 24 ore</h2><p>{data.mail.used} tentativi su {data.mail.login} ammessi. Restano {Math.max(0,data.mail.login-data.mail.used)} invii complessivi, di cui al massimo {Math.max(0,data.mail.reminder-data.mail.used)} per i promemoria. Il conteggio include gli errori di consegna.</p></section>}
+      {data.mail&&<section><h2>Email · ultime 24 ore</h2><p>{data.mail.used} tentativi su {data.mail.login} ammessi. Restano {Math.max(0,data.mail.login-data.mail.used)} invii complessivi, di cui al massimo {Math.max(0,data.mail.reminder-data.mail.used)} per i promemoria. Il conteggio include gli errori di consegna.</p>
+        <meter aria-label="Quota email utilizzata" min={0} max={data.mail.login} value={data.mail.used}/>
+        {data.mail.used>=data.mail.reminder&&<p role="status">Promemoria sospesi per riservare gli invii ai codici di accesso.</p>}
+        {data.mail.used>=data.mail.login*.8&&<p role="alert"><strong>{data.mail.used>=data.mail.login?"Invii sospesi":"Quota quasi esaurita"}</strong> · Controlla il limite del piano email su Hostinger.
+          {data.mail.next&&<> Il primo invio uscirà dal conteggio il {new Date(data.mail.next).toLocaleString("it-IT")}.</>}</p>}
+      </section>}
       <section><h2>Segnalazioni aperte</h2>{data.reports.map(r=><article key={r.id} className="cf-account">
         <strong>{r.type} · {r.context}</strong><small>{new Date(r.created).toISOString()} · {r.release}</small>
         <p>{r.note}</p>

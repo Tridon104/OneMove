@@ -1,3 +1,4 @@
+import {fieldCues} from "./workshops";
 // Each row pairs the Italian and English instruction for one player decision.
 type Text = [string,string];
 const centre:Text = ["Muovi il pedone da e2 a e4. Occupi il centro e liberi la diagonale dell’alfiere in f1.","Move the pawn from e2 to e4. You occupy the centre and clear the diagonal for the bishop on f1."];
@@ -13,6 +14,7 @@ const open:Text[] = [
 ];
 
 export const cues:Record<string,Text[]> = {
+  ...fieldCues,
   "lab-00cfq":[
     ["Porta la torre da c7 a c8 e dai scacco.","Move the rook from c7 to c8 with check."],
     ["Cattura la torre in d8 per riaprire la linea.","Capture the rook on d8 to reopen the line."]

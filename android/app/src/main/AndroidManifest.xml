@@ -29,12 +29,19 @@
                 <action android:name="android.intent.action.TIME_SET"/>
             </intent-filter>
         </receiver>
-        <activity android:name=".Launcher" android:exported="true" android:windowSoftInputMode="adjustResize"
+        <activity android:name=".Launcher" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden">
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="chessfive.com" android:path="/sfida"/>
+                <data android:scheme="https" android:host="chessfive.com" android:path="/gruppo"/>
             </intent-filter>
         </activity>
     </application>

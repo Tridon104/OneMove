@@ -1,0 +1,18 @@
+<resources>
+    <string name="daily">Desafio diário</string>
+    <string name="cup">Copa Pico</string>
+    <string name="learn">Aprender</string>
+    <string name="save_error">Não foi possível salvar o arquivo</string>
+    <string name="retry">Tentar novamente</string>
+    <string name="launching">Preparando o tabuleiro…</string>
+    <string name="launch_error">Não foi possível abrir o ChessFive</string>
+    <string name="test_ads">Anúncios de teste</string>
+    <string name="in_app_ads">Anúncios no aplicativo</string>
+    <string name="ads_consent">O Google AdMob usa dados do dispositivo para exibir banners fora das partidas e anúncios opcionais com recompensa. Você pode mudar sua escolha nas configurações.</string>
+    <string name="disable">Desativar</string>
+    <string name="accept">Aceitar</string>
+    <string name="google_privacy">Privacidade do Google</string>
+    <string name="coach_notice">Qual peça está sem defesa? Treine com o Pico.</string>
+    <string name="daily_notice">Cinco posições, um desafio. Encontre o primeiro lance de hoje!</string>
+    <string name="test_notification">Notificação de teste neste celular.</string>
+</resources>

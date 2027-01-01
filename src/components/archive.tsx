@@ -159,7 +159,7 @@ export function Archive({progress,date,day,select,play}:Props) {
       </button>)}
     </div>
     <div role="status" className="archive-count">
-      {!query && filter==="all" ? t("Ultimi "+rows.length+" giorni","Last "+rows.length+" days") :
+      {!query && filter==="all" ? t("Ultimi "+rows.length+" giorni","Last {0} days",rows.length) :
         visible.length===1 ? t("1 sfida","1 challenge") : visible.length+" "+t("sfide","challenges")}
     </div>
     <div ref={list} className="archive-list">

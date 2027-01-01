@@ -11,6 +11,14 @@ export function studyDiagram(id:string, move:Move):Diagram|undefined {
     ({arrows:targets.map(target=>({from:origin,to:target})),caption:[it,en]});
   const focus = (targets:Square[],it:string,en:string) => from(to,targets,it,en);
 
+  if(id==="field-00vt0"&&to==="d7")return focus(["b8","e5"],"Il cavallo punta al re e alla donna.","The knight forks king and queen.");
+  if(id==="field-00qoa"&&to==="d6")return focus(["g3","c7"],"Due minacce su diagonali diverse.","Two threats on different diagonals.");
+  if(id==="field-00ugj"&&to==="g5")return focus(["c1","g6"],"Una minaccia per linea.","One threat on each line.");
+  if(id==="field-005bm"&&to==="g6")return focus(["f8","h8"],"Il cavallo prepara il matto.","The knight sets up mate.");
+  if(id==="field-run"&&to==="f2")return focus(["f3"],"Il re attacca il cavallo.","The king attacks the knight.");
+  if(id==="field-00yyg"&&to==="e5")return focus(["d5"],"Il re attacca il pedone.","The king attacks the pawn.");
+  if(id==="field-block"&&to==="e2"&&move.piece==="r")return from("e1",["e2"],"Il re sostiene la torre.","The king defends the rook.");
+  if(id==="field-009bh"&&to==="h6")return {arrows:[{from:"e5",to:"g7"},{from:"h6",to:"h8"}],caption:["Il pedone è inchiodato.","The pawn is pinned."]};
   if (id==="fork" && to==="c7") return focus(["e8","a8"],
     "Il cavallo attacca re e torre insieme. Il Nero deve prima parare lo scacco.",
     "The knight attacks both king and rook. Black must deal with the check first.");

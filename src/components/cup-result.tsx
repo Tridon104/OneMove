@@ -103,9 +103,9 @@ export function CupResult({ saveOffer, finish, progress, review, close, rankings
   const rated = date >= RATED_CUP_START;
   const diff = target ? compareScores(round, target, date) : 0;
   const missed = CUP_SIZE - round.hits;
-  const retry = t(`Riprova ${missed} puzzle`, `Retry ${missed} ${missed === 1 ? "puzzle" : "puzzles"}`);
+  const retry = t(`Riprova ${missed} puzzle`, "Retry {0} {1}", missed, missed === 1 ? "puzzle" : "puzzles");
   const [dialog, setDialog] = useState<number | "share" | null>(null);
-  const day = new Date(date+"T00:00:00Z").toLocaleDateString(lang === "it" ? "it-IT" : "en-US",
+  const day = new Date(date+"T00:00:00Z").toLocaleDateString(lang,
     {month:"short",day:"numeric",timeZone:"UTC"});
   const outcome = friend ? diff === 0 ? t("Pareggio!", "It’s a tie!") :
     diff > 0 ? t("Hai vinto!", "You won!") : t("Vince il tuo amico", "Your friend wins") :

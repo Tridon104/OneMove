@@ -10,5 +10,17 @@
         "A9:94:65:5E:B6:8B:7F:BF:33:3B:BD:4C:2E:FA:33:EF:88:8E:95:12:38:08:6E:03:95:20:37:5D:F0:35:A3:22"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.chessfive.daily",
+      "sha256_cert_fingerprints": [
+        "E0:A9:1E:CD:D9:66:83:79:E8:4E:24:E6:19:B5:A4:E1:B0:94:77:EF:67:B6:D6:66:8F:67:89:DD:C9:BD:FF:3E"
+      ]
+    }
   }
 ]

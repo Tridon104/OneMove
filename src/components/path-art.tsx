@@ -42,11 +42,19 @@ export function PathDrawing({level,id}:{level:number;id:string}){
         <path d="M10 0V-26" stroke="#573d64" strokeWidth="2"/><path d="M11 -26L26 -22L11 -16Z" fill="#ffb238"/>
         <path d="M0 26V-8H5V-3H9V-8H13V-3H17V-8H21V26" fill="#fff4dd"/>
         <path d="M8 8Q10 1 13 8V14H8Z" fill={shadow}/></g>)}
-      <path d="M6 85L60 71L114 85V91L60 108L6 91Z" fill="#18375c"/>
-      <g transform="matrix(1 .3 -1 .3 60 68)">
-        {Array.from({length:16},(_,i)=><rect key={i} x={(i%4)*13.5} y={Math.floor(i/4)*13.5} width="14" height="14" fill={(i%4+Math.floor(i/4))%2?"#fff4d6":hill}/>)}
-      </g>
-      <ellipse cx="60" cy="86" rx="25" ry="6" fill="#0d294b" opacity=".38"/>
+      {/* Enamel shields with a different sky and landscape at each level. */}
+      <path d="M60 10L100 26V58Q99 91 60 108Q21 91 20 58V26Z" fill="#142d55" opacity=".5"/>
+      <path d="M60 8L99 23V55Q98 88 60 104Q22 88 21 55V23Z" fill="#df8328"/>
+      <path d="M60 6L99 21V53Q98 84 60 101Q22 84 21 53V21Z" fill="#ffcc47" stroke="#fff1a0" strokeWidth="2"/>
+      <path d="M60 6L99 21L60 46L21 21Z" fill="#fff4b1"/>
+      <path d="M60 14L92 26V54Q92 78 60 93Q28 78 28 54V26Z" fill={shadow} stroke="#b86926" strokeWidth="2"/>
+      <path d="M60 15L91 27V54Q91 76 60 92Z" fill={hill}/>
+      <path d="M32 28L60 18L87 28" fill="none" stroke="#fff" strokeWidth="2" opacity=".48"/>
+      {[1,-1].map(dir=><g key={dir} transform={'translate(60 0) scale('+dir+' 1)'}>
+        <path d="M20 88Q41 81 48 53" fill="none" stroke="#ffcb47" strokeWidth="2"/>
+        <path d="M44 65Q43 48 53 43Q56 56 44 65M39 74Q46 60 58 61Q54 73 39 74M30 84Q39 73 54 77Q46 86 30 84M18 90Q31 84 43 90Q32 98 18 90" fill="#ffe379" stroke="#f3a12f" strokeWidth="1.3"/>
+      </g>)}
+      <ellipse cx="60" cy="85" rx="18" ry="3" fill="#102046" opacity=".24"/>
       {[[31,18,1],[95,66,.85],[18,87,.55],[76,12,.5]].map(([x,y,s])=><path key={x} transform={"translate("+x+" "+y+") scale("+s+")"} d="M0 -9L3 -2L9 0L3 3L0 9L-3 3L-9 0L-3 -2Z" fill="#ffcd3c" stroke="white" strokeWidth="1.5"/>)}
     </svg>;
 }
